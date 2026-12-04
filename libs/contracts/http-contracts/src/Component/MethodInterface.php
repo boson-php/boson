@@ -7,25 +7,21 @@ namespace Boson\Contracts\Http\Component;
 use Boson\Contracts\ValueObject\StringValueObjectInterface;
 
 /**
- * HTTP defines a set of request methods to indicate the purpose of the
- * request and what is expected if the request is successful.
+ * Representation of an HTTP request method.
  *
- * Although they can also be nouns, these request methods are sometimes
- * referred to as HTTP verbs. Each request method has its own semantics,
- * but some characteristics are shared across multiple methods,
- * specifically request methods can be safe, idempotent, or cacheable.
+ * @link https://httpwg.org/specs/rfc9110.html#methods
  *
- * @template-extends StringValueObjectInterface<non-empty-uppercase-string>
+ * @template-extends StringValueObjectInterface<non-empty-string>
  */
-interface MethodInterface extends StringValueObjectInterface
+interface MethodInterface extends StringValueObjectInterface, \Stringable
 {
     /**
      * The name of the HTTP method (e.g., `GET`, `POST`, `PUT`, `DELETE`).
-     * This is a human-readable string representation of the method.
      *
-     * Method name MUST be uppercased.
+     * The value is ALWAYS the same as the result
+     * of the {@see toString()} method.
      *
-     * @var non-empty-uppercase-string
+     * @var non-empty-string
      */
     public string $name { get; }
 
@@ -34,8 +30,10 @@ interface MethodInterface extends StringValueObjectInterface
      * making a single request is the same as the effect of making several
      * identical requests.
      *
-     * Property may contain {@see null} in case of method is non-standard
-     * and behaviour is not known.
+     * Property contains {@see null} in case of the method is non-standard
+     * and its behaviour is not known.
+     *
+     * @link https://httpwg.org/specs/rfc9110.html#idempotent.methods
      */
     public ?bool $isIdempotent { get; }
 
@@ -43,8 +41,20 @@ interface MethodInterface extends StringValueObjectInterface
      * An HTTP method is safe if it doesn't alter the state of the server.
      * In other words, a method is safe if it leads to a read-only operation.
      *
-     * Property may contain {@see null} in case of method is non-standard
-     * and behaviour is not known.
+     * Property contains {@see null} in case of the method is non-standard
+     * and its behaviour is not known.
+     *
+     * @link https://httpwg.org/specs/rfc9110.html#safe.methods
      */
     public ?bool $isSafe { get; }
+
+    /**
+     * Returns the name of the HTTP method.
+     *
+     * The result is ALWAYS the same as the result
+     * of the {@see toString()} method.
+     *
+     * @return non-empty-string
+     */
+    public function __toString(): string;
 }

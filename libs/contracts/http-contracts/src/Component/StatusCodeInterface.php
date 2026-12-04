@@ -4,36 +4,37 @@ declare(strict_types=1);
 
 namespace Boson\Contracts\Http\Component;
 
-use Boson\Contracts\Http\Component\StatusCode\StatusCodeCategoryInterface;
 use Boson\Contracts\ValueObject\IntValueObjectInterface;
-use Boson\Contracts\ValueObject\StringValueObjectInterface;
 
 /**
- * @template T of int = int
+ * Representation of a status code of an HTTP response.
  *
- * @template-extends IntValueObjectInterface<T>
+ * Two status codes are equal in case of their {@see $code} values are
+ * equal: The {@see $reason} does NOT participate in the comparison.
+ *
+ * @link https://httpwg.org/specs/rfc9110.html#status.codes
+ *
+ * @template-extends IntValueObjectInterface<int<100, 999>>
  */
-interface StatusCodeInterface extends
-    IntValueObjectInterface,
-    StringValueObjectInterface
+interface StatusCodeInterface extends IntValueObjectInterface
 {
     /**
-     * Gets status code.
+     * Gets an integer value of the status code (e.g., `200`, `404`).
      *
-     * @var T
+     * The value is ALWAYS the same as the result
+     * of the {@see toInteger()} method.
+     *
+     * @var int<100, 999>
      */
     public int $code { get; }
 
     /**
-     * Gets reason phrase message of this status code.
-     */
-    public string $reason { get; }
-
-    /**
-     * Gets category of this status code.
+     * Gets a reason phrase of the status code (e.g., `OK`, `Not Found`).
      *
-     * Property may contain {@see null} in case of status code is
-     * non-standard and category is not known.
+     * Property contains {@see null} in case of the reason phrase is not
+     * known, while an empty string is an empty reason phrase.
+     *
+     * @link https://httpwg.org/specs/rfc9110.html#status.codes
      */
-    public ?StatusCodeCategoryInterface $category { get; }
+    public ?string $reason { get; }
 }

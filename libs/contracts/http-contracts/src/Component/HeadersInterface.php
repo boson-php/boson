@@ -7,75 +7,118 @@ namespace Boson\Contracts\Http\Component;
 use Boson\Contracts\Http\Exception\InvalidComponentArgumentExceptionInterface;
 
 /**
- * A collection of headers and their values as defined in RFC 2616
+ * A read-only collection of the HTTP headers and their values.
  *
- * @phpstan-type InHeaderNameType \Stringable|non-empty-string
- * @phpstan-type OutHeaderNameType non-empty-lowercase-string
- * @phpstan-type InHeaderValueType \Stringable|string
- * @phpstan-type OutHeaderValueType string
- * @phpstan-type InHeaderValuesType InHeaderValueType|iterable<mixed, InHeaderValueType>
- * @phpstan-type OutHeaderValuesType list<OutHeaderValueType>
- * @phpstan-type InHeadersListType iterable<InHeaderNameType, InHeaderValuesType>
- * @phpstan-type OutHeadersListType array<OutHeaderNameType, OutHeaderValuesType>
+ * A header name is case-insensitive: It is accepted in any case
+ * and is provided in lowercase.
  *
- * @template-extends \Traversable<OutHeaderNameType, OutHeaderValueType>
+ * A header value is a raw (undecoded) string of a single header field line,
+ * as it was received or set. The collection does NOT split the value by
+ * commas and does NOT combine several lines into one value:
+ *
+ * ```
+ * // accept: text/html, application/json
+ *
+ * assert($headers->all('accept') === ['text/html, application/json']);
+ * ```
+ *
+ * Decoding of a header value (e.g. into a list of media types or into
+ * a cookie object) is NOT a responsibility of this collection.
+ *
+ * Each header may contain several values, so when iterating over the
+ * collection, the same header name is provided once per each of its values.
+ *
+ * ```
+ * foreach ($headers as $name => $value) {
+ *     echo $name . ': ' . $value . "\n";
+ * }
+ *
+ * // set-cookie: a=1
+ * // set-cookie: b=2
+ * // content-type: text/html
+ * ```
+ *
+ * @link https://httpwg.org/specs/rfc9110.html#header.fields
+ *
+ * @template-extends \Traversable<non-empty-lowercase-string, string>
  */
 interface HeadersInterface extends \Traversable, \Countable
 {
     /**
-     * Returns the first header by name or the default one.
+     * Returns the first value of the header by its name or the default one.
      *
-     * This method will return {@see null} in case of header is missing
-     * and default value is not passed.
+     * The method returns {@see null} in case of the header is not defined
+     * and the default value is not passed.
      *
-     * @param InHeaderNameType $name case-insensitive header field name to find
-     * @param InHeaderValueType|null $default Default value if header is not defined
+     * @param non-empty-string $name case-insensitive header name
      *
-     * @return ($default is null ? OutHeaderValueType|null : OutHeaderValueType)
-     * @throws InvalidComponentArgumentExceptionInterface in case of header name
-     *         or default value is not valid
+     * @return ($default is null ? string|null : string)
+     * @throws InvalidComponentArgumentExceptionInterface in case of
+     *         the header name is not valid
      */
-    public function first(\Stringable|string $name, \Stringable|string|null $default = null): ?string;
+    public function first(string $name, string|null $default = null): ?string;
 
     /**
-     * Returns headers list by name
+     * Returns all the values of the header by its name.
      *
-     * @param InHeaderNameType $name case-insensitive header field name to find
+     * The method returns an empty list in case of the header is not defined.
      *
-     * @return OutHeaderValuesType
-     * @throws InvalidComponentArgumentExceptionInterface
+     * @param non-empty-string $name case-insensitive header name
+     *
+     * @return list<string>
+     * @throws InvalidComponentArgumentExceptionInterface in case of
+     *         the header name is not valid
      */
-    public function all(\Stringable|string $name): array;
+    public function all(string $name): array;
 
     /**
-     * Returns {@see true} if the HTTP header is defined.
+     * Returns {@see true} in case of the header is defined.
      *
-     * @param InHeaderNameType $name case-insensitive header field name to find
+     * An invalid header name is never defined, so the method
+     * returns {@see false} for it instead of throwing an exception.
      *
-     * @throws InvalidComponentArgumentExceptionInterface
+     * @param string $name case-insensitive header name
      */
-    public function has(\Stringable|string $name): bool;
+    public function has(string $name): bool;
 
     /**
-     * Returns {@see true} if the given HTTP header contains
-     * the given case-sensitive value.
+     * Returns {@see true} in case of the header contains
+     * the given (case-sensitive) value.
      *
-     * @param InHeaderNameType $name case-insensitive header field name to find
-     * @param InHeaderValueType $value header's value to find
+     * An invalid header name or value is never defined, so the method
+     * returns {@see false} for it instead of throwing an exception.
      *
-     * @throws InvalidComponentArgumentExceptionInterface
+     * @param string $name case-insensitive header name
+     * @param string $value case-sensitive header value
      */
-    public function contains(\Stringable|string $name, \Stringable|string $value): bool;
+    public function contains(string $name, string $value): bool;
 
     /**
-     * Gets count of the headers.
+     * Returns all the headers as an array, where a key is a header
+     * name and a value is a list of all the values of this header.
+     *
+     * Note: The keys of the resulting array are NOT always strings, since
+     *       PHP casts integer-like array keys (for example, the `123`
+     *       header name) to an {@see int}.
+     *
+     * @return array<int|non-empty-lowercase-string, list<string>>
+     */
+    public function toArray(): array;
+
+    /**
+     * Returns the number of the header values, i.e. the number of the
+     * pairs provided by the iteration over the collection.
+     *
+     * ```
+     * // set-cookie: a=1
+     * // set-cookie: b=2
+     * // content-type: text/html
+     *
+     * assert(count($headers) === 3);
+     * assert(count($headers) === iterator_count($headers));
+     * ```
      *
      * @return int<0, max>
      */
     public function count(): int;
-
-    /**
-     * @return OutHeadersListType
-     */
-    public function toArray(): array;
 }
