@@ -4,44 +4,38 @@ declare(strict_types=1);
 
 namespace Boson\Contracts\EventListener;
 
-use Boson\Contracts\EventListener\Subscription\CancellableSubscriptionInterface;
-use Boson\Contracts\EventListener\Subscription\SubscriptionInterface;
 use Psr\EventDispatcher\ListenerProviderInterface;
 
+/**
+ * Provides a registry of the event listeners.
+ *
+ * A listener is added using the {@see addEventListener()} method and
+ * removed using the {@see SubscriptionInterface::cancel()} method of the
+ * returned subscription.
+ */
 interface EventListenerInterface extends ListenerProviderInterface
 {
     /**
-     * Adds an event listener that listens on the specified events.
+     * Adds an event listener that listens on the specified event.
      *
      * @template TArgEvent of object
      *
      * @param class-string<TArgEvent> $event the event (class) name
-     * @param callable(TArgEvent):void $listener the listener callback
+     * @param callable(TArgEvent):mixed $listener the listener callback,
+     *        the returned value of which is ignored
      *
-     * @return CancellableSubscriptionInterface<TArgEvent>
+     * @return SubscriptionInterface<TArgEvent>
      */
-    public function addEventListener(string $event, callable $listener): CancellableSubscriptionInterface;
+    public function addEventListener(string $event, callable $listener): SubscriptionInterface;
 
     /**
-     * Removes an event listener from the specified events.
+     * Returns the listeners of the specified event.
      *
-     * @param CancellableSubscriptionInterface<object> $subscription an event subscription token
-     */
-    public function removeEventListener(SubscriptionInterface $subscription): void;
-
-    /**
-     * Removes an event listeners from the specified event class/name.
-     *
-     * @param class-string|object $event
-     */
-    public function removeListenersForEvent(object|string $event): void;
-
-    /**
      * @template TArgEvent of object
      *
      * @param class-string<TArgEvent>|TArgEvent $event
      *
-     * @return iterable<array-key, callable(TArgEvent):void> An iterable (array,
+     * @return iterable<array-key, callable(TArgEvent):mixed> An iterable (array,
      *         iterator, or generator) of callables. Each callable MUST be
      *         type-compatible with $event.
      */
