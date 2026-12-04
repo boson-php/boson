@@ -8,23 +8,30 @@ use Boson\Contracts\Uri\Factory\Exception\InvalidUriExceptionInterface;
 use Boson\Contracts\Uri\UriInterface;
 
 /**
- * Provides an interface to create URI instances.
+ * Provides an interface to create {@see UriInterface} instances.
  */
 interface UriFactoryInterface
 {
     /**
-     * Parse given URL/URI {@see string} or objects, that instance of
-     * {@see \Stringable} interface to an {@see UriInterface} instance.
+     * Creates a new {@see UriInterface} instance from passed
+     * {@see string} or {@see \Stringable} argument.
      *
-     * This means that when parsing, you have access to the functionality
-     * of transforming any object that implements URI. For example,
+     * The argument may contain both a URI (with a scheme) and
+     * a relative reference (without a scheme).
+     *
+     * ```
+     * $uri = $factory->createUriFromString('http://example.com/path');
+     *
+     * $uri = $factory->createUriFromString('about:blank');
+     *
+     * $uri = $factory->createUriFromString('/path?key=value#fragment');
+     * ```
+     *
+     * Since any {@see \Stringable} object is allowed, the method makes it
+     * possible to convert any third-party URI implementation. For example,
      * [PSR-7 URI](https://www.php-fig.org/psr/psr-7/#35-psrhttpmessageuriinterface).
      *
      * ```
-     * $simpleUri = $factory->createUriFromString('about:blank');
-     *
-     * $commonUri = $factory->createUriFromString('http://example.com');
-     *
      * $fromPsr7 = $factory->createUriFromString($psr7Request->getUri());
      *
      * $fromLeagueUri = $factory->createUriFromString($leagueUri);

@@ -16,7 +16,7 @@
     ],
     "require": {
         "php": "^8.4",
-        "../../../vendor/boson-php/uri-contracts": "^0.20"
+        "boson-php/uri-contracts": "^0.20"
     },
     "autoload": {
         "psr-4": {
@@ -24,7 +24,7 @@
         }
     },
     "require-dev": {
-        "../../../vendor/phpunit/phpunit": "^12.5|^13.0"
+        "testo/testo": "^0.10.62"
     },
     "autoload-dev": {
         "psr-4": {
