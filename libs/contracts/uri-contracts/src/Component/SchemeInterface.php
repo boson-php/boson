@@ -10,6 +10,8 @@ use Boson\Contracts\Uri\UriInterface;
  * Represents the scheme component of an {@see UriInterface}.
  *
  * @link https://datatracker.ietf.org/doc/html/rfc3986#section-3.1
+ *
+ * @template-extends UriComponentInterface<non-empty-lowercase-string>
  */
 interface SchemeInterface extends UriComponentInterface
 {
@@ -37,6 +39,7 @@ interface SchemeInterface extends UriComponentInterface
      * @var non-empty-lowercase-string
      */
     public string $name { get; }
+
 
     /**
      * @return non-empty-lowercase-string

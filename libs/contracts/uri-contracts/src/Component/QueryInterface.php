@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace Boson\Contracts\Uri\Component;
 
-use Boson\Contracts\Uri\Exception\InvalidArgumentExceptionInterface;
+use Boson\Contracts\Uri\UriInterface;
 
 /**
- * @template-extends \Traversable<non-empty-string, string|null|array<array-key, mixed>>
- * @template-extends \ArrayAccess<non-empty-string, string|null|array<array-key, mixed>>
+ * Represents the query component of an {@see UriInterface}.
+ *
+ * The query is a set of named parameters, where the value of each
+ * parameter is either a {@see string}, a {@see null} (a parameter
+ * without a value) or an {@see array} of values.
+ *
+ * @link https://datatracker.ietf.org/doc/html/rfc3986#section-3.4
+ * @link https://url.spec.whatwg.org/#concept-url-query
+ *
+ * @template-extends \Traversable<string, string|null|array<array-key, mixed>>
+ * @template-extends \ArrayAccess<string, string|null|array<array-key, mixed>>
  */
 interface QueryInterface extends
     UriComponentInterface,
@@ -19,15 +28,11 @@ interface QueryInterface extends
     /**
      * Returns {@see true} in case of passed key is defined in query
      * parameter or {@see false} instead.
-     *
-     * @param non-empty-string $name
-     *
-     * @throws InvalidArgumentExceptionInterface if an invalid query parameter name is provided
      */
     public function has(string $name): bool;
 
     /**
-     * Returns raw query value in case of value is defined and contains
+     * Returns query value in case of value is defined and contains
      * {@see string} or {@see null}, otherwise returns `$default` value (in
      * case of value is NOT defined or contains an {@see array}).
      *
@@ -35,9 +40,6 @@ interface QueryInterface extends
      *
      * Note: To obtain an {@see array} value, please use ONLY the
      *       {@see QueryInterface::getAsArray()} method.
-     *
-     * @param non-empty-string $name
-     * @throws InvalidArgumentExceptionInterface if an invalid query parameter name is provided
      */
     public function get(string $name, ?string $default = null): ?string;
 
@@ -46,10 +48,6 @@ interface QueryInterface extends
      *
      * Returns an {@see int} if the URL/URI query parameter value is whole
      * {@see numeric}. Otherwise, returns the `$default` argument or {@see null}.
-     *
-     * @param non-empty-string $name
-     *
-     * @throws InvalidArgumentExceptionInterface if an invalid query parameter name is provided
      */
     public function getAsInt(string $name, ?int $default = null): ?int;
 
@@ -58,26 +56,29 @@ interface QueryInterface extends
      *
      * Returns a {@see bool} if the URL/URI query parameter value is whole
      * {@see scalar}. Otherwise, returns the `$default` argument or {@see null}.
-     *
-     * @param non-empty-string $name
-     *
-     * @throws InvalidArgumentExceptionInterface if an invalid query parameter name is provided
      */
     public function getAsBool(string $name, ?bool $default = null): ?bool;
 
     /**
-     * Returns all request parameters as an untyped array.
+     * Behavior is similar to the {@see get()} method.
      *
-     * @param non-empty-string $name
+     * Returns an {@see array} if the URL/URI query parameter value is an
+     * {@see array}. Otherwise, returns the `$default` argument.
+     *
      * @param array<array-key, string|null|array<array-key, mixed>> $default
      *
      * @return array<array-key, string|null|array<array-key, mixed>>
-     * @throws InvalidArgumentExceptionInterface if an invalid query parameter name is provided
      */
     public function getAsArray(string $name, array $default = []): array;
 
     /**
-     * @return array<non-empty-string, string|null|array<array-key, mixed>>
+     * Returns all query parameters as an array.
+     *
+     * Note: The keys of the resulting array are NOT always strings, since
+     *       PHP casts integer-like array keys (for example, the name of
+     *       the `?42=value` parameter) to an {@see int}.
+     *
+     * @return array<array-key, string|null|array<array-key, mixed>>
      */
     public function toArray(): array;
 

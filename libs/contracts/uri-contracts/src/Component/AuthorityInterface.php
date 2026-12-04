@@ -9,7 +9,7 @@ use Boson\Contracts\Uri\UriInterface;
 /**
  * Represents the authority component of an {@see UriInterface}.
  *
- * @link https://tools.ietf.org/html/rfc3986#section-3.2
+ * @link https://datatracker.ietf.org/doc/html/rfc3986#section-3.2
  */
 interface AuthorityInterface extends UriComponentInterface
 {
@@ -26,6 +26,17 @@ interface AuthorityInterface extends UriComponentInterface
      *       user info
      * ```
      *
+     * The user information is defined in case of the URI includes
+     * credentials, i.e. the username or the password is not empty.
+     * Otherwise, it is omitted (defined as {@see null}).
+     *
+     * ```
+     * abc://@example.com
+     *       |
+     *  no user info
+     * ```
+     *
+     * @link https://url.spec.whatwg.org/#include-credentials
      * @link https://datatracker.ietf.org/doc/html/rfc3986#section-3.2.1
      */
     public ?UserInfoInterface $userInfo { get; }
@@ -42,12 +53,22 @@ interface AuthorityInterface extends UriComponentInterface
      *                    host
      * ```
      *
-     * In case of host is not defined, then the {@see UriInterface::$authority}
-     * should e omitted (defined as {@see null}).
+     * The host is always defined in case of the authority is defined,
+     * though it may be empty (zero length).
+     *
+     * ```
+     * file:///etc/hosts
+     *        |
+     *    empty host
+     * ```
+     *
+     * In case of the authority (the double slash) is missing, then the
+     * whole {@see UriInterface::$authority} is omitted (defined as {@see null}).
+     *
+     * Note: An IP literal (IPv6 address) is provided together with
+     *       its square brackets, for example `[::1]`.
      *
      * @link https://datatracker.ietf.org/doc/html/rfc3986#section-3.2.2
-     *
-     * @var non-empty-string
      */
     public string $host { get; }
 
@@ -68,16 +89,15 @@ interface AuthorityInterface extends UriComponentInterface
      *                            port
      * ```
      *
+     * Note: The port is a 16-bit unsigned integer, both for a URI and
+     *       for a URL. Although the RFC-3986, section 3.2.3, allows an
+     *       arbitrary number of digits, the port outside the `0..65535`
+     *       range (like in the WHATWG URL Standard) is not supported.
      *
-     * Note: According to the RFC-3986, section 3.2.3, a port can be an
-     *       arbitrary number with an infinite digit, but from an
-     *       implementation perspective, the port size will likely not exceed
-     *       the maximum bit depth of a PHP {@see int} type ({@see PHP_INT_MAX}).
-     *       All built-in parsers also rely on this (int32/int64 max) value.
-     *
+     * @link https://url.spec.whatwg.org/#concept-url-port
      * @link https://datatracker.ietf.org/doc/html/rfc3986#section-3.2.3
      *
-     * @var int<0, max>|null
+     * @var int<0, 65535>|null
      */
     public ?int $port { get; }
 }

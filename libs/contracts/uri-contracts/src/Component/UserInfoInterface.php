@@ -23,11 +23,18 @@ interface UserInfoInterface extends UriComponentInterface
      *
      * Please note that an empty username may indicate its absence, but
      * the presence of {@see UserInfoInterface}, for example:
+     *
      * ```
      * abc://:pass@example.com
      *       |
      *  empty username
      * ```
+     *
+     * Note: The username is empty ONLY in case of the {@see $password} is
+     *       defined, since the user information without both a username
+     *       and a password is omitted (see {@see AuthorityInterface::$userInfo}).
+     *
+     * @link https://url.spec.whatwg.org/#concept-url-username
      */
     public string $username { get; }
 
@@ -41,17 +48,22 @@ interface UserInfoInterface extends UriComponentInterface
      *         password
      * ```
      *
-     * Note: NO password ({@see null}) and a BLANK password are two
-     *       different values:
+     * Note: An empty and a missing password are NOT distinguished, both
+     *       for a URI and for a URL: They are the same value ({@see null}).
+     *
      * ```
      * abc://user:@example.com
      *           |
-     *      empty password
+     *      no password
      *
      * abc://user@example.com
      *           |
      *      no password
      * ```
+     *
+     * @link https://url.spec.whatwg.org/#concept-url-password
+     *
+     * @var non-empty-string|null
      */
     public ?string $password { get; }
 }
