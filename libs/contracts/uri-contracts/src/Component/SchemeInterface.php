@@ -39,10 +39,4 @@ interface SchemeInterface extends UriComponentInterface
      * @var non-empty-lowercase-string
      */
     public string $name { get; }
-
-
-    /**
-     * @return non-empty-lowercase-string
-     */
-    public function __toString(): string;
 }

@@ -62,7 +62,7 @@ use Boson\Contracts\ValueObject\StringValueObjectInterface;
  *
  * @link https://datatracker.ietf.org/doc/html/rfc3986#section-3
  */
-interface UriInterface extends StringValueObjectInterface
+interface UriInterface extends StringValueObjectInterface, \Stringable
 {
     /**
      * Gets the scheme of this {@see UriInterface}.
@@ -271,4 +271,12 @@ interface UriInterface extends StringValueObjectInterface
      * @link https://datatracker.ietf.org/doc/html/rfc3986#section-3.5
      */
     public ?string $fragment { get; }
+
+    /**
+     * Returns a string representation of the URI.
+     *
+     * The result is ALWAYS the same as the result
+     * of the {@see toString()} method.
+     */
+    public function __toString(): string;
 }

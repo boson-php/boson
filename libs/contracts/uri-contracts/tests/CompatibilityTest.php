@@ -8,20 +8,22 @@ use Boson\Contracts\Uri\Component\AuthorityInterface;
 use Boson\Contracts\Uri\Component\PathInterface;
 use Boson\Contracts\Uri\Component\QueryInterface;
 use Boson\Contracts\Uri\Component\SchemeInterface;
+use Boson\Contracts\Uri\Component\UriComponentInterface;
 use Boson\Contracts\Uri\Component\UserInfoInterface;
 use Boson\Contracts\Uri\UriInterface;
 use Boson\Contracts\Uri\UrlInterface;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Assert\ExpectNoAssertions;
+use Testo\Test;
 
 /**
  * Note: Changing the behavior of these tests is allowed ONLY when updating
  *       a MAJOR version of the package.
  */
-#[Group('boson-php/uri-contracts')]
-final class CompatibilityTest extends TestCase
+#[Test]
+final class CompatibilityTest
 {
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testUriInterfaceCompatibility(): void
     {
         new class implements UriInterface {
@@ -56,10 +58,20 @@ final class CompatibilityTest extends TestCase
 
     public function testUrlInterfaceIsUriInterface(): void
     {
-        self::assertTrue(\is_subclass_of(UrlInterface::class, UriInterface::class));
+        Assert::true(\is_subclass_of(UrlInterface::class, UriInterface::class));
     }
 
-    #[DoesNotPerformAssertions]
+    public function testUriInterfaceIsStringable(): void
+    {
+        Assert::true(\is_subclass_of(UriInterface::class, \Stringable::class));
+    }
+
+    public function testUriComponentInterfaceIsStringable(): void
+    {
+        Assert::true(\is_subclass_of(UriComponentInterface::class, \Stringable::class));
+    }
+
+    #[ExpectNoAssertions]
     public function testUrlInterfaceCompatibility(): void
     {
         new class implements UrlInterface {
@@ -92,7 +104,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testSchemeInterfaceCompatibility(): void
     {
         new class implements SchemeInterface {
@@ -109,7 +121,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testAuthorityInterfaceCompatibility(): void
     {
         new class implements AuthorityInterface {
@@ -134,7 +146,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testPathInterfaceCompatibility(): void
     {
         new class implements PathInterface, \IteratorAggregate {
@@ -179,7 +191,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testQueryInterfaceCompatibility(): void
     {
         new class implements QueryInterface, \IteratorAggregate {
@@ -215,7 +227,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testUserInfoInterfaceCompatibility(): void
     {
         new class implements UserInfoInterface {
