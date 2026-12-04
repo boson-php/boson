@@ -7,7 +7,7 @@ namespace Boson\Contracts\ValueObject;
 /**
  * Provides contract for system value objects.
  */
-interface ValueObjectInterface extends \Stringable
+interface ValueObjectInterface
 {
     /**
      * Checks if the current value is equal to another value object.
@@ -15,9 +15,4 @@ interface ValueObjectInterface extends \Stringable
      * @param mixed $other the value to compare with
      */
     public function equals(mixed $other): bool;
-
-    /**
-     * Returns a string representation of the value object.
-     */
-    public function __toString(): string;
 }
