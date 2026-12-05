@@ -78,7 +78,7 @@ interface QueryInterface extends
      *       PHP casts integer-like array keys (for example, the name of
      *       the `?42=value` parameter) to an {@see int}.
      *
-     * @return array<array-key, string|null|array<array-key, mixed>>
+     * @return array<array-key, string|null|array<array-key, string|null|array<array-key, mixed>>>
      */
     public function toArray(): array;
 
