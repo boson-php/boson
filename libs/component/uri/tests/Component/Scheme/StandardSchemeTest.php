@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests\Component\Scheme;
 
+use Boson\Component\Uri\Component\Scheme\NetworkStandardScheme;
 use Boson\Component\Uri\Component\Scheme\StandardScheme;
 use Boson\Contracts\Uri\Component\SchemeInterface;
 use Testo\Assert;
@@ -20,17 +21,6 @@ final class StandardSchemeTest
         Assert::same($scheme->name, 'custom');
         Assert::same((string) $scheme, 'custom');
         Assert::same($scheme->toString(), 'custom');
-        Assert::null($scheme->port);
-    }
-
-    public function testConstructorWithNameAndPort(): void
-    {
-        $scheme = new StandardScheme('custom', 8080);
-
-        Assert::same($scheme->name, 'custom');
-        Assert::same((string) $scheme, 'custom');
-        Assert::same($scheme->toString(), 'custom');
-        Assert::same($scheme->port, 8080);
     }
 
     public function testConstructorWithUpperCaseName(): void
@@ -51,33 +41,17 @@ final class StandardSchemeTest
         Assert::same($scheme->toString(), 'customscheme');
     }
 
-    public function testConstructorWithPortZero(): void
-    {
-        $scheme = new StandardScheme('custom', 0);
-
-        Assert::same($scheme->name, 'custom');
-        Assert::same($scheme->port, 0);
-    }
-
-    public function testConstructorWithPortMaxValue(): void
-    {
-        $scheme = new StandardScheme('custom', 65535);
-
-        Assert::same($scheme->name, 'custom');
-        Assert::same($scheme->port, 65535);
-    }
-
     public function testEqualsWithSameInstance(): void
     {
-        $scheme = new StandardScheme('custom', 8080);
+        $scheme = new StandardScheme('custom');
 
         Assert::true($scheme->equals($scheme));
     }
 
     public function testEqualsWithIdenticalScheme(): void
     {
-        $scheme1 = new StandardScheme('custom', 8080);
-        $scheme2 = new StandardScheme('custom', 8080);
+        $scheme1 = new StandardScheme('custom');
+        $scheme2 = new StandardScheme('custom');
 
         Assert::true($scheme1->equals($scheme2));
         Assert::true($scheme2->equals($scheme1));
@@ -85,35 +59,17 @@ final class StandardSchemeTest
 
     public function testEqualsWithDifferentName(): void
     {
-        $scheme1 = new StandardScheme('custom1', 8080);
-        $scheme2 = new StandardScheme('custom2', 8080);
+        $scheme1 = new StandardScheme('custom1');
+        $scheme2 = new StandardScheme('custom2');
 
         Assert::false($scheme1->equals($scheme2));
         Assert::false($scheme2->equals($scheme1));
     }
 
-    public function testEqualsWithDifferentPort(): void
-    {
-        $scheme1 = new StandardScheme('custom', 8080);
-        $scheme2 = new StandardScheme('custom', 9090);
-
-        Assert::true($scheme1->equals($scheme2));
-        Assert::true($scheme2->equals($scheme1));
-    }
-
-    public function testEqualsWithPortVsNoPort(): void
-    {
-        $scheme1 = new StandardScheme('custom', 8080);
-        $scheme2 = new StandardScheme('custom');
-
-        Assert::true($scheme1->equals($scheme2));
-        Assert::true($scheme2->equals($scheme1));
-    }
-
     public function testEqualsWithCaseInsensitiveName(): void
     {
-        $scheme1 = new StandardScheme('custom', 8080);
-        $scheme2 = new StandardScheme('CUSTOM', 8080);
+        $scheme1 = new StandardScheme('custom');
+        $scheme2 = new StandardScheme('CUSTOM');
 
         Assert::true($scheme1->equals($scheme2));
         Assert::true($scheme2->equals($scheme1));
@@ -121,7 +77,7 @@ final class StandardSchemeTest
 
     public function testEqualsWithDifferentTypes(): void
     {
-        $scheme = new StandardScheme('custom', 8080);
+        $scheme = new StandardScheme('custom');
         $other = 'not a scheme';
 
         Assert::false($scheme->equals($other));
@@ -129,36 +85,35 @@ final class StandardSchemeTest
 
     public function testEqualsWithNull(): void
     {
-        $scheme = new StandardScheme('custom', 8080);
+        $scheme = new StandardScheme('custom');
 
         Assert::false($scheme->equals(null));
     }
 
     public function testImplementsSchemeInterface(): void
     {
-        $scheme = new StandardScheme('custom', 8080);
+        $scheme = new StandardScheme('custom');
 
         Assert::instanceOf($scheme, SchemeInterface::class);
     }
 
     public function testPropertiesAreReadonly(): void
     {
-        $scheme = new StandardScheme('custom', 8080);
+        $scheme = new StandardScheme('custom');
 
         Assert::same($scheme->name, 'custom');
-        Assert::same($scheme->port, 8080);
     }
 
     public function testNamePropertyIsLowerCase(): void
     {
-        $scheme = new StandardScheme('CUSTOM', 8080);
+        $scheme = new StandardScheme('CUSTOM');
 
         Assert::same($scheme->name, 'custom');
     }
 
     public function testToStringReturnsLowerCase(): void
     {
-        $scheme = new StandardScheme('CUSTOM', 8080);
+        $scheme = new StandardScheme('CUSTOM');
 
         Assert::same((string) $scheme, 'custom');
         Assert::same($scheme->toString(), 'custom');
@@ -171,17 +126,6 @@ final class StandardSchemeTest
         Assert::same($scheme->name, '');
         Assert::same((string) $scheme, '');
         Assert::same($scheme->toString(), '');
-        Assert::null($scheme->port);
-    }
-
-    public function testEdgeCaseEmptyNameWithPort(): void
-    {
-        $scheme = new StandardScheme('', 8080);
-
-        Assert::same($scheme->name, '');
-        Assert::same((string) $scheme, '');
-        Assert::same($scheme->toString(), '');
-        Assert::same($scheme->port, 8080);
     }
 
     public function testEdgeCaseNameWithSpecialCharacters(): void
@@ -250,32 +194,29 @@ final class StandardSchemeTest
     public function testEdgeCaseVeryLongName(): void
     {
         $longName = \str_repeat('a', 1000);
-        $scheme = new StandardScheme($longName, 8080);
+        $scheme = new StandardScheme($longName);
 
         Assert::same($scheme->name, $longName);
         Assert::same((string) $scheme, $longName);
         Assert::same($scheme->toString(), $longName);
-        Assert::same($scheme->port, 8080);
     }
 
     public function testEdgeCaseNullByteInName(): void
     {
-        $scheme = new StandardScheme("custom\0", 8080);
+        $scheme = new StandardScheme("custom\0");
 
         Assert::same($scheme->name, "custom\0");
         Assert::same((string) $scheme, "custom\0");
         Assert::same($scheme->toString(), "custom\0");
-        Assert::same($scheme->port, 8080);
     }
 
     public function testEdgeCaseControlCharactersInName(): void
     {
-        $scheme = new StandardScheme("custom\x00\x01\x02", 8080);
+        $scheme = new StandardScheme("custom\x00\x01\x02");
 
         Assert::same($scheme->name, "custom\x00\x01\x02");
         Assert::same((string) $scheme, "custom\x00\x01\x02");
         Assert::same($scheme->toString(), "custom\x00\x01\x02");
-        Assert::same($scheme->port, 8080);
     }
 
     public function testEdgeCaseNameWithSpaces(): void
@@ -505,11 +446,25 @@ final class StandardSchemeTest
 
     public function testEdgeCaseMultipleSpecialCharacters(): void
     {
-        $scheme = new StandardScheme('custom-scheme+with.multiple@special#chars', 8080);
+        $scheme = new StandardScheme('custom-scheme+with.multiple@special#chars');
 
         Assert::same($scheme->name, 'custom-scheme+with.multiple@special#chars');
         Assert::same((string) $scheme, 'custom-scheme+with.multiple@special#chars');
         Assert::same($scheme->toString(), 'custom-scheme+with.multiple@special#chars');
-        Assert::same($scheme->port, 8080);
     }
+    public function testNetworkSchemeHasPort(): void
+    {
+        $scheme = new NetworkStandardScheme('Custom', 8080);
+
+        Assert::same($scheme->name, 'custom');
+        Assert::same($scheme->port, 8080);
+        Assert::instanceOf($scheme, StandardScheme::class);
+    }
+
+    public function testEqualsIgnoresPort(): void
+    {
+        Assert::true(new NetworkStandardScheme('custom', 80)->equals(new NetworkStandardScheme('custom', 8080)));
+        Assert::true(new NetworkStandardScheme('custom', 80)->equals(new StandardScheme('custom')));
+    }
+
 }

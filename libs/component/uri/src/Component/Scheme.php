@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Component;
 
+use Boson\Component\Uri\Component\Scheme\NetworkStandardScheme;
 use Boson\Component\Uri\Component\Scheme\SchemeImpl;
+use Boson\Component\Uri\Component\Scheme\StandardScheme;
 use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Contracts\Uri\Component\SchemeInterface;
 
@@ -34,7 +36,7 @@ final readonly class Scheme implements SchemeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const SchemeInterface Http = Scheme\HTTP;
+    public const NetworkStandardScheme Http = Scheme\HTTP;
 
     /**
      * Hypertext Transfer Protocol Secure (HTTPS) is an extension of the
@@ -48,7 +50,7 @@ final readonly class Scheme implements SchemeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const SchemeInterface Https = Scheme\HTTPS;
+    public const NetworkStandardScheme Https = Scheme\HTTPS;
 
     /**
      * Data URLs, URLs prefixed with the `data:` scheme, allow content creators
@@ -96,14 +98,14 @@ final readonly class Scheme implements SchemeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const SchemeInterface Data = Scheme\DATA;
+    public const StandardScheme Data = Scheme\DATA;
 
     /**
      * The host-specific file names.
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const SchemeInterface File = Scheme\FILE;
+    public const StandardScheme File = Scheme\FILE;
 
     /**
      * FTP (File Transfer Protocol) is an insecure protocol for transferring
@@ -119,31 +121,31 @@ final readonly class Scheme implements SchemeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const SchemeInterface Ftp = Scheme\FTP;
+    public const NetworkStandardScheme Ftp = Scheme\FTP;
 
     /**
      * @link https://datatracker.ietf.org/doc/html/rfc4266
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const SchemeInterface Gopher = Scheme\GOPHER;
+    public const NetworkStandardScheme Gopher = Scheme\GOPHER;
 
     /**
      * @link https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const SchemeInterface Ws = Scheme\WS;
+    public const NetworkStandardScheme Ws = Scheme\WS;
 
     /**
      * @link https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const SchemeInterface Wss = Scheme\WSS;
+    public const NetworkStandardScheme Wss = Scheme\WSS;
 
     /**
-     * @var non-empty-array<non-empty-lowercase-string, SchemeInterface>
+     * @var non-empty-array<non-empty-lowercase-string, StandardScheme>
      */
     private const array CASES = [
         'http' => self::Http,
@@ -188,7 +190,7 @@ final readonly class Scheme implements SchemeInterface
      *
      * @param non-empty-string $value
      */
-    public static function tryFrom(string $value): ?SchemeInterface
+    public static function tryFrom(string $value): ?StandardScheme
     {
         return self::CASES[\strtolower($value)] ?? null;
     }
@@ -204,7 +206,7 @@ final readonly class Scheme implements SchemeInterface
      *
      * @throws \ValueError if there is no matching case defined
      */
-    public static function from(string $value): SchemeInterface
+    public static function from(string $value): StandardScheme
     {
         return self::tryFrom($value)
             ?? throw new \ValueError(\sprintf(
@@ -271,7 +273,7 @@ final readonly class Scheme implements SchemeInterface
      *
      * @api
      *
-     * @return non-empty-list<SchemeInterface>
+     * @return non-empty-list<StandardScheme>
      */
     public static function cases(): array
     {

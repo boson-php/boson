@@ -2,13 +2,13 @@
 
 namespace Boson\Component\Uri\Component\Scheme {
 
-    const HTTP = new StandardScheme('http', 80);
-    const HTTPS = new StandardScheme('https', 443);
+    const HTTP = new NetworkStandardScheme('http', 80);
+    const HTTPS = new NetworkStandardScheme('https', 443);
     const DATA = new StandardScheme('data');
     const FILE = new StandardScheme('file');
-    const FTP = new StandardScheme('ftp', 21);
-    const GOPHER = new StandardScheme('gopher', 70);
-    const WS = new StandardScheme('ws', 80);
-    const WSS = new StandardScheme('wss', 443);
+    const FTP = new NetworkStandardScheme('ftp', 21);
+    const GOPHER = new NetworkStandardScheme('gopher', 70);
+    const WS = new NetworkStandardScheme('ws', 80);
+    const WSS = new NetworkStandardScheme('wss', 443);
 
 }

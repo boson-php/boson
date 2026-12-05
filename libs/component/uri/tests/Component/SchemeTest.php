@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests\Component;
 
+use Boson\Component\Uri\Component\Scheme\NetworkStandardScheme;
 use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Component\Uri\Component\Scheme;
 use Boson\Contracts\Uri\Component\SchemeInterface;
@@ -523,6 +524,18 @@ final class SchemeTest
         Expect::exception(InvalidUriComponentException::class);
 
         new Scheme('');
+    }
+
+    public function testBuiltInSchemesHaveDefaultPorts(): void
+    {
+        Assert::same(Scheme::Http->port, 80);
+        Assert::same(Scheme::Https->port, 443);
+        Assert::same(Scheme::Ftp->port, 21);
+        Assert::same(Scheme::Gopher->port, 70);
+        Assert::same(Scheme::Ws->port, 80);
+        Assert::same(Scheme::Wss->port, 443);
+        Assert::false(Scheme::Data instanceof NetworkStandardScheme);
+        Assert::false(Scheme::File instanceof NetworkStandardScheme);
     }
 
 }
