@@ -4,170 +4,85 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Component;
 
-use Boson\Component\Uri\Exception\InvalidHostArgumentException;
-use Boson\Component\Uri\Exception\InvalidPasswordArgumentException;
-use Boson\Component\Uri\Exception\InvalidPortArgumentException;
-use Boson\Component\Uri\Exception\InvalidUserArgumentException;
+use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Contracts\Uri\Component\AuthorityInterface;
 use Boson\Contracts\Uri\Component\UserInfoInterface;
 
-/**
- * @phpstan-sealed MutableAuthority
- *
- * @phpstan-consistent-constructor
- */
-class Authority implements AuthorityInterface
+final readonly class Authority implements AuthorityInterface
 {
     /**
-     * Gets the user component of the URI.
-     *
-     * @var non-empty-string|null
+     * @var int<0, 65535>|null
      */
-    public ?string $user {
-        get => $this->userInfo?->username;
-    }
+    public ?int $port;
 
     /**
-     * Gets the password component of the URI.
-     *
-     * @var non-empty-string|null
-     */
-    public ?string $password {
-        get => $this->userInfo?->password;
-    }
-
-    public protected(set) string $host;
-
-    public protected(set) ?int $port;
-
-    /**
-     * Gets the userinfo URI component with a specific {@see UserInfo}
-     * implementation.
-     *
-     * @var UserInfo|null
-     */
-    public protected(set) ?UserInfoInterface $userInfo;
-
-    /**
-     * @param \Stringable|non-empty-string $host
-     * @param int<0, max>|null $port
-     *
-     * @throws InvalidHostArgumentException if an invalid authority host is provided
-     * @throws InvalidUserArgumentException if an invalid user info's username is provided
-     * @throws InvalidPasswordArgumentException if an invalid user info's password is provided
+     * @throws InvalidUriComponentException in case of the port is out of
+     *         range or the user info contains no credentials
      */
     public function __construct(
-        \Stringable|string $host,
+        /**
+         * The host, may be empty (e.g. "file:///").
+         */
+        public string $host = '',
         ?int $port = null,
-        ?UserInfoInterface $info = null,
+        public ?UserInfoInterface $userInfo = null,
     ) {
-        $this->host = $this->formatHost($host);
-        $this->port = $this->formatPort($port);
-        $this->userInfo = $this->formatUserInfo($info);
+        if ($port !== null && ($port < 0 || $port > 65535)) {
+            throw InvalidUriComponentException::becausePortIsOutOfRange($port);
+        }
+
+        $this->port = $port;
+
+        if ($userInfo !== null && $userInfo->username === '' && $userInfo->password === null) {
+            throw InvalidUriComponentException::becauseUserInfoHasNoCredentials();
+        }
     }
 
     /**
-     * Returns an authority instance from another one
+     * Returns an authority instance from another one.
      *
      * @api
-     *
-     * @throws InvalidHostArgumentException if an invalid authority host is provided
-     * @throws InvalidUserArgumentException if an invalid user info's username is provided
-     * @throws InvalidPasswordArgumentException if an invalid user info's password is provided
      */
-    final public static function from(AuthorityInterface $authority): static
+    public static function from(AuthorityInterface $authority): self
     {
-        return new static(
-            host: $authority->host,
-            port: $authority->port,
-            info: $authority->userInfo,
-        );
-    }
-
-    /**
-     * Returns an authority instance from another one
-     *
-     * @api
-     *
-     * @throws InvalidHostArgumentException if an invalid authority host is provided
-     * @throws InvalidUserArgumentException if an invalid user info's username is provided
-     * @throws InvalidPasswordArgumentException if an invalid user info's password is provided
-     */
-    final public static function tryFrom(?AuthorityInterface $authority): ?static
-    {
-        if ($authority === null) {
-            return null;
+        if ($authority instanceof self) {
+            return $authority;
         }
 
-        return static::from($authority);
+        return new self($authority->host, $authority->port, $authority->userInfo);
     }
 
-    /**
-     * @return non-empty-string
-     * @throws InvalidHostArgumentException if an invalid authority host is provided
-     */
-    protected function formatHost(\Stringable|string $host): string
-    {
-        if ($host instanceof \Stringable) {
-            try {
-                $host = (string) $host;
-                /** @phpstan-ignore-next-line : This is not a dead catch */
-            } catch (\Throwable $e) {
-                throw InvalidHostArgumentException::becauseStringableErrorOccurs($e);
-            }
-        }
-
-        if ($host === '') {
-            throw InvalidHostArgumentException::becauseComponentIsEmpty();
-        }
-
-        return $host;
-    }
-
-    /**
-     * @return int<0, max>|null
-     */
-    protected function formatPort(?int $port): ?int
-    {
-        return $port;
-    }
-
-    /**
-     * @throws InvalidUserArgumentException if an invalid user info's username is provided
-     * @throws InvalidPasswordArgumentException if an invalid user info's password is provided
-     */
-    protected function formatUserInfo(?UserInfoInterface $info): ?UserInfo
-    {
-        return UserInfo::tryFrom($info);
-    }
-
-    final public function equals(mixed $other): bool
+    public function equals(mixed $other): bool
     {
         return $other === $this
             || ($other instanceof AuthorityInterface
-                && $this->host === $other->host
-                && $this->port === $other->port
+                && $other->host === $this->host
+                && $other->port === $this->port
                 && ($other->userInfo === $this->userInfo
                     || $other->userInfo?->equals($this->userInfo) === true));
     }
 
-    final public function toString(): string
+    public function toString(): string
     {
-        return (string) $this;
-    }
-
-    final public function __toString(): string
-    {
-        $result = $this->host;
+        // An IP literal (e.g. "[::1]") is provided as is, since its
+        // brackets and colons are part of the host syntax
+        $result = \str_starts_with($this->host, '[') && \str_ends_with($this->host, ']')
+            ? $this->host
+            : \rawurlencode($this->host);
 
         if ($this->port !== null) {
             $result .= ':' . $this->port;
         }
 
         if ($this->userInfo !== null) {
-            return $this->userInfo . '@' . $result;
+            $result = $this->userInfo . '@' . $result;
         }
 
         return $result;
+    }
+
+    public function __toString(): string
+    {
+        return $this->toString();
     }
 }

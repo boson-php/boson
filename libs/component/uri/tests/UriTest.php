@@ -4,534 +4,314 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests;
 
+use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Component\Uri\Component\Authority;
 use Boson\Component\Uri\Component\Path;
 use Boson\Component\Uri\Component\Query;
 use Boson\Component\Uri\Component\Scheme;
 use Boson\Component\Uri\Component\UserInfo;
 use Boson\Component\Uri\Uri;
+use Boson\Component\Uri\Url;
 use Boson\Contracts\Uri\UriInterface;
-use PHPUnit\Framework\Attributes\Group;
+use Boson\Contracts\Uri\UrlInterface;
+use Testo\Assert;
+use Testo\Data\DataProvider;
+use Testo\Data\DataSet;
+use Testo\Expect;
+use Testo\Test;
 
-#[Group('boson-php/uri')]
-final class UriTest extends TestCase
+#[Test]
+final class UriTest
 {
+    public function testDefaultConstructor(): void
+    {
+        $uri = new Uri();
+
+        Assert::true($uri->path->isEmpty);
+        Assert::null($uri->query);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::null($uri->fragment);
+        Assert::same($uri->toString(), '');
+    }
+
     public function testConstructorWithPathOnly(): void
     {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
+        $path = new Path(['api', 'users'], true);
+        $uri = new Uri(path: $path);
 
-        self::assertSame($path, $uri->path);
-        self::assertInstanceOf(Query::class, $uri->query);
-        self::assertSame(0, $uri->query->count());
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertNull($uri->fragment);
-        self::assertNull($uri->user);
-        self::assertNull($uri->password);
-        self::assertNull($uri->host);
-        self::assertNull($uri->port);
+        Assert::same($uri->path, $path);
+        Assert::null($uri->query);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::null($uri->fragment);
+        Assert::null($uri->username);
+        Assert::null($uri->password);
+        Assert::null($uri->host);
+        Assert::null($uri->port);
+        Assert::same($uri->toString(), '/api/users');
+        Assert::same((string) $uri, '/api/users');
     }
 
     public function testConstructorWithAllComponents(): void
     {
-        $path = new Path(['api', 'users']);
+        $path = new Path(['api', 'users'], true);
         $query = new Query(['page' => '1']);
         $scheme = Scheme::from('https');
-        $userInfo = new UserInfo('username', 'password');
-        $authority = new Authority('example.com', 8080, $userInfo);
-        $fragment = 'section1';
+        $authority = new Authority('example.com', 8080, new UserInfo('username', 'password'));
 
-        $uri = new Uri($path, $query, $scheme, $authority, $fragment);
+        $uri = new Uri($scheme, $authority, $path, $query, 'section1');
 
-        self::assertSame($path, $uri->path);
-        self::assertSame($query, $uri->query);
-        self::assertSame($scheme, $uri->scheme);
-        self::assertSame($authority, $uri->authority);
-        self::assertSame($fragment, $uri->fragment);
-        self::assertSame('username', $uri->user);
-        self::assertSame('password', $uri->password);
-        self::assertSame('example.com', $uri->host);
-        self::assertSame(8080, $uri->port);
+        Assert::same($uri->path, $path);
+        Assert::same($uri->query, $query);
+        Assert::same($uri->scheme, $scheme);
+        Assert::same($uri->authority, $authority);
+        Assert::same($uri->fragment, 'section1');
+        Assert::same($uri->username, 'username');
+        Assert::same($uri->password, 'password');
+        Assert::same($uri->host, 'example.com');
+        Assert::same($uri->port, 8080);
+        Assert::same($uri->toString(), 'https://username:password@example.com:8080/api/users?page=1#section1');
+        Assert::same((string) $uri, 'https://username:password@example.com:8080/api/users?page=1#section1');
     }
 
-    public function testConstructorWithSchemeAndAuthority(): void
+    public function testAuthorityShortcutsWithoutUserInfo(): void
     {
-        $path = new Path(['api', 'users']);
-        $scheme = Scheme::from('http');
-        $authority = new Authority('example.com', 80);
+        $uri = new Uri(authority: new Authority('example.com', 8080));
 
-        $uri = new Uri($path, new Query(), $scheme, $authority);
-
-        self::assertSame($path, $uri->path);
-        self::assertSame($scheme, $uri->scheme);
-        self::assertSame($authority, $uri->authority);
-        self::assertNull($uri->fragment);
-        self::assertNull($uri->user);
-        self::assertNull($uri->password);
-        self::assertSame('example.com', $uri->host);
-        self::assertSame(80, $uri->port);
-    }
-
-    public function testConstructorWithFragmentOnly(): void
-    {
-        $path = new Path(['api', 'users']);
-        $fragment = 'section1';
-
-        $uri = new Uri($path, new Query(), null, null, $fragment);
-
-        self::assertSame($path, $uri->path);
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertSame($fragment, $uri->fragment);
-        self::assertNull($uri->user);
-        self::assertNull($uri->password);
-        self::assertNull($uri->host);
-        self::assertNull($uri->port);
-    }
-
-    public function testToStringWithPathOnly(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
-
-        self::assertSame('/api/users', (string) $uri);
-        self::assertSame('/api/users', $uri->toString());
+        Assert::null($uri->username);
+        Assert::null($uri->password);
+        Assert::same($uri->host, 'example.com');
+        Assert::same($uri->port, 8080);
     }
 
     public function testToStringWithScheme(): void
     {
-        $path = new Path(['api', 'users']);
-        $scheme = Scheme::from('https');
-        $uri = new Uri($path, new Query(), $scheme);
+        $uri = new Uri(scheme: Scheme::Https, path: new Path(['api', 'users'], true));
 
-        self::assertSame('https:/api/users', (string) $uri);
-        self::assertSame('https:/api/users', $uri->toString());
+        Assert::same($uri->toString(), 'https:/api/users');
+    }
+
+    public function testToStringWithRootlessPathAndScheme(): void
+    {
+        $uri = new Uri(scheme: Scheme::Data, path: new Path(['text', 'plain;charset=utf-8']));
+
+        Assert::same($uri->toString(), 'data:text/plain%3Bcharset%3Dutf-8');
     }
 
     public function testToStringWithAuthority(): void
     {
-        $path = new Path(['api', 'users']);
-        $authority = new Authority('example.com', 8080);
-        $uri = new Uri($path, new Query(), null, $authority);
+        $uri = new Uri(authority: new Authority('example.com', 8080), path: new Path(['api', 'users'], true));
 
-        self::assertSame('//example.com:8080/api/users', (string) $uri);
-        self::assertSame('//example.com:8080/api/users', $uri->toString());
+        Assert::same($uri->toString(), '//example.com:8080/api/users');
     }
 
-    public function testToStringWithSchemeAndAuthority(): void
+    public function testToStringWithAuthorityAndEmptyPath(): void
     {
-        $path = new Path(['api', 'users']);
-        $scheme = Scheme::from('https');
-        $authority = new Authority('example.com', 443);
-        $uri = new Uri($path, new Query(), $scheme, $authority);
+        $uri = new Uri(scheme: Scheme::Https, authority: new Authority('example.com'));
 
-        self::assertSame('https://example.com:443/api/users', (string) $uri);
-        self::assertSame('https://example.com:443/api/users', $uri->toString());
+        Assert::same($uri->toString(), 'https://example.com');
+    }
+
+    public function testAuthorityWithRootlessPathThrows(): never
+    {
+        Expect::exception(InvalidUriComponentException::class);
+
+        new Uri(authority: new Authority('example.com'), path: new Path(['api']));
+    }
+
+    public function testNoAuthorityWithPathStartingWithDoubleSlashThrows(): never
+    {
+        Expect::exception(InvalidUriComponentException::class);
+
+        new Uri(path: new Path(['', 'example.com'], true));
+    }
+
+    public function testToStringWithRootPathAndAuthority(): void
+    {
+        $uri = new Uri(authority: new Authority('example.com', 80), path: new Path([''], true));
+
+        Assert::same($uri->toString(), '//example.com:80/');
+    }
+
+    public function testToStringWithEmptyHost(): void
+    {
+        $uri = new Uri(
+            scheme: Scheme::File,
+            authority: new Authority(),
+            path: new Path(['etc', 'hosts'], true),
+        );
+
+        Assert::same($uri->toString(), 'file:///etc/hosts');
     }
 
     public function testToStringWithQuery(): void
     {
-        $path = new Path(['api', 'users']);
-        $query = new Query(['page' => '1', 'limit' => '10']);
-        $uri = new Uri($path, $query);
+        $uri = new Uri(path: new Path(['api', 'users'], true), query: new Query(['page' => '1', 'limit' => '10']));
 
-        self::assertSame('/api/users?page=1&limit=10', (string) $uri);
-        self::assertSame('/api/users?page=1&limit=10', $uri->toString());
+        Assert::same($uri->toString(), '/api/users?page=1&limit=10');
     }
 
-    public function testToStringWithFragment(): void
+    public function testNullQueryIsOmitted(): void
     {
-        $path = new Path(['api', 'users']);
-        $fragment = 'section1';
-        $uri = new Uri($path, new Query(), null, null, $fragment);
+        $uri = new Uri(path: new Path(['api'], true), query: null);
 
-        self::assertSame('/api/users#section1', (string) $uri);
-        self::assertSame('/api/users#section1', $uri->toString());
+        Assert::null($uri->query);
+        Assert::same($uri->toString(), '/api');
     }
 
-    public function testToStringWithAllComponents(): void
+    public function testEmptyQueryRendersQuestionMark(): void
     {
-        $path = new Path(['api', 'users']);
-        $query = new Query(['page' => '1']);
-        $scheme = Scheme::from('https');
-        $userInfo = new UserInfo('username', 'password');
-        $authority = new Authority('example.com', 8080, $userInfo);
-        $fragment = 'section1';
+        $uri = new Uri(path: new Path(['api'], true), query: new Query());
 
-        $uri = new Uri($path, $query, $scheme, $authority, $fragment);
-
-        self::assertSame('https://username:password@example.com:8080/api/users?page=1#section1', (string) $uri);
-        self::assertSame('https://username:password@example.com:8080/api/users?page=1#section1', $uri->toString());
+        Assert::same($uri->toString(), '/api?');
     }
 
-    public function testToStringWithEmptyQuery(): void
+    public function testEmptyFragmentRendersHash(): void
     {
-        $path = new Path(['api', 'users']);
-        $query = new Query();
-        $uri = new Uri($path, $query);
+        $uri = new Uri(path: new Path(['api'], true), fragment: '');
 
-        self::assertSame('/api/users', (string) $uri);
-        self::assertSame('/api/users', $uri->toString());
+        Assert::same($uri->fragment, '');
+        Assert::same($uri->toString(), '/api#');
     }
 
-    public function testToStringWithEmptyPath(): void
+    #[DataSet(['section1', 'section1'], 'plain')]
+    #[DataSet(['section with spaces', 'section%20with%20spaces'], 'spaces')]
+    #[DataSet(['section/with/slashes?and=query#hash', 'section%2Fwith%2Fslashes%3Fand%3Dquery%23hash'], 'special chars')]
+    #[DataSet(['секция', '%D1%81%D0%B5%D0%BA%D1%86%D0%B8%D1%8F'], 'unicode')]
+    #[DataSet(['section😀emoji', 'section%F0%9F%98%80emoji'], 'emoji')]
+    #[DataSet(["a\x00\x01b", 'a%00%01b'], 'control chars')]
+    public function testFragmentIsDecodedAndStringIsEncoded(string $fragment, string $expected): void
     {
-        $path = new Path();
-        $uri = new Uri($path);
+        $uri = new Uri(path: new Path(['api'], true), fragment: $fragment);
 
-        self::assertSame('/', (string) $uri);
-        self::assertSame('/', $uri->toString());
+        Assert::same($uri->fragment, $fragment);
+        Assert::same($uri->toString(), '/api#' . $expected);
     }
 
-    public function testToStringWithEmptyPathAndAuthority(): void
-    {
-        $path = new Path();
-        $authority = new Authority('example.com', 80);
-        $uri = new Uri($path, new Query(), null, $authority);
-
-        self::assertSame('//example.com:80/', (string) $uri);
-        self::assertSame('//example.com:80/', $uri->toString());
-    }
-
-    public function testToStringWithFragmentContainingSpecialCharacters(): void
-    {
-        $path = new Path(['api', 'users']);
-        $fragment = 'section with spaces';
-        $uri = new Uri($path, new Query(), null, null, $fragment);
-
-        self::assertSame('/api/users#section%20with%20spaces', (string) $uri);
-        self::assertSame('/api/users#section%20with%20spaces', $uri->toString());
-    }
-
-    public function testToStringWithFragmentContainingUnicode(): void
-    {
-        $path = new Path(['api', 'users']);
-        $fragment = 'секция';
-        $uri = new Uri($path, new Query(), null, null, $fragment);
-
-        self::assertSame('/api/users#%D1%81%D0%B5%D0%BA%D1%86%D0%B8%D1%8F', (string) $uri);
-        self::assertSame('/api/users#%D1%81%D0%B5%D0%BA%D1%86%D0%B8%D1%8F', $uri->toString());
-    }
 
     public function testEqualsWithSameInstance(): void
     {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
+        $uri = new Uri(path: new Path(['api', 'users'], true));
 
-        self::assertTrue($uri->equals($uri));
+        Assert::true($uri->equals($uri));
     }
 
     public function testEqualsWithIdenticalUri(): void
     {
-        $path = new Path(['api', 'users']);
-        $query = new Query(['page' => '1']);
-        $scheme = Scheme::from('https');
-        $authority = new Authority('example.com', 443);
-        $fragment = 'section1';
+        $uri1 = new Uri(
+            scheme: Scheme::from('https'),
+            authority: new Authority('example.com', 443),
+            path: new Path(['api', 'users'], true),
+            query: new Query(['page' => '1']),
+            fragment: 'section1',
+        );
+        $uri2 = new Uri(
+            scheme: Scheme::from('https'),
+            authority: new Authority('example.com', 443),
+            path: new Path(['api', 'users'], true),
+            query: new Query(['page' => '1']),
+            fragment: 'section1',
+        );
 
-        $uri1 = new Uri($path, $query, $scheme, $authority, $fragment);
-        $uri2 = new Uri($path, $query, $scheme, $authority, $fragment);
-
-        self::assertTrue($uri1->equals($uri2));
-        self::assertTrue($uri2->equals($uri1));
+        Assert::true($uri1->equals($uri2));
+        Assert::true($uri2->equals($uri1));
     }
 
-    public function testEqualsWithDifferentPath(): void
+    public static function differentUris(): iterable
     {
-        $path1 = new Path(['api', 'users']);
-        $path2 = new Path(['api', 'posts']);
-        $uri1 = new Uri($path1);
-        $uri2 = new Uri($path2);
+        $path = new Path(['api', 'users'], true);
 
-        self::assertFalse($uri1->equals($uri2));
-        self::assertFalse($uri2->equals($uri1));
+        yield 'different path' => [new Uri(path: new Path(['api', 'posts'], true))];
+        yield 'different path absoluteness' => [new Uri(path: new Path(['api', 'users']))];
+        yield 'query vs null query' => [new Uri(path: $path, query: new Query(['page' => '2']))];
+        yield 'empty query vs null query' => [new Uri(path: $path, query: new Query())];
+        yield 'scheme vs no scheme' => [new Uri(scheme: Scheme::Http, path: $path)];
+        yield 'authority vs no authority' => [new Uri(authority: new Authority('example.com'), path: $path)];
+        yield 'fragment vs no fragment' => [new Uri(path: $path, fragment: 'section1')];
+        yield 'empty fragment vs no fragment' => [new Uri(path: $path, fragment: '')];
     }
 
-    public function testEqualsWithDifferentQuery(): void
+    #[DataProvider('differentUris')]
+    public function testNotEquals(Uri $other): void
     {
-        $path = new Path(['api', 'users']);
-        $query1 = new Query(['page' => '1']);
-        $query2 = new Query(['page' => '2']);
-        $uri1 = new Uri($path, $query1);
-        $uri2 = new Uri($path, $query2);
+        $uri = new Uri(path: new Path(['api', 'users'], true));
 
-        self::assertFalse($uri1->equals($uri2));
-        self::assertFalse($uri2->equals($uri1));
+        Assert::false($uri->equals($other));
+        Assert::false($other->equals($uri));
     }
 
-    public function testEqualsWithDifferentScheme(): void
+    public function testEqualsWithDifferentComponentValues(): void
     {
-        $path = new Path(['api', 'users']);
-        $scheme1 = Scheme::from('http');
-        $scheme2 = Scheme::from('https');
-        $uri1 = new Uri($path, new Query(), $scheme1);
-        $uri2 = new Uri($path, new Query(), $scheme2);
+        $path = new Path(['api'], true);
 
-        self::assertFalse($uri1->equals($uri2));
-        self::assertFalse($uri2->equals($uri1));
+        Assert::false(new Uri(scheme: Scheme::Http, path: $path)
+            ->equals(new Uri(scheme: Scheme::Https, path: $path)));
+        Assert::false(new Uri(path: $path, query: new Query(['page' => '1']))
+            ->equals(new Uri(path: $path, query: new Query(['page' => '2']))));
+        Assert::false(new Uri(authority: new Authority('example.com'), path: $path)
+            ->equals(new Uri(authority: new Authority('example.org'), path: $path)));
+        Assert::false(new Uri(path: $path, fragment: 'a')
+            ->equals(new Uri(path: $path, fragment: 'b')));
     }
 
-    public function testEqualsWithDifferentAuthority(): void
+    public function testEqualsWithNonUri(): void
     {
-        $path = new Path(['api', 'users']);
-        $authority1 = new Authority('example.com', 80);
-        $authority2 = new Authority('example.org', 80);
-        $uri1 = new Uri($path, new Query(), null, $authority1);
-        $uri2 = new Uri($path, new Query(), null, $authority2);
+        $uri = new Uri(path: new Path(['api', 'users'], true));
 
-        self::assertFalse($uri1->equals($uri2));
-        self::assertFalse($uri2->equals($uri1));
-    }
-
-    public function testEqualsWithDifferentFragment(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri1 = new Uri($path, new Query(), null, null, 'section1');
-        $uri2 = new Uri($path, new Query(), null, null, 'section2');
-
-        self::assertFalse($uri1->equals($uri2));
-        self::assertFalse($uri2->equals($uri1));
-    }
-
-    public function testEqualsWithNullVsNotNullFragment(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri1 = new Uri($path, new Query(), null, null, null);
-        $uri2 = new Uri($path, new Query(), null, null, 'section1');
-
-        self::assertFalse($uri1->equals($uri2));
-        self::assertFalse($uri2->equals($uri1));
-    }
-
-    public function testEqualsWithDifferentTypes(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
-        $other = 'not a uri';
-
-        self::assertFalse($uri->equals($other));
-    }
-
-    public function testEqualsWithNull(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
-
-        self::assertFalse($uri->equals(null));
+        Assert::false($uri->equals('/api/users'));
+        Assert::false($uri->equals(null));
     }
 
     public function testImplementsUriInterface(): void
     {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
-
-        self::assertInstanceOf(UriInterface::class, $uri);
+        Assert::instanceOf(new Uri(), UriInterface::class);
     }
 
-    public function testPropertiesAreReadonly(): void
+    public function testUrlExtendsUri(): void
     {
-        $path = new Path(['api', 'users']);
-        $query = new Query(['page' => '1']);
         $scheme = Scheme::from('https');
-        $authority = new Authority('example.com', 443);
-        $fragment = 'section1';
+        $url = new Url($scheme, new Authority('example.com'), new Path(['api'], true), new Query(['a' => 'b']), 'top');
 
-        $uri = new Uri($path, $query, $scheme, $authority, $fragment);
-
-        self::assertSame($path, $uri->path);
-        self::assertSame($query, $uri->query);
-        self::assertSame($scheme, $uri->scheme);
-        self::assertSame($authority, $uri->authority);
-        self::assertSame($fragment, $uri->fragment);
+        Assert::instanceOf($url, Uri::class);
+        Assert::instanceOf($url, UrlInterface::class);
+        Assert::same($url->scheme, $scheme);
+        Assert::same($url->toString(), 'https://example.com/api?a=b#top');
     }
 
-    public function testUserPropertyDelegatesToAuthority(): void
+    public function testUrlWithSchemeOnly(): void
     {
-        $path = new Path(['api', 'users']);
-        $userInfo = new UserInfo('testuser', 'testpass');
-        $authority = new Authority('example.com', 8080, $userInfo);
-        $uri = new Uri($path, new Query(), null, $authority);
+        $url = new Url(Scheme::Data, path: new Path(['text', 'plain']));
 
-        self::assertSame('testuser', $uri->user);
+        Assert::null($url->authority);
+        Assert::null($url->query);
+        Assert::null($url->fragment);
+        Assert::same($url->toString(), 'data:text/plain');
     }
 
-    public function testPasswordPropertyDelegatesToAuthority(): void
+    public function testUrlEqualsUriWithSameComponents(): void
     {
-        $path = new Path(['api', 'users']);
-        $userInfo = new UserInfo('testuser', 'testpass');
-        $authority = new Authority('example.com', 8080, $userInfo);
-        $uri = new Uri($path, new Query(), null, $authority);
+        $url = new Url(Scheme::from('https'), new Authority('example.com'), new Path(['api'], true));
+        $uri = new Uri(Scheme::from('https'), new Authority('example.com'), new Path(['api'], true));
 
-        self::assertSame('testpass', $uri->password);
-    }
-
-    public function testHostPropertyDelegatesToAuthority(): void
-    {
-        $path = new Path(['api', 'users']);
-        $authority = new Authority('example.com', 8080);
-        $uri = new Uri($path, new Query(), null, $authority);
-
-        self::assertSame('example.com', $uri->host);
-    }
-
-    public function testPortPropertyDelegatesToAuthority(): void
-    {
-        $path = new Path(['api', 'users']);
-        $authority = new Authority('example.com', 8080);
-        $uri = new Uri($path, new Query(), null, $authority);
-
-        self::assertSame(8080, $uri->port);
-    }
-
-    public function testUserPropertyReturnsNullWhenNoAuthority(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
-
-        self::assertNull($uri->user);
-    }
-
-    public function testPasswordPropertyReturnsNullWhenNoAuthority(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
-
-        self::assertNull($uri->password);
-    }
-
-    public function testHostPropertyReturnsNullWhenNoAuthority(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
-
-        self::assertNull($uri->host);
-    }
-
-    public function testPortPropertyReturnsNullWhenNoAuthority(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path);
-
-        self::assertNull($uri->port);
-    }
-
-    public function testUserPropertyReturnsNullWhenAuthorityHasNoUserInfo(): void
-    {
-        $path = new Path(['api', 'users']);
-        $authority = new Authority('example.com', 8080);
-        $uri = new Uri($path, new Query(), null, $authority);
-
-        self::assertNull($uri->user);
-    }
-
-    public function testPasswordPropertyReturnsNullWhenAuthorityHasNoUserInfo(): void
-    {
-        $path = new Path(['api', 'users']);
-        $authority = new Authority('example.com', 8080);
-        $uri = new Uri($path, new Query(), null, $authority);
-
-        self::assertNull($uri->password);
-    }
-
-    public function testEdgeCaseEmptyFragment(): void
-    {
-        $path = new Path(['api', 'users']);
-        $uri = new Uri($path, new Query(), null, null, '');
-
-        self::assertSame('', $uri->fragment);
-        self::assertSame('/api/users#', (string) $uri);
-        self::assertSame('/api/users#', $uri->toString());
-    }
-
-    public function testEdgeCaseFragmentWithSpecialCharacters(): void
-    {
-        $path = new Path(['api', 'users']);
-        $fragment = 'section/with/slashes?and=query#hash';
-        $uri = new Uri($path, new Query(), null, null, $fragment);
-
-        self::assertSame($fragment, $uri->fragment);
-        self::assertSame('/api/users#section%2Fwith%2Fslashes%3Fand%3Dquery%23hash', (string) $uri);
-        self::assertSame('/api/users#section%2Fwith%2Fslashes%3Fand%3Dquery%23hash', $uri->toString());
-    }
-
-    public function testEdgeCaseFragmentWithUnicode(): void
-    {
-        $path = new Path(['api', 'users']);
-        $fragment = 'секция с пробелами';
-        $uri = new Uri($path, new Query(), null, null, $fragment);
-
-        self::assertSame($fragment, $uri->fragment);
-        self::assertSame('/api/users#%D1%81%D0%B5%D0%BA%D1%86%D0%B8%D1%8F%20%D1%81%20%D0%BF%D1%80%D0%BE%D0%B1%D0%B5%D0%BB%D0%B0%D0%BC%D0%B8', (string) $uri);
-        self::assertSame('/api/users#%D1%81%D0%B5%D0%BA%D1%86%D0%B8%D1%8F%20%D1%81%20%D0%BF%D1%80%D0%BE%D0%B1%D0%B5%D0%BB%D0%B0%D0%BC%D0%B8', $uri->toString());
-    }
-
-    public function testEdgeCaseFragmentWithEmoji(): void
-    {
-        $path = new Path(['api', 'users']);
-        $fragment = 'section😀with😀emoji';
-        $uri = new Uri($path, new Query(), null, null, $fragment);
-
-        self::assertSame($fragment, $uri->fragment);
-        self::assertSame('/api/users#section%F0%9F%98%80with%F0%9F%98%80emoji', (string) $uri);
-        self::assertSame('/api/users#section%F0%9F%98%80with%F0%9F%98%80emoji', $uri->toString());
-    }
-
-    public function testEdgeCaseVeryLongFragment(): void
-    {
-        $path = new Path(['api', 'users']);
-        $fragment = \str_repeat('a', 1000);
-        $uri = new Uri($path, new Query(), null, null, $fragment);
-
-        self::assertSame($fragment, $uri->fragment);
-        self::assertStringContainsString($fragment, (string) $uri);
-        self::assertStringContainsString($fragment, $uri->toString());
-    }
-
-    public function testEdgeCaseNullByteInFragment(): void
-    {
-        $path = new Path(['api', 'users']);
-        $fragment = "section\0with\0null\0bytes";
-        $uri = new Uri($path, new Query(), null, null, $fragment);
-
-        self::assertSame($fragment, $uri->fragment);
-        self::assertStringContainsString('%00', (string) $uri);
-        self::assertStringContainsString('%00', $uri->toString());
-    }
-
-    public function testEdgeCaseControlCharactersInFragment(): void
-    {
-        $path = new Path(['api', 'users']);
-        $fragment = "section\x00\x01\x02with\x03\x04\x05control";
-        $uri = new Uri($path, new Query(), null, null, $fragment);
-
-        self::assertSame($fragment, $uri->fragment);
-        self::assertStringContainsString('%00', (string) $uri);
-        self::assertStringContainsString('%01', (string) $uri);
-        self::assertStringContainsString('%02', (string) $uri);
-        self::assertStringContainsString('%03', (string) $uri);
-        self::assertStringContainsString('%04', (string) $uri);
-        self::assertStringContainsString('%05', (string) $uri);
+        Assert::true($url->equals($uri));
+        Assert::true($uri->equals($url));
     }
 
     public function testComplexUriExample(): void
     {
-        $path = new Path(['api', 'v1', 'users', '123']);
-        $query = new Query(['include' => ['profile', 'posts'], 'page' => '1', 'limit' => '10']);
-        $scheme = Scheme::from('https');
-        $userInfo = new UserInfo('admin', 'secret123');
-        $authority = new Authority('api.example.com', 443, $userInfo);
-        $fragment = 'user-details';
+        $uri = new Uri(
+            scheme: Scheme::from('https'),
+            authority: new Authority('api.example.com', 443, new UserInfo('admin', 'secret123')),
+            path: new Path(['api', 'v1', 'users', '123'], true),
+            query: new Query(['include' => ['profile', 'posts'], 'page' => '1', 'limit' => '10']),
+            fragment: 'user-details',
+        );
 
-        $uri = new Uri($path, $query, $scheme, $authority, $fragment);
+        $expected = 'https://admin:secret123@api.example.com:443/api/v1/users/123'
+            . '?include%5B0%5D=profile&include%5B1%5D=posts&page=1&limit=10#user-details';
 
-        $expected = 'https://admin:secret123@api.example.com:443/api/v1/users/123?include%5B0%5D=profile&include%5B1%5D=posts&page=1&limit=10#user-details';
-
-        self::assertSame($expected, (string) $uri);
-        self::assertSame($expected, $uri->toString());
-        self::assertSame('admin', $uri->user);
-        self::assertSame('secret123', $uri->password);
-        self::assertSame('api.example.com', $uri->host);
-        self::assertSame(443, $uri->port);
+        Assert::same($uri->toString(), $expected);
+        Assert::same((string) $uri, $expected);
     }
 }

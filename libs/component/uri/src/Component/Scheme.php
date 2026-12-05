@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Boson\Component\Uri\Component;
 
 use Boson\Component\Uri\Component\Scheme\SchemeImpl;
+use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Contracts\Uri\Component\SchemeInterface;
 
 require_once __DIR__ . '/Scheme/constants.php';
@@ -17,7 +18,9 @@ require_once __DIR__ . '/Scheme/constants.php';
  */
 final readonly class Scheme implements SchemeInterface
 {
-    use SchemeImpl;
+    use SchemeImpl {
+        SchemeImpl::__construct as private __schemeImplConstruct;
+    }
 
     /**
      * HTTP (Hypertext Transfer Protocol) is an application layer protocol
@@ -154,6 +157,30 @@ final readonly class Scheme implements SchemeInterface
     ];
 
     /**
+     * Creates a custom (non built-in) scheme.
+     *
+     * To get a built-in scheme, use the {@see Scheme::from()},
+     * {@see Scheme::tryFrom()} or {@see Scheme::fromOrCreate()} methods,
+     * or the constants ({@see Scheme::Http}, {@see Scheme::Https}, etc.).
+     *
+     *
+     * @throws InvalidUriComponentException in case of the name is empty
+     *         or the name of a built-in scheme is passed
+     */
+    public function __construct(string $name)
+    {
+        if ($name === '') {
+            throw InvalidUriComponentException::becauseSchemeIsEmpty();
+        }
+
+        if (self::tryFrom($name) !== null) {
+            throw InvalidUriComponentException::becauseSchemeIsBuiltIn($name);
+        }
+
+        $this->__schemeImplConstruct($name);
+    }
+
+    /**
      * Translates a string value into the corresponding {@see Scheme} case,
      * if any. If there is no matching case defined, it will return {@see null}.
      *
@@ -185,6 +212,57 @@ final readonly class Scheme implements SchemeInterface
                 $value,
                 self::class,
             ));
+    }
+
+    /**
+     * Translates a string value into the corresponding {@see Scheme}
+     * case, if any. If there is no matching case defined, it will create
+     * a new scheme with the given name.
+     *
+     * The created scheme is reused while it is referenced somewhere, so
+     * the same name returns the same instance:
+     *
+     * ```
+     * Scheme::fromOrCreate('https'); // Scheme::Https
+     *
+     * Scheme::fromOrCreate('foo') === Scheme::fromOrCreate('foo'); // true
+     * ```
+     *
+     * @api
+     *
+     * @param non-empty-string $value
+     */
+    public static function fromOrCreate(string $value): SchemeInterface
+    {
+        /**
+         * The set of the created (and still referenced) schemes, where
+         * a key and a value are the same scheme. The entry is removed
+         * automatically when the scheme is no longer referenced.
+         *
+         * Note: A readonly class cannot declare static properties,
+         *       so the set is stored in a static variable.
+         *
+         * @var \WeakMap<self, self> $created
+         */
+        static $created = new \WeakMap();
+
+        $known = self::tryFrom($value);
+
+        if ($known !== null) {
+            return $known;
+        }
+
+        $name = \strtolower($value);
+
+        foreach ($created as $scheme) {
+            if ($scheme->name === $name) {
+                return $scheme;
+            }
+        }
+
+        $created[$scheme = new self($value)] = $scheme;
+
+        return $scheme;
     }
 
     /**

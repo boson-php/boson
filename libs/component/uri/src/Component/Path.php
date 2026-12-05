@@ -4,239 +4,112 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Component;
 
-use Boson\Component\Uri\Exception\InvalidPathIndexArgumentException;
-use Boson\Component\Uri\Exception\InvalidPathSegmentArgumentException;
+use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Contracts\Uri\Component\PathInterface;
 
 /**
- * @template-implements \IteratorAggregate<array-key, non-empty-string>
- *
- * @phpstan-sealed MutablePath
- *
- * @phpstan-consistent-constructor
+ * @template-implements \IteratorAggregate<int<0, max>, string>
  */
-class Path implements PathInterface, \IteratorAggregate
+final class Path implements PathInterface, \IteratorAggregate
 {
-    /**
-     * @var list<non-empty-string>
-     */
-    final protected array $segments;
-
-    /**
-     * @var list<non-empty-string>
-     */
-    private array $encoded {
-        get {
-            $segments = [];
-
-            foreach ($this->segments as $segment) {
-                $segments[] = \rawurlencode($segment);
-            }
-
-            return $segments;
-        }
-    }
-
-    final public bool $isEmpty {
+    public bool $isEmpty {
         get => $this->segments === [];
     }
 
-    final public string $absolute {
+    public string $absolute {
         get => '/' . $this->relative;
     }
 
-    final public string $relative {
-        get => \implode('/', $this->encoded);
+    public string $relative {
+        get {
+            $segments = $this->segments;
+
+            // The trailing slash (an empty last segment) is ignored
+            if ($segments !== [] && $segments[\array_key_last($segments)] === '') {
+                \array_pop($segments);
+            }
+
+            return self::encode($segments);
+        }
     }
 
     /**
-     * @param iterable<mixed, \Stringable|string> $segments
-     *
-     * @throws InvalidPathSegmentArgumentException if an invalid path segment is provided
+     * @throws InvalidUriComponentException in case of an absolute path has
+     *         no segments or a rootless path starts with an empty segment
      */
     public function __construct(
-        iterable $segments = [],
-        public protected(set) bool $isAbsolute = true,
-        public protected(set) bool $hasTrailingSlash = false,
+        /**
+         * The list of (decoded) segments of the path.
+         *
+         * @var list<string>
+         */
+        private readonly array $segments = [],
+        public readonly bool $isAbsolute = false,
     ) {
-        $this->segments = $this->formatSegments($segments);
-    }
-
-    /**
-     * Returns a path instance from another one
-     *
-     * @api
-     *
-     * @throws InvalidPathSegmentArgumentException if an invalid path segment is provided
-     */
-    final public static function from(PathInterface $path): static
-    {
-        return new static(
-            segments: $path,
-            isAbsolute: $path->isAbsolute,
-            hasTrailingSlash: $path->hasTrailingSlash,
-        );
-    }
-
-    /**
-     * Returns a path instance from another one
-     *
-     * @api
-     *
-     * @throws InvalidPathSegmentArgumentException if an invalid path segment is provided
-     */
-    final public static function tryFrom(?PathInterface $path): ?static
-    {
-        if ($path === null) {
-            return null;
+        if ($isAbsolute && $segments === []) {
+            throw InvalidUriComponentException::becauseAbsolutePathHasNoSegments();
         }
 
-        return static::from($path);
+        if (!$isAbsolute && $segments !== [] && $segments[0] === '') {
+            throw InvalidUriComponentException::becauseRootlessPathStartsWithEmptySegment();
+        }
     }
 
     /**
-     * @throws InvalidPathIndexArgumentException if an invalid path index is provided
+     * Returns a path instance from another one.
+     *
+     * @api
      */
-    final public function at(int $index): ?string
+    public static function from(PathInterface $path): self
     {
-        if ($index < 0) {
-            throw InvalidPathIndexArgumentException::becauseComponentMustBe('int<0, max>', $index);
+        if ($path instanceof self) {
+            return $path;
         }
 
+        return new self(\iterator_to_array($path, false), $path->isAbsolute);
+    }
+
+    public function at(int $index): ?string
+    {
         return $this->segments[$index] ?? null;
     }
 
-    /**
-     * @throws InvalidPathSegmentArgumentException if an invalid path segment is provided
-     */
-    final public function contains(\Stringable|string $segment): bool
+    public function contains(string $segment): bool
     {
-        return \in_array($this->formatSegment($segment), $this->segments, true);
+        return \in_array($segment, $this->segments, true);
     }
 
     /**
-     * @param int<0, max> $index
-     *
-     * @throws InvalidPathIndexArgumentException if an invalid path index is provided
+     * @param list<string> $segments
      */
-    protected function removeSegment(int $index): void
+    private static function encode(array $segments): string
     {
-        if ($index < 0) {
-            throw InvalidPathIndexArgumentException::becauseComponentMustBe('int<0, max>', $index);
-        }
-
-        if ($index >= \count($this->segments)) {
-            return;
-        }
-
-        $segments = $this->segments;
-
-        unset($segments[$index]);
-
-        $this->segments = \array_values($segments);
+        return \implode('/', \array_map(\rawurlencode(...), $segments));
     }
 
-    /**
-     * @param int<0, max>|null $index
-     *
-     * @throws InvalidPathSegmentArgumentException if an invalid path segment is provided
-     * @throws InvalidPathIndexArgumentException if an invalid path index is provided
-     */
-    protected function setSegment(\Stringable|string $segment, ?int $index = null): void
+    public function offsetExists(mixed $offset): bool
     {
-        if ($index === null || $index >= \count($this->segments)) {
-            $this->segments[] = $this->formatSegment($segment);
-
-            return;
-        }
-
-        if ($index < 0) {
-            throw InvalidPathIndexArgumentException::becauseComponentMustBe('int<0, max>', $index);
-        }
-
-        $this->segments[$index] = $this->formatSegment($segment);
-    }
-
-    /**
-     * Format segments collection
-     *
-     * @param iterable<mixed, \Stringable|string> $segments
-     *
-     * @return list<non-empty-string>
-     * @throws InvalidPathSegmentArgumentException if an invalid path segment is provided
-     */
-    protected function formatSegments(iterable $segments): array
-    {
-        $result = [];
-
-        foreach ($segments as $segment) {
-            $result[] = $this->formatSegment($segment);
-        }
-
-        return $result;
-    }
-
-    /**
-     * Format segment
-     *
-     * @return non-empty-string
-     * @throws InvalidPathSegmentArgumentException if an invalid path segment is provided
-     */
-    protected function formatSegment(string|\Stringable $segment): string
-    {
-        if ($segment instanceof \Stringable) {
-            try {
-                $segment = (string) $segment;
-                /** @phpstan-ignore-next-line : This is not a dead catch */
-            } catch (\Throwable $e) {
-                throw InvalidPathSegmentArgumentException::becauseStringableErrorOccurs($e);
-            }
-        }
-
-        if ($segment === '') {
-            throw InvalidPathSegmentArgumentException::becauseComponentIsEmpty();
-        }
-
-        return $segment;
-    }
-
-    /**
-     * @throws InvalidPathIndexArgumentException if an invalid path index is provided
-     */
-    final public function offsetExists(mixed $offset): bool
-    {
-        if (!\is_int($offset) || $offset < 0) {
-            throw InvalidPathIndexArgumentException::becauseComponentMustBe('int<0, max>', $offset);
-        }
-
         return isset($this->segments[$offset]);
     }
 
-    /**
-     * @throws InvalidPathIndexArgumentException if an invalid path index is provided
-     */
-    final public function offsetGet(mixed $offset): ?string
+    public function offsetGet(mixed $offset): ?string
     {
-        if (!\is_int($offset) || $offset < 0) {
-            throw InvalidPathIndexArgumentException::becauseComponentMustBe('int<0, max>', $offset);
-        }
-
         return $this->segments[$offset] ?? null;
     }
 
     #[\Deprecated('Data mutation in an immutable context is not allowed')]
-    public function offsetSet(mixed $offset, mixed $value): void
+    public function offsetSet(mixed $offset, mixed $value): never
     {
-        throw new \BadMethodCallException('Cannot modify value of immutable path ' . static::class);
+        throw new \BadMethodCallException('Cannot modify value of immutable path ' . self::class);
     }
 
     #[\Deprecated('Data mutation in an immutable context is not allowed')]
-    public function offsetUnset(mixed $offset): void
+    public function offsetUnset(mixed $offset): never
     {
-        throw new \BadMethodCallException('Cannot remove value of immutable path ' . static::class);
+        throw new \BadMethodCallException('Cannot remove value of immutable path ' . self::class);
     }
 
-    final public function getIterator(): \Traversable
+    public function getIterator(): \Traversable
     {
         return new \ArrayIterator($this->segments);
     }
@@ -244,37 +117,28 @@ class Path implements PathInterface, \IteratorAggregate
     /**
      * @return int<0, max>
      */
-    final public function count(): int
+    public function count(): int
     {
         return \count($this->segments);
     }
 
-    final public function equals(mixed $other): bool
+    public function equals(mixed $other): bool
     {
         return $other === $this
-            || ($other instanceof self
-                && $other->segments === $this->segments)
             || ($other instanceof PathInterface
-                && $other->relative === $this->relative);
+                && $other->isAbsolute === $this->isAbsolute
+                && $other->toString() === $this->toString());
     }
 
-    final public function toString(): string
+    public function toString(): string
     {
-        return (string) $this;
+        $path = self::encode($this->segments);
+
+        return $this->isAbsolute ? '/' . $path : $path;
     }
 
-    final public function __toString(): string
+    public function __toString(): string
     {
-        $path = \implode('/', $this->encoded);
-
-        if ($this->isAbsolute) {
-            $path = '/' . $path;
-        }
-
-        if ($this->segments !== [] && $this->hasTrailingSlash) {
-            $path .= '/';
-        }
-
-        return $path;
+        return $this->toString();
     }
 }

@@ -4,35 +4,37 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests\Component;
 
+use Testo\Expect;
+use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Component\Uri\Component\Authority;
 use Boson\Component\Uri\Component\UserInfo;
-use Boson\Component\Uri\Tests\TestCase;
 use Boson\Contracts\Uri\Component\AuthorityInterface;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Data\DataSet;
+use Testo\Test;
 
-#[Group('boson-php/uri')]
-final class AuthorityTest extends TestCase
+#[Test]
+final class AuthorityTest
 {
     public function testConstructorWithHostOnly(): void
     {
         $authority = new Authority('example.com');
 
-        self::assertSame('example.com', $authority->host);
-        self::assertNull($authority->port);
-        self::assertNull($authority->userInfo);
-        self::assertNull($authority->user);
-        self::assertNull($authority->password);
+        Assert::same($authority->host, 'example.com');
+        Assert::null($authority->port);
+        Assert::null($authority->userInfo);
+        Assert::same($authority->toString(), 'example.com');
+        Assert::same((string) $authority, 'example.com');
     }
 
     public function testConstructorWithHostAndPort(): void
     {
         $authority = new Authority('example.com', 8080);
 
-        self::assertSame('example.com', $authority->host);
-        self::assertSame(8080, $authority->port);
-        self::assertNull($authority->userInfo);
-        self::assertNull($authority->user);
-        self::assertNull($authority->password);
+        Assert::same($authority->host, 'example.com');
+        Assert::same($authority->port, 8080);
+        Assert::null($authority->userInfo);
+        Assert::same($authority->toString(), 'example.com:8080');
     }
 
     public function testConstructorWithHostPortAndUserInfo(): void
@@ -40,294 +42,175 @@ final class AuthorityTest extends TestCase
         $userInfo = new UserInfo('username', 'password');
         $authority = new Authority('example.com', 8080, $userInfo);
 
-        self::assertSame('example.com', $authority->host);
-        self::assertSame(8080, $authority->port);
-        self::assertSame($userInfo, $authority->userInfo);
-        self::assertSame('username', $authority->user);
-        self::assertSame('password', $authority->password);
+        Assert::same($authority->userInfo, $userInfo);
+        Assert::same($authority->toString(), 'username:password@example.com:8080');
+        Assert::same((string) $authority, 'username:password@example.com:8080');
     }
 
-    public function testConstructorWithHostAndUserInfoWithoutPort(): void
+    public function testConstructorWithNamedArguments(): void
     {
-        $userInfo = new UserInfo('username', 'password');
-        $authority = new Authority('example.com', null, $userInfo);
+        $authority = new Authority(host: 'example.com', userInfo: new UserInfo('username'));
 
-        self::assertSame('example.com', $authority->host);
-        self::assertNull($authority->port);
-        self::assertSame($userInfo, $authority->userInfo);
-        self::assertSame('username', $authority->user);
-        self::assertSame('password', $authority->password);
+        Assert::null($authority->port);
+        Assert::same($authority->toString(), 'username@example.com');
     }
 
-    public function testConstructorWithUserInfoWithoutPassword(): void
+    public function testToStringWithUserInfoWithoutPort(): void
     {
-        $userInfo = new UserInfo('username');
-        $authority = new Authority('example.com', 8080, $userInfo);
+        $authority = new Authority('example.com', null, new UserInfo('username', 'password'));
 
-        self::assertSame('example.com', $authority->host);
-        self::assertSame(8080, $authority->port);
-        self::assertSame($userInfo, $authority->userInfo);
-        self::assertSame('username', $authority->user);
-        self::assertNull($authority->password);
-    }
-
-    public function testToStringWithHostOnly(): void
-    {
-        $authority = new Authority('example.com');
-
-        self::assertSame('example.com', (string) $authority);
-        self::assertSame('example.com', $authority->toString());
-    }
-
-    public function testToStringWithHostAndPort(): void
-    {
-        $authority = new Authority('example.com', 8080);
-
-        self::assertSame('example.com:8080', (string) $authority);
-        self::assertSame('example.com:8080', $authority->toString());
-    }
-
-    public function testToStringWithHostPortAndUserInfo(): void
-    {
-        $userInfo = new UserInfo('username', 'password');
-        $authority = new Authority('example.com', 8080, $userInfo);
-
-        self::assertSame('username:password@example.com:8080', (string) $authority);
-        self::assertSame('username:password@example.com:8080', $authority->toString());
-    }
-
-    public function testToStringWithHostAndUserInfoWithoutPort(): void
-    {
-        $userInfo = new UserInfo('username', 'password');
-        $authority = new Authority('example.com', null, $userInfo);
-
-        self::assertSame('username:password@example.com', (string) $authority);
-        self::assertSame('username:password@example.com', $authority->toString());
+        Assert::same($authority->toString(), 'username:password@example.com');
     }
 
     public function testToStringWithUserInfoWithoutPassword(): void
     {
-        $userInfo = new UserInfo('username');
-        $authority = new Authority('example.com', 8080, $userInfo);
+        $authority = new Authority('example.com', 8080, new UserInfo('username'));
 
-        self::assertSame('username@example.com:8080', (string) $authority);
-        self::assertSame('username@example.com:8080', $authority->toString());
+        Assert::same($authority->toString(), 'username@example.com:8080');
+    }
+
+    public function testEmptyHost(): void
+    {
+        $authority = new Authority();
+
+        Assert::same($authority->host, '');
+        Assert::null($authority->port);
+        Assert::same($authority->toString(), '');
+    }
+
+    public function testEmptyHostWithUserInfoAndPort(): void
+    {
+        $authority = new Authority('', 8080, new UserInfo('username'));
+
+        Assert::same($authority->toString(), 'username@:8080');
+    }
+
+    public function testUserInfoWithoutCredentialsThrows(): never
+    {
+        Expect::exception(InvalidUriComponentException::class);
+
+        new Authority('example.com', null, new UserInfo(''));
+    }
+
+    #[DataSet([-1], 'negative')]
+    #[DataSet([65536], 'too large')]
+    public function testPortOutOfRangeThrows(int $port): never
+    {
+        Expect::exception(InvalidUriComponentException::class);
+
+        new Authority('example.com', $port);
+    }
+
+    public function testUserInfoWithPasswordOnlyIsKept(): void
+    {
+        $authority = new Authority('example.com', null, new UserInfo('', 'password'));
+
+        Assert::true($authority->userInfo !== null);
+        Assert::same($authority->toString(), ':password@example.com');
+    }
+
+    #[DataSet([0], 'min')]
+    #[DataSet([65535], 'max')]
+    public function testPortBounds(int $port): void
+    {
+        $authority = new Authority('example.com', $port);
+
+        Assert::same($authority->port, $port);
+        Assert::same($authority->toString(), 'example.com:' . $port);
+    }
+
+    #[DataSet(['example-test.com'], 'dash')]
+    #[DataSet(['example_test.com'], 'underscore')]
+    #[DataSet(['127.0.0.1'], 'ipv4')]
+    #[DataSet(['[::1]'], 'ipv6 literal')]
+    #[DataSet(['[2001:db8::1]'], 'ipv6 literal with prefix')]
+    public function testHost(string $host): void
+    {
+        $authority = new Authority($host);
+
+        Assert::same($authority->host, $host);
+        Assert::same($authority->toString(), $host);
+    }
+
+    public function testIpLiteralHostWithPort(): void
+    {
+        $authority = new Authority('[::1]', 8080);
+
+        Assert::same($authority->toString(), '[::1]:8080');
     }
 
     public function testEqualsWithSameInstance(): void
     {
         $authority = new Authority('example.com', 8080);
 
-        self::assertTrue($authority->equals($authority));
+        Assert::true($authority->equals($authority));
     }
 
     public function testEqualsWithIdenticalAuthority(): void
     {
-        $authority1 = new Authority('example.com', 8080);
-        $authority2 = new Authority('example.com', 8080);
+        $authority1 = new Authority('example.com', 8080, new UserInfo('username', 'password'));
+        $authority2 = new Authority('example.com', 8080, new UserInfo('username', 'password'));
 
-        self::assertTrue($authority1->equals($authority2));
-        self::assertTrue($authority2->equals($authority1));
+        Assert::true($authority1->equals($authority2));
+        Assert::true($authority2->equals($authority1));
     }
 
-    public function testEqualsWithDifferentHost(): void
+
+    #[DataSet([['example.com', 8080], ['example.org', 8080]], 'different host')]
+    #[DataSet([['example.com', 8080], ['example.com', 9090]], 'different port')]
+    #[DataSet([['example.com', null], ['example.com', 8080]], 'port null vs not null')]
+    public function testNotEquals(array $first, array $second): void
     {
-        $authority1 = new Authority('example.com', 8080);
-        $authority2 = new Authority('example.org', 8080);
+        $authority1 = new Authority(...$first);
+        $authority2 = new Authority(...$second);
 
-        self::assertFalse($authority1->equals($authority2));
-        self::assertFalse($authority2->equals($authority1));
+        Assert::false($authority1->equals($authority2));
+        Assert::false($authority2->equals($authority1));
     }
 
-    public function testEqualsWithDifferentPort(): void
+    #[DataSet([new UserInfo('user1', 'password'), new UserInfo('user2', 'password')], 'different user')]
+    #[DataSet([new UserInfo('username', 'pass1'), new UserInfo('username', 'pass2')], 'different password')]
+    #[DataSet([new UserInfo('username', 'password'), new UserInfo('username')], 'password vs no password')]
+    #[DataSet([new UserInfo('username', 'password'), null], 'user info vs no user info')]
+    public function testNotEqualsByUserInfo(UserInfo $first, ?UserInfo $second): void
     {
-        $authority1 = new Authority('example.com', 8080);
-        $authority2 = new Authority('example.com', 9090);
+        $authority1 = new Authority('example.com', 8080, $first);
+        $authority2 = new Authority('example.com', 8080, $second);
 
-        self::assertFalse($authority1->equals($authority2));
-        self::assertFalse($authority2->equals($authority1));
+        Assert::false($authority1->equals($authority2));
+        Assert::false($authority2->equals($authority1));
     }
 
-    public function testEqualsWithDifferentPortNullVsNotNull(): void
-    {
-        $authority1 = new Authority('example.com', null);
-        $authority2 = new Authority('example.com', 8080);
-
-        self::assertFalse($authority1->equals($authority2));
-        self::assertFalse($authority2->equals($authority1));
-    }
-
-    public function testEqualsWithDifferentUserInfo(): void
-    {
-        $userInfo1 = new UserInfo('user1', 'pass1');
-        $userInfo2 = new UserInfo('user2', 'pass2');
-        $authority1 = new Authority('example.com', 8080, $userInfo1);
-        $authority2 = new Authority('example.com', 8080, $userInfo2);
-
-        self::assertFalse($authority1->equals($authority2));
-        self::assertFalse($authority2->equals($authority1));
-    }
-
-    public function testEqualsWithUserInfoVsNoUserInfo(): void
-    {
-        $userInfo = new UserInfo('username', 'password');
-        $authority1 = new Authority('example.com', 8080, $userInfo);
-        $authority2 = new Authority('example.com', 8080);
-
-        self::assertFalse($authority1->equals($authority2));
-        self::assertFalse($authority2->equals($authority1));
-    }
-
-    public function testEqualsWithIdenticalUserInfo(): void
-    {
-        $userInfo1 = new UserInfo('username', 'password');
-        $userInfo2 = new UserInfo('username', 'password');
-        $authority1 = new Authority('example.com', 8080, $userInfo1);
-        $authority2 = new Authority('example.com', 8080, $userInfo2);
-
-        self::assertTrue($authority1->equals($authority2));
-        self::assertTrue($authority2->equals($authority1));
-    }
-
-    public function testEqualsWithDifferentTypes(): void
-    {
-        $authority = new Authority('example.com', 8080);
-        $other = 'not an authority';
-
-        self::assertFalse($authority->equals($other));
-    }
-
-    public function testEqualsWithNull(): void
+    public function testEqualsWithNonAuthority(): void
     {
         $authority = new Authority('example.com', 8080);
 
-        self::assertFalse($authority->equals(null));
+        Assert::false($authority->equals('example.com:8080'));
+        Assert::false($authority->equals(null));
     }
 
-    public function testEqualsWithUserInfoHavingDifferentUser(): void
+    public function testFrom(): void
     {
-        $userInfo1 = new UserInfo('user1', 'password');
-        $userInfo2 = new UserInfo('user2', 'password');
-        $authority1 = new Authority('example.com', 8080, $userInfo1);
-        $authority2 = new Authority('example.com', 8080, $userInfo2);
+        $authority = new Authority('example.com');
 
-        self::assertFalse($authority1->equals($authority2));
-        self::assertFalse($authority2->equals($authority1));
-    }
-
-    public function testEqualsWithUserInfoHavingDifferentPassword(): void
-    {
-        $userInfo1 = new UserInfo('username', 'pass1');
-        $userInfo2 = new UserInfo('username', 'pass2');
-        $authority1 = new Authority('example.com', 8080, $userInfo1);
-        $authority2 = new Authority('example.com', 8080, $userInfo2);
-
-        self::assertFalse($authority1->equals($authority2));
-        self::assertFalse($authority2->equals($authority1));
-    }
-
-    public function testEqualsWithUserInfoHavingPasswordVsNoPassword(): void
-    {
-        $userInfo1 = new UserInfo('username', 'password');
-        $userInfo2 = new UserInfo('username');
-        $authority1 = new Authority('example.com', 8080, $userInfo1);
-        $authority2 = new Authority('example.com', 8080, $userInfo2);
-
-        self::assertFalse($authority1->equals($authority2));
-        self::assertFalse($authority2->equals($authority1));
+        Assert::same(Authority::from($authority), $authority);
     }
 
     public function testImplementsAuthorityInterface(): void
     {
-        $authority = new Authority('example.com');
-
-        self::assertInstanceOf(AuthorityInterface::class, $authority);
+        Assert::instanceOf(new Authority('example.com'), AuthorityInterface::class);
     }
 
-    public function testPropertiesAreReadonly(): void
+    public function testToStringEncodesHost(): void
     {
-        $authority = new Authority('example.com', 8080);
+        $authority = new Authority('a b%c');
 
-        self::assertSame('example.com', $authority->host);
-        self::assertSame(8080, $authority->port);
-        self::assertNull($authority->userInfo);
+        Assert::same($authority->host, 'a b%c');
+        Assert::same($authority->toString(), 'a%20b%25c');
     }
 
-    public function testUserPropertyDelegatesToUserInfo(): void
+    public function testToStringKeepsIpLiteralAsIs(): void
     {
-        $userInfo = new UserInfo('testuser', 'testpass');
-        $authority = new Authority('example.com', 8080, $userInfo);
-
-        self::assertSame('testuser', $authority->user);
-    }
-
-    public function testPasswordPropertyDelegatesToUserInfo(): void
-    {
-        $userInfo = new UserInfo('testuser', 'testpass');
-        $authority = new Authority('example.com', 8080, $userInfo);
-
-        self::assertSame('testpass', $authority->password);
-    }
-
-    public function testUserPropertyReturnsNullWhenNoUserInfo(): void
-    {
-        $authority = new Authority('example.com', 8080);
-
-        self::assertNull($authority->user);
-    }
-
-    public function testPasswordPropertyReturnsNullWhenNoUserInfo(): void
-    {
-        $authority = new Authority('example.com', 8080);
-
-        self::assertNull($authority->password);
-    }
-
-    public function testPasswordPropertyReturnsNullWhenUserInfoHasNoPassword(): void
-    {
-        $userInfo = new UserInfo('testuser');
-        $authority = new Authority('example.com', 8080, $userInfo);
-
-        self::assertNull($authority->password);
-    }
-
-    public function testEdgeCasePortZero(): void
-    {
-        $authority = new Authority('example.com', 0);
-
-        self::assertSame(0, $authority->port);
-        self::assertSame('example.com:0', (string) $authority);
-    }
-
-    public function testEdgeCasePortMaxValue(): void
-    {
-        $authority = new Authority('example.com', 65535);
-
-        self::assertSame(65535, $authority->port);
-        self::assertSame('example.com:65535', (string) $authority);
-    }
-
-    public function testEdgeCaseEmptyHost(): void
-    {
-        $authority = new Authority('');
-
-        self::assertSame('', $authority->host);
-        self::assertSame('', (string) $authority);
-    }
-
-    public function testEdgeCaseHostWithSpecialCharacters(): void
-    {
-        $authority = new Authority('example-test.com');
-
-        self::assertSame('example-test.com', $authority->host);
-        self::assertSame('example-test.com', (string) $authority);
-    }
-
-    public function testEdgeCaseHostWithUnderscores(): void
-    {
-        $authority = new Authority('example_test.com');
-
-        self::assertSame('example_test.com', $authority->host);
-        self::assertSame('example_test.com', (string) $authority);
+        Assert::same(new Authority('[2001:db8::1]', 443)->toString(), '[2001:db8::1]:443');
     }
 }

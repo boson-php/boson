@@ -4,127 +4,66 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Component;
 
-use Boson\Component\Uri\Exception\InvalidPasswordArgumentException;
-use Boson\Component\Uri\Exception\InvalidUserArgumentException;
+use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Contracts\Uri\Component\UserInfoInterface;
 
-/**
- * @phpstan-sealed MutableUserInfo
- *
- * @phpstan-consistent-constructor
- */
-class UserInfo implements UserInfoInterface
+final readonly class UserInfo implements UserInfoInterface
 {
-    public protected(set) string $username;
-
-    public protected(set) ?string $password;
+    /**
+     * @var non-empty-string|null
+     */
+    public ?string $password;
 
     /**
-     * @param \Stringable|string $user
-     * @param \Stringable|string|null $password
-     *
-     * @throws InvalidUserArgumentException if an invalid user info's username is provided
-     * @throws InvalidPasswordArgumentException if an invalid user info's password is provided
+     * @throws InvalidUriComponentException in case of the password is empty
      */
     public function __construct(
-        \Stringable|string $user,
+        public string $username,
         #[\SensitiveParameter]
-        \Stringable|string|null $password = null,
+        ?string $password = null,
     ) {
-        $this->user = $this->formatUser($user);
-        $this->password = $this->formatPassword($password);
+        if ($password === '') {
+            throw InvalidUriComponentException::becausePasswordIsEmpty();
+        }
+
+        $this->password = $password;
     }
 
     /**
-     * Returns a user info instance from another one
+     * Returns a user info instance from another one.
      *
      * @api
-     *
-     * @throws InvalidUserArgumentException if an invalid user info's username is provided
-     * @throws InvalidPasswordArgumentException if an invalid user info's password is provided
      */
-    final public static function from(UserInfoInterface $info): static
+    public static function from(UserInfoInterface $info): self
     {
-        if ($info instanceof static) {
-            return clone $info;
+        if ($info instanceof self) {
+            return $info;
         }
 
-        return new static(
-            user: $info->user,
-            password: $info->password,
-        );
+        return new self($info->username, $info->password);
     }
 
-    /**
-     * Returns a user info instance from another one
-     *
-     * @api
-     *
-     * @throws InvalidUserArgumentException if an invalid user info's username is provided
-     * @throws InvalidPasswordArgumentException if an invalid user info's password is provided
-     */
-    final public static function tryFrom(?UserInfoInterface $info): ?static
-    {
-        if ($info === null) {
-            return null;
-        }
-
-        return static::from($info);
-    }
-
-    /**
-     * @throws InvalidUserArgumentException if an invalid user info's username is provided
-     */
-    protected function formatUser(\Stringable|string $user): string
-    {
-        if ($user instanceof \Stringable) {
-            try {
-                $user = (string) $user;
-                /** @phpstan-ignore-next-line : This is not a dead catch */
-            } catch (\Throwable $e) {
-                throw InvalidUserArgumentException::becauseStringableErrorOccurs($e);
-            }
-        }
-
-        return $user;
-    }
-
-    /**
-     * @throws InvalidPasswordArgumentException if an invalid user info's password is provided
-     */
-    protected function formatPassword(#[\SensitiveParameter] \Stringable|string|null $password): ?string
-    {
-        if ($password instanceof \Stringable) {
-            try {
-                $password = (string) $password;
-                /** @phpstan-ignore-next-line : This is not a dead catch */
-            } catch (\Throwable $e) {
-                throw InvalidPasswordArgumentException::becauseStringableErrorOccurs($e);
-            }
-        }
-
-        return $password;
-    }
-
-    final public function equals(mixed $other): bool
+    public function equals(mixed $other): bool
     {
         return $other === $this
             || ($other instanceof UserInfoInterface
-                && $other->user === $this->user
+                && $other->username === $this->username
                 && $other->password === $this->password);
     }
 
-    final public function toString(): string
+    public function toString(): string
     {
-        return (string) $this;
-    }
+        $result = \rawurlencode($this->username);
 
-    final public function __toString(): string
-    {
         if ($this->password !== null) {
-            return $this->user . ':' . $this->password;
+            $result .= ':' . \rawurlencode($this->password);
         }
 
-        return $this->user;
+        return $result;
+    }
+
+    public function __toString(): string
+    {
+        return $this->toString();
     }
 }

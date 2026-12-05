@@ -11,9 +11,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: [ '8.4', '8.5' ]
+        php: [ '8.4', '8.5', '8.6' ]
         os: [ ubuntu-latest, macos-latest, windows-latest ]
         stability: [ prefer-lowest, prefer-stable ]
+        exclude:
+          - php: '8.5'
+            stability: prefer-lowest
+          - php: '8.6'
+            stability: prefer-lowest
     steps:
       - name: Set Git To Use LF
         run: |
@@ -25,14 +30,13 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: ffi
           tools: pecl
           ini-values: "memory_limit=-1"
       - name: Validate Composer
         run: composer validate
       - name: Get Composer Cache Directory
         id: composer-cache
-        run: echo "::set-output name=dir::$(composer config cache-files-dir)"
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
       - name: Restore Composer Cache
         uses: actions/cache@v3
         with:
@@ -46,4 +50,4 @@ jobs:
           max_attempts: 5
           command: composer update --${{ matrix.stability }} --ignore-platform-reqs --prefer-dist --no-interaction --no-progress
       - name: Execute Tests
-        run: php vendor/bin/phpunit
+        run: php vendor/bin/testo

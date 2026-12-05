@@ -4,468 +4,280 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests\Component;
 
+use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Component\Uri\Component\Path;
-use Boson\Component\Uri\Tests\TestCase;
 use Boson\Contracts\Uri\Component\PathInterface;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Data\DataSet;
+use Testo\Expect;
+use Testo\Test;
 
-#[Group('boson-php/uri')]
-final class PathTest extends TestCase
+#[Test]
+final class PathTest
 {
     public function testConstructorWithEmptySegments(): void
     {
         $path = new Path();
 
-        self::assertSame(0, $path->count());
-        self::assertSame('/', (string) $path);
-        self::assertSame('/', $path->toString());
+        Assert::same($path->count(), 0);
+        Assert::true($path->isEmpty);
+        Assert::false($path->isAbsolute);
+        Assert::same((string) $path, '');
+        Assert::same($path->toString(), '');
+    }
+
+    public function testRootPath(): void
+    {
+        $path = new Path([''], true);
+
+        Assert::same($path->count(), 1);
+        Assert::false($path->isEmpty);
+        Assert::same($path->at(0), '');
+        Assert::same($path->toString(), '/');
+        Assert::same($path->relative, '');
+        Assert::same($path->absolute, '/');
     }
 
     public function testConstructorWithSingleSegment(): void
     {
-        $path = new Path(['api']);
+        $path = new Path(['api'], true);
 
-        self::assertSame(1, $path->count());
-        self::assertSame('/api', (string) $path);
-        self::assertSame('/api', $path->toString());
+        Assert::same($path->count(), 1);
+        Assert::same((string) $path, '/api');
+        Assert::same($path->toString(), '/api');
+    }
+
+    public function testRootlessPath(): void
+    {
+        $path = new Path(['api', 'users']);
+
+        Assert::false($path->isAbsolute);
+        Assert::same($path->toString(), 'api/users');
+        Assert::same($path->relative, 'api/users');
+        Assert::same($path->absolute, '/api/users');
     }
 
     public function testConstructorWithMultipleSegments(): void
     {
-        $path = new Path(['api', 'users', '123']);
+        $path = new Path(['api', 'users', '123'], true);
 
-        self::assertSame(3, $path->count());
-        self::assertSame('/api/users/123', (string) $path);
-        self::assertSame('/api/users/123', $path->toString());
+        Assert::same($path->count(), 3);
+        Assert::same((string) $path, '/api/users/123');
+        Assert::same($path->toString(), '/api/users/123');
     }
 
-    public function testConstructorWithEmptyStringSegments(): void
+    public function testTrailingSlash(): void
     {
-        $path = new Path(['', 'api', '']);
+        $path = new Path(['a', ''], true);
 
-        self::assertSame(3, $path->count());
-        self::assertSame('//api/', (string) $path);
-        self::assertSame('//api/', $path->toString());
+        Assert::same($path->count(), 2);
+        Assert::same($path->toString(), '/a/');
+        Assert::same($path->relative, 'a');
+        Assert::same($path->absolute, '/a');
     }
 
-    public function testConstructorWithIterator(): void
+    public function testEmptyInnerSegment(): void
     {
-        $iterator = new \ArrayIterator(['api', 'users']);
-        $path = new Path($iterator);
+        $path = new Path(['a', '', 'b'], true);
 
-        self::assertSame(2, $path->count());
-        self::assertSame('/api/users', (string) $path);
-        self::assertSame('/api/users', $path->toString());
+        Assert::same($path->count(), 3);
+        Assert::same($path->toString(), '/a//b');
+        Assert::same($path->relative, 'a//b');
     }
 
-    public function testConstructorWithGenerator(): void
+    public function testEdgeCaseMixedEmptyAndNonEmptySegments(): void
     {
-        $generator = (function (): \Generator {
-            yield 'api';
-            yield 'users';
-            yield '123';
-        })();
-        $path = new Path($generator);
+        $path = new Path(['', 'api', '', 'users', ''], true);
 
-        self::assertSame(3, $path->count());
-        self::assertSame('/api/users/123', (string) $path);
-        self::assertSame('/api/users/123', $path->toString());
+        Assert::same($path->count(), 5);
+        Assert::same($path->toString(), '//api//users/');
     }
 
-    public function testGetIterator(): void
+    public function testAbsolutePathWithoutSegmentsThrows(): never
     {
-        $segments = ['api', 'users', '123'];
-        $path = new Path($segments);
+        Expect::exception(InvalidUriComponentException::class);
 
-        $iterator = $path->getIterator();
-        self::assertInstanceOf(\ArrayIterator::class, $iterator);
+        new Path([], true);
+    }
 
-        $result = [];
-        foreach ($iterator as $segment) {
-            $result[] = $segment;
-        }
+    public function testRootlessPathWithLeadingEmptySegmentThrows(): never
+    {
+        Expect::exception(InvalidUriComponentException::class);
 
-        self::assertSame($segments, $result);
+        new Path(['', 'api']);
     }
 
     public function testIteration(): void
     {
         $segments = ['api', 'users', '123'];
-        $path = new Path($segments);
+        $path = new Path($segments, true);
 
-        $result = [];
-        foreach ($path as $segment) {
-            $result[] = $segment;
-        }
+        Assert::same(\iterator_to_array($path), $segments);
+    }
 
-        self::assertSame($segments, $result);
+    public function testSegmentsAreDecoded(): void
+    {
+        $path = new Path(['user name'], true);
+
+        Assert::same($path->at(0), 'user name');
+        Assert::same($path[0], 'user name');
+        Assert::true($path->contains('user name'));
+        Assert::same($path->toString(), '/user%20name');
+    }
+
+    public function testAt(): void
+    {
+        $path = new Path(['api', 'users'], true);
+
+        Assert::same($path->at(0), 'api');
+        Assert::same($path->at(1), 'users');
+        Assert::null($path->at(2));
+        Assert::null($path->at(-1));
+    }
+
+    public function testContains(): void
+    {
+        $path = new Path(['api', 'users'], true);
+
+        Assert::true($path->contains('users'));
+        Assert::false($path->contains('posts'));
+    }
+
+    public function testArrayAccess(): void
+    {
+        $path = new Path(['api', 'users'], true);
+
+        Assert::true(isset($path[0]));
+        Assert::false(isset($path[2]));
+        Assert::same($path[1], 'users');
+        Assert::null($path[2]);
+    }
+
+    public function testOffsetSetThrows(): never
+    {
+        $path = new Path(['api'], true);
+
+        Expect::exception(\BadMethodCallException::class);
+
+        $path->offsetSet(0, 'other');
+    }
+
+    public function testOffsetUnsetThrows(): never
+    {
+        $path = new Path(['api'], true);
+
+        Expect::exception(\BadMethodCallException::class);
+
+        $path->offsetUnset(0);
     }
 
     public function testCount(): void
     {
-        $path = new Path(['api', 'users', '123']);
+        $path = new Path(['api', 'users', '123'], true);
 
-        self::assertSame(3, $path->count());
-        self::assertSame(3, \count($path));
-    }
-
-    public function testCountWithEmptyPath(): void
-    {
-        $path = new Path();
-
-        self::assertSame(0, $path->count());
-        self::assertSame(0, \count($path));
+        Assert::same($path->count(), 3);
+        Assert::same(\count($path), 3);
     }
 
     public function testEqualsWithSameInstance(): void
     {
-        $path = new Path(['api', 'users']);
+        $path = new Path(['api', 'users'], true);
 
-        self::assertTrue($path->equals($path));
+        Assert::true($path->equals($path));
     }
 
     public function testEqualsWithIdenticalPath(): void
     {
-        $path1 = new Path(['api', 'users', '123']);
-        $path2 = new Path(['api', 'users', '123']);
+        $path1 = new Path(['api', 'users', '123'], true);
+        $path2 = new Path(['api', 'users', '123'], true);
 
-        self::assertTrue($path1->equals($path2));
-        self::assertTrue($path2->equals($path1));
+        Assert::true($path1->equals($path2));
+        Assert::true($path2->equals($path1));
     }
 
     public function testEqualsWithDifferentSegments(): void
     {
-        $path1 = new Path(['api', 'users']);
-        $path2 = new Path(['api', 'posts']);
+        $path1 = new Path(['api', 'users'], true);
+        $path2 = new Path(['api', 'posts'], true);
 
-        self::assertFalse($path1->equals($path2));
-        self::assertFalse($path2->equals($path1));
+        Assert::false($path1->equals($path2));
+        Assert::false($path2->equals($path1));
     }
 
     public function testEqualsWithDifferentSegmentCount(): void
     {
-        $path1 = new Path(['api', 'users']);
-        $path2 = new Path(['api', 'users', '123']);
+        $path1 = new Path(['api', 'users'], true);
+        $path2 = new Path(['api', 'users', '123'], true);
 
-        self::assertFalse($path1->equals($path2));
-        self::assertFalse($path2->equals($path1));
+        Assert::false($path1->equals($path2));
+        Assert::false($path2->equals($path1));
     }
 
-    public function testEqualsWithDifferentTypes(): void
+    public function testEqualsWithDifferentAbsoluteness(): void
     {
-        $path = new Path(['api', 'users']);
-        $other = 'not a path';
+        $path1 = new Path(['api'], true);
+        $path2 = new Path(['api']);
 
-        self::assertFalse($path->equals($other));
+        Assert::false($path1->equals($path2));
+        Assert::false($path2->equals($path1));
     }
 
-    public function testEqualsWithNull(): void
+    public function testEqualsWithTrailingSlash(): void
     {
-        $path = new Path(['api', 'users']);
+        $path1 = new Path(['api'], true);
+        $path2 = new Path(['api', ''], true);
 
-        self::assertFalse($path->equals(null));
+        Assert::false($path1->equals($path2));
+    }
+
+    public function testEqualsWithNonPath(): void
+    {
+        $path = new Path(['api', 'users'], true);
+
+        Assert::false($path->equals('/api/users'));
+        Assert::false($path->equals(null));
     }
 
     public function testEqualsWithEmptyPaths(): void
     {
-        $path1 = new Path();
-        $path2 = new Path();
-
-        self::assertTrue($path1->equals($path2));
-        self::assertTrue($path2->equals($path1));
+        Assert::true(new Path()->equals(new Path()));
+        Assert::true(new Path([''], true)->equals(new Path([''], true)));
+        Assert::false(new Path()->equals(new Path([''], true)));
     }
 
-    public function testEqualsWithEmptyVsNonEmptyPath(): void
+    public function testFrom(): void
     {
-        $path1 = new Path();
-        $path2 = new Path(['api']);
+        $path = new Path(['api'], true);
 
-        self::assertFalse($path1->equals($path2));
-        self::assertFalse($path2->equals($path1));
+        Assert::same(Path::from($path), $path);
     }
 
-    public function testImplementsPathInterface(): void
+    public function testImplementsInterfaces(): void
     {
-        $path = new Path(['api', 'users']);
+        $path = new Path(['api', 'users'], true);
 
-        self::assertInstanceOf(PathInterface::class, $path);
+        Assert::instanceOf($path, PathInterface::class);
+        Assert::instanceOf($path, \IteratorAggregate::class);
+        Assert::instanceOf($path, \Countable::class);
     }
 
-    public function testImplementsIteratorAggregate(): void
+    #[DataSet(['user name@domain.com', 'user%20name%40domain.com'], 'space and at')]
+    #[DataSet(['user/name', 'user%2Fname'], 'slash')]
+    #[DataSet(['user?param=value', 'user%3Fparam%3Dvalue'], 'query chars')]
+    #[DataSet(['résumé', 'r%C3%A9sum%C3%A9'], 'unicode')]
+    #[DataSet(['user😀name', 'user%F0%9F%98%80name'], 'emoji')]
+    #[DataSet(['user%name', 'user%25name'], 'percent')]
+    #[DataSet(['user+name', 'user%2Bname'], 'plus')]
+    #[DataSet(['user#name', 'user%23name'], 'hash')]
+    #[DataSet(['user[name]', 'user%5Bname%5D'], 'brackets')]
+    #[DataSet(["user'name", 'user%27name'], 'single quote')]
+    #[DataSet(['user~name', 'user~name'], 'tilde is unreserved (RFC 3986, 2.3)')]
+    #[DataSet(['user-name_1.0', 'user-name_1.0'], 'unreserved')]
+    public function testUrlEncodeSegments(string $segment, string $expected): void
     {
-        $path = new Path(['api', 'users']);
+        $path = new Path(['api', $segment], true);
 
-        self::assertInstanceOf(\IteratorAggregate::class, $path);
-    }
-
-    public function testImplementsCountable(): void
-    {
-        $path = new Path(['api', 'users']);
-
-        self::assertInstanceOf(\Countable::class, $path);
-    }
-
-    public function testUrlEncodeSegments(): void
-    {
-        $path = new Path(['api', 'user name', 'user@domain']);
-
-        self::assertSame('/api/user%20name/user%40domain', (string) $path);
-        self::assertSame('/api/user%20name/user%40domain', $path->toString());
-    }
-
-    public function testUrlEncodeSpecialCharacters(): void
-    {
-        $path = new Path(['api', 'user/name', 'user?param=value']);
-
-        self::assertSame('/api/user%2Fname/user%3Fparam%3Dvalue', (string) $path);
-        self::assertSame('/api/user%2Fname/user%3Fparam%3Dvalue', $path->toString());
-    }
-
-    public function testUrlEncodeUnicodeCharacters(): void
-    {
-        $path = new Path(['api', 'пользователь', 'résumé']);
-
-        self::assertSame('/api/%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/r%C3%A9sum%C3%A9', (string) $path);
-        self::assertSame('/api/%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C/r%C3%A9sum%C3%A9', $path->toString());
-    }
-
-    public function testUrlEncodeEmoji(): void
-    {
-        $path = new Path(['api', 'user😀name']);
-
-        self::assertSame('/api/user%F0%9F%98%80name', (string) $path);
-        self::assertSame('/api/user%F0%9F%98%80name', $path->toString());
-    }
-
-    public function testUrlEncodePercentSign(): void
-    {
-        $path = new Path(['api', 'user%name']);
-
-        self::assertSame('/api/user%25name', (string) $path);
-        self::assertSame('/api/user%25name', $path->toString());
-    }
-
-    public function testUrlEncodePlusSign(): void
-    {
-        $path = new Path(['api', 'user+name']);
-
-        self::assertSame('/api/user%2Bname', (string) $path);
-        self::assertSame('/api/user%2Bname', $path->toString());
-    }
-
-    public function testUrlEncodeHashSign(): void
-    {
-        $path = new Path(['api', 'user#name']);
-
-        self::assertSame('/api/user%23name', (string) $path);
-        self::assertSame('/api/user%23name', $path->toString());
-    }
-
-    public function testUrlEncodeAmpersand(): void
-    {
-        $path = new Path(['api', 'user&name']);
-
-        self::assertSame('/api/user%26name', (string) $path);
-        self::assertSame('/api/user%26name', $path->toString());
-    }
-
-    public function testUrlEncodeEqualsSign(): void
-    {
-        $path = new Path(['api', 'user=name']);
-
-        self::assertSame('/api/user%3Dname', (string) $path);
-        self::assertSame('/api/user%3Dname', $path->toString());
-    }
-
-    public function testUrlEncodeBrackets(): void
-    {
-        $path = new Path(['api', 'user[name]']);
-
-        self::assertSame('/api/user%5Bname%5D', (string) $path);
-        self::assertSame('/api/user%5Bname%5D', $path->toString());
-    }
-
-    public function testUrlEncodeBraces(): void
-    {
-        $path = new Path(['api', 'user{name}']);
-
-        self::assertSame('/api/user%7Bname%7D', (string) $path);
-        self::assertSame('/api/user%7Bname%7D', $path->toString());
-    }
-
-    public function testUrlEncodePipe(): void
-    {
-        $path = new Path(['api', 'user|name']);
-
-        self::assertSame('/api/user%7Cname', (string) $path);
-        self::assertSame('/api/user%7Cname', $path->toString());
-    }
-
-    public function testUrlEncodeBackslash(): void
-    {
-        $path = new Path(['api', 'user\\name']);
-
-        self::assertSame('/api/user%5Cname', (string) $path);
-        self::assertSame('/api/user%5Cname', $path->toString());
-    }
-
-    public function testUrlEncodeCaret(): void
-    {
-        $path = new Path(['api', 'user^name']);
-
-        self::assertSame('/api/user%5Ename', (string) $path);
-        self::assertSame('/api/user%5Ename', $path->toString());
-    }
-
-    /**
-     * @link https://datatracker.ietf.org/doc/html/rfc3986#section-2.3
-     */
-    public function testUrlEncodeTilde(): void
-    {
-        $path = new Path(['api', 'user~name']);
-
-        self::assertSame('/api/user~name', (string) $path);
-        self::assertSame('/api/user~name', $path->toString());
-    }
-
-    public function testUrlEncodeSemicolon(): void
-    {
-        $path = new Path(['api', 'user;name']);
-
-        self::assertSame('/api/user%3Bname', (string) $path);
-        self::assertSame('/api/user%3Bname', $path->toString());
-    }
-
-    public function testUrlEncodeComma(): void
-    {
-        $path = new Path(['api', 'user,name']);
-
-        self::assertSame('/api/user%2Cname', (string) $path);
-        self::assertSame('/api/user%2Cname', $path->toString());
-    }
-
-    public function testUrlEncodeDollar(): void
-    {
-        $path = new Path(['api', 'user$name']);
-
-        self::assertSame('/api/user%24name', (string) $path);
-        self::assertSame('/api/user%24name', $path->toString());
-    }
-
-    public function testUrlEncodeExclamation(): void
-    {
-        $path = new Path(['api', 'user!name']);
-
-        self::assertSame('/api/user%21name', (string) $path);
-        self::assertSame('/api/user%21name', $path->toString());
-    }
-
-    public function testUrlEncodeAsterisk(): void
-    {
-        $path = new Path(['api', 'user*name']);
-
-        self::assertSame('/api/user%2Aname', (string) $path);
-        self::assertSame('/api/user%2Aname', $path->toString());
-    }
-
-    public function testUrlEncodeSingleQuote(): void
-    {
-        $path = new Path(['api', "user'name"]);
-
-        self::assertSame('/api/user%27name', (string) $path);
-        self::assertSame('/api/user%27name', $path->toString());
-    }
-
-    public function testUrlEncodeDoubleQuote(): void
-    {
-        $path = new Path(['api', 'user"name']);
-
-        self::assertSame('/api/user%22name', (string) $path);
-        self::assertSame('/api/user%22name', $path->toString());
-    }
-
-    public function testUrlEncodeParentheses(): void
-    {
-        $path = new Path(['api', 'user(name)']);
-
-        self::assertSame('/api/user%28name%29', (string) $path);
-        self::assertSame('/api/user%28name%29', $path->toString());
-    }
-
-    public function testUrlEncodeLessThan(): void
-    {
-        $path = new Path(['api', 'user<name']);
-
-        self::assertSame('/api/user%3Cname', (string) $path);
-        self::assertSame('/api/user%3Cname', $path->toString());
-    }
-
-    public function testUrlEncodeGreaterThan(): void
-    {
-        $path = new Path(['api', 'user>name']);
-
-        self::assertSame('/api/user%3Ename', (string) $path);
-        self::assertSame('/api/user%3Ename', $path->toString());
-    }
-
-    public function testUrlEncodeMultipleSpecialCharacters(): void
-    {
-        $path = new Path(['api', 'user name@domain.com']);
-
-        self::assertSame('/api/user%20name%40domain.com', (string) $path);
-        self::assertSame('/api/user%20name%40domain.com', $path->toString());
-    }
-
-    public function testEdgeCaseSingleSlash(): void
-    {
-        $path = new Path(['']);
-
-        self::assertSame(1, $path->count());
-        self::assertSame('/', (string) $path);
-        self::assertSame('/', $path->toString());
-    }
-
-    public function testEdgeCaseMultipleEmptySegments(): void
-    {
-        $path = new Path(['', '', '']);
-
-        self::assertSame(3, $path->count());
-        self::assertSame('///', (string) $path);
-        self::assertSame('///', $path->toString());
-    }
-
-    public function testEdgeCaseMixedEmptyAndNonEmptySegments(): void
-    {
-        $path = new Path(['', 'api', '', 'users', '']);
-
-        self::assertSame(5, $path->count());
-        self::assertSame('//api//users/', (string) $path);
-        self::assertSame('//api//users/', $path->toString());
-    }
-
-    public function testEdgeCaseNumericSegments(): void
-    {
-        $path = new Path(['api', '123', '456']);
-
-        self::assertSame(3, $path->count());
-        self::assertSame('/api/123/456', (string) $path);
-        self::assertSame('/api/123/456', $path->toString());
-    }
-
-    public function testEdgeCaseMixedTypes(): void
-    {
-        $path = new Path(['api', '123', 'user-name', '']);
-
-        self::assertSame(4, $path->count());
-        self::assertSame('/api/123/user-name/', (string) $path);
-        self::assertSame('/api/123/user-name/', $path->toString());
-    }
-
-    public function testPropertiesAreReadonly(): void
-    {
-        $path = new Path(['api', 'users']);
-
-        self::assertSame(2, $path->count());
-        self::assertSame('/api/users', (string) $path);
+        Assert::same($path->toString(), '/api/' . $expected);
+        Assert::same((string) $path, '/api/' . $expected);
     }
 }
