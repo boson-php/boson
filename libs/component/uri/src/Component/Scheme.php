@@ -15,8 +15,52 @@ require_once __DIR__ . '/Scheme/constants.php';
 /**
  * Implements enum-like structure representing most popular known URI schemes.
  *
+ * The built-in schemes (the constants of this class) are instances of the
+ * {@see StandardScheme}. A network scheme, which has a default port, is an
+ * instance of the {@see NetworkStandardScheme}.
+ *
+ * ```
+ * Scheme::Https;                 // NetworkStandardScheme
+ * Scheme::Https->port;           // 443
+ * Scheme::from('file');          // StandardScheme
+ *
+ * Scheme::Https instanceof StandardScheme;  // true
+ * Scheme::Https instanceof Scheme;          // false
+ * ```
+ *
+ * An instance of the {@see Scheme} itself is ALWAYS a custom
+ * (non built-in) scheme:
+ *
+ * ```
+ * new Scheme('mailto');           // Scheme
+ * Scheme::fromOrCreate('mailto'); // Scheme
+ * Scheme::fromOrCreate('https');  // Scheme::Https, i.e. NetworkStandardScheme
+ *
+ * new Scheme('https');            // InvalidUriComponentException
+ * ```
+ *
+ * So, to check whether the scheme is a built-in one, use the
+ * {@see StandardScheme} type instead of the {@see Scheme}:
+ *
+ * ```
+ * if ($scheme instanceof StandardScheme) {
+ *     // A built-in scheme
+ * }
+ * ```
+ *
  * Note: Impossible to implement via native PHP enum due to lack of support
  *       for properties: https://externals.io/message/126332
+ *
+ * Note: The built-in schemes are NOT instances of the {@see Scheme} due to
+ *       the PHP limitations:
+ *
+ *       - An object cannot be created in a class constant expression, so
+ *         the constants refer to the global ones, created by the `define()`.
+ *       - Creating an object evaluates all the constants of its class,
+ *         including the inherited ones. So the {@see StandardScheme} cannot
+ *         extend the {@see Scheme} (or implement an interface containing
+ *         these constants): The constant would refer to the object which
+ *         is being created right now.
  */
 final readonly class Scheme implements SchemeInterface
 {
