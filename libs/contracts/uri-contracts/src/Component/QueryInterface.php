@@ -9,9 +9,21 @@ use Boson\Contracts\Uri\UriInterface;
 /**
  * Represents the query component of an {@see UriInterface}.
  *
- * The query is a set of named parameters, where the value of each
- * parameter is either a {@see string}, a {@see null} (a parameter
- * without a value) or an {@see array} of values.
+ * The query is an ordered sequence of named parameters, where the value
+ * of each parameter is either a {@see string}, a {@see null} (a parameter
+ * without a value) or an {@see array} of values. The same name may be
+ * repeated (e.g. "a=1&b=2&a=3").
+ *
+ * The iteration yields each parameter (a name-value pair) in its order,
+ * including the repeated names, where the name is ALWAYS a {@see string}.
+ *
+ * ```
+ * // query = "a=1&b=2&a=3"
+ *
+ * foreach ($query as $name => $value) {
+ *     // "a" => "1", "b" => "2", "a" => "3"
+ * }
+ * ```
  *
  * @link https://datatracker.ietf.org/doc/html/rfc3986#section-3.4
  * @link https://url.spec.whatwg.org/#concept-url-query
@@ -83,6 +95,17 @@ interface QueryInterface extends
     public function toArray(): array;
 
     /**
+     * Returns the number of the distinct parameter names, i.e. the same
+     * as the number of the {@see toArray()} elements. A repeated name is
+     * counted once, so the result may be less than the number of the
+     * iterated parameters.
+     *
+     * ```
+     * // query = "a=1&b=2&a=3"
+     *
+     * assert(count($query) === 2);
+     * ```
+     *
      * @return int<0, max>
      */
     public function count(): int;
