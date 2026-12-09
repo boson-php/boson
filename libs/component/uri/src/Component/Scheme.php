@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Boson\Component\Uri\Component;
 
 use Boson\Component\Uri\Component\Scheme\NetworkStandardScheme;
-use Boson\Component\Uri\Component\Scheme\SchemeImpl;
 use Boson\Component\Uri\Component\Scheme\StandardScheme;
-use Boson\Component\Uri\Exception\InvalidUriComponentException;
+use Boson\Component\Uri\Exception\InvalidSchemeException;
 use Boson\Contracts\Uri\Component\SchemeInterface;
 
 require_once __DIR__ . '/Scheme/constants.php';
@@ -36,16 +35,32 @@ require_once __DIR__ . '/Scheme/constants.php';
  * Scheme::fromOrCreate('mailto'); // Scheme
  * Scheme::fromOrCreate('https');  // Scheme::Https, i.e. NetworkStandardScheme
  *
- * new Scheme('https');            // InvalidUriComponentException
+ * new Scheme('https');            // InvalidSchemeException
  * ```
  *
  * So, to check whether the scheme is a built-in one, use the
- * {@see StandardScheme} type instead of the {@see Scheme}:
+ * {@see Scheme::isBuiltin()} method:
  *
  * ```
- * if ($scheme instanceof StandardScheme) {
+ * if (Scheme::isBuiltin($scheme->name)) {
  *     // A built-in scheme
  * }
+ * ```
+ *
+ * Note: Do not check the {@see StandardScheme} type for this purpose,
+ *       since its (internal) constructor is public due to the PHP
+ *       limitations, so any code can create an instance of it.
+ *
+ * Note: Unlike the native PHP enum, the identity of a scheme is NOT
+ *       preserved by the {@see serialize()} and {@see unserialize()},
+ *       so the schemes should be compared using the {@see equals()}
+ *       method instead of the `===` operator:
+ *
+ * ```
+ * $scheme = unserialize(serialize(Scheme::Https));
+ *
+ * assert($scheme === Scheme::Https);       // fails
+ * assert($scheme->equals(Scheme::Https));  // OK
  * ```
  *
  * Note: Impossible to implement via native PHP enum due to lack of support
@@ -62,81 +77,30 @@ require_once __DIR__ . '/Scheme/constants.php';
  *         these constants): The constant would refer to the object which
  *         is being created right now.
  */
-final readonly class Scheme implements SchemeInterface
+final readonly class Scheme implements
+    SchemeInterface,
+    \JsonSerializable
 {
-    use SchemeImpl {
-        SchemeImpl::__construct as private __schemeImplConstruct;
-    }
-
     /**
-     * HTTP (Hypertext Transfer Protocol) is an application layer protocol
-     * in the Internet protocol suite model for distributed, collaborative,
-     * hypermedia information systems.
+     * Hypertext Transfer Protocol.
      *
-     * HTTP is the foundation of data communication for the World Wide Web,
-     * where hypertext documents include hyperlinks to other resources that
-     * the user can easily access, for example by a mouse click or by tapping
-     * the screen in a web browser.
+     * @link https://developer.mozilla.org/en-US/docs/Web/HTTP
      *
      * @noinspection PhpUndefinedConstantInspection
      */
     public const NetworkStandardScheme Http = Scheme\HTTP;
 
     /**
-     * Hypertext Transfer Protocol Secure (HTTPS) is an extension of the
-     * Hypertext Transfer Protocol (HTTP). It uses encryption for secure
-     * communication over a computer network and is widely used on the Internet.
+     * Hypertext Transfer Protocol over TLS.
      *
-     * In HTTPS, the communication protocol is encrypted using Transport
-     * Layer Security (TLS) or, formerly, Secure Sockets Layer (SSL).
-     * The protocol is therefore also referred to as HTTP over TLS,
-     * or HTTP over SSL.
+     * @link https://developer.mozilla.org/en-US/docs/Glossary/HTTPS
      *
      * @noinspection PhpUndefinedConstantInspection
      */
     public const NetworkStandardScheme Https = Scheme\HTTPS;
 
     /**
-     * Data URLs, URLs prefixed with the `data:` scheme, allow content creators
-     * to embed small files inline in documents. They were formerly known
-     * as 'data URIs' until that name was retired by the WHATWG.
-     *
-     * Data URLs are composed of four parts:
-     * - A prefix (`data:`);
-     * - A MIME type indicating the type of data
-     * - An optional base64 token if non-textual
-     * - And the data itself.
-     *
-     * ```
-     * data:[<media-type>][;base64],<data>
-     * ```
-     *
-     * For example, the `text/plain` data `Hello, World!`. Note how the  comma
-     * is {@link https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding percent-encoded}
-     * as `%2C`, and the space character as `%20`.
-     *
-     * ```
-     * data:,Hello%2C%20World%21
-     * ```
-     *
-     * The base64-encoded version of the above.
-     *
-     * ```
-     * data:text/plain;base64,SGVsbG8sIFdvcmxkIQ==
-     * ```
-     *
-     * An HTML document with `<h1>Hello, World!</h1>`.
-     *
-     * ```
-     * data:text/html,%3Ch1%3EHello%2C%20World%21%3C%2Fh1%3E
-     * ```
-     *
-     * An HTML document with `<script>alert('hi');</script>` that executes a
-     * JavaScript alert. Note that the closing script tag is required.
-     *
-     * ```
-     * data:text/html,%3Cscript%3Ealert%28%27hi%27%29%3B%3C%2Fscript%3E
-     * ```
+     * Data embedded inline into the URL.
      *
      * @link https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Schemes/data
      *
@@ -145,21 +109,16 @@ final readonly class Scheme implements SchemeInterface
     public const StandardScheme Data = Scheme\DATA;
 
     /**
-     * The host-specific file names.
+     * Host-specific file names.
+     *
+     * @link https://datatracker.ietf.org/doc/html/rfc8089
      *
      * @noinspection PhpUndefinedConstantInspection
      */
     public const StandardScheme File = Scheme\FILE;
 
     /**
-     * FTP (File Transfer Protocol) is an insecure protocol for transferring
-     * files from one host to another over the Internet.
-     *
-     * For many years it was the defacto standard way of transferring files,
-     * but as it is inherently insecure, it is no longer supported by many
-     * hosting accounts. Instead, you should use SFTP (a secure, encrypted
-     * version of FTP) or another secure method for transferring files like
-     * Rsync over SSH.
+     * File Transfer Protocol.
      *
      * @link https://developer.mozilla.org/en-US/docs/Glossary/FTP
      *
@@ -168,6 +127,8 @@ final readonly class Scheme implements SchemeInterface
     public const NetworkStandardScheme Ftp = Scheme\FTP;
 
     /**
+     * Gopher protocol.
+     *
      * @link https://datatracker.ietf.org/doc/html/rfc4266
      *
      * @noinspection PhpUndefinedConstantInspection
@@ -175,6 +136,8 @@ final readonly class Scheme implements SchemeInterface
     public const NetworkStandardScheme Gopher = Scheme\GOPHER;
 
     /**
+     * WebSocket protocol.
+     *
      * @link https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
      *
      * @noinspection PhpUndefinedConstantInspection
@@ -182,6 +145,8 @@ final readonly class Scheme implements SchemeInterface
     public const NetworkStandardScheme Ws = Scheme\WS;
 
     /**
+     * WebSocket protocol over TLS.
+     *
      * @link https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
      *
      * @noinspection PhpUndefinedConstantInspection
@@ -203,32 +168,110 @@ final readonly class Scheme implements SchemeInterface
     ];
 
     /**
+     * Gets the (lowercase) name of the scheme.
+     *
+     * ```
+     * $scheme = new Scheme('MailTo');
+     *
+     * assert($scheme->name === 'mailto');
+     * ```
+     *
+     * @var non-empty-lowercase-string
+     */
+    public string $name;
+
+    /**
      * Creates a custom (non built-in) scheme.
      *
-     * To get a built-in scheme, use the {@see Scheme::from()},
+     * The name is case-insensitive and is converted to lowercase.
+     *
+     * ```
+     * $scheme = new Scheme('MailTo');
+     *
+     * assert((string) $scheme === 'mailto');
+     * ```
+     *
+     * A built-in scheme cannot be created, use the {@see Scheme::from()},
      * {@see Scheme::tryFrom()} or {@see Scheme::fromOrCreate()} methods,
-     * or the constants ({@see Scheme::Http}, {@see Scheme::Https}, etc.).
+     * or the constants ({@see Scheme::Http}, {@see Scheme::Https}, etc.)
+     * instead.
      *
+     * ```
+     * new Scheme('https'); // InvalidSchemeException
+     * new Scheme('');      // InvalidSchemeException
+     * ```
      *
-     * @throws InvalidUriComponentException in case of the name is empty
-     *         or the name of a built-in scheme is passed
+     * The name must start with a letter, followed by letters, digits,
+     * plus ("+"), period (".") or hyphen ("-") characters, since the
+     * scheme is the only component which cannot be percent-encoded.
+     *
+     * ```
+     * new Scheme('a/b');  // InvalidSchemeException
+     * new Scheme('1abc'); // InvalidSchemeException
+     * ```
+     *
+     * @throws InvalidSchemeException in case of the name is empty, contains
+     *         invalid characters or the name of a built-in scheme is passed
      */
     public function __construct(string $name)
     {
         if ($name === '') {
-            throw InvalidUriComponentException::becauseSchemeIsEmpty();
+            throw InvalidSchemeException::becauseNameIsEmpty();
+        }
+
+        // Unlike other components, the scheme cannot be percent-encoded,
+        // so a name like "a/b" or "x:y" would break the URI structure
+        if (\preg_match('/^[a-zA-Z][a-zA-Z0-9+.\-]*$/', $name) !== 1) {
+            throw InvalidSchemeException::becauseNameIsInvalid($name);
         }
 
         if (self::tryFrom($name) !== null) {
-            throw InvalidUriComponentException::becauseSchemeIsBuiltIn($name);
+            throw InvalidSchemeException::becauseNameIsBuiltIn($name);
         }
 
-        $this->__schemeImplConstruct($name);
+        $this->name = \strtolower($name);
+    }
+
+    /**
+     * Checks whether the given scheme name is a built-in one.
+     *
+     * The name is case-insensitive.
+     *
+     * ```
+     * assert(Scheme::isBuiltin('https') === true);
+     * assert(Scheme::isBuiltin('HTTPS') === true);
+     * assert(Scheme::isBuiltin('mailto') === false);
+     * ```
+     *
+     * Use it instead of the {@see StandardScheme} type check, which can
+     * be bypassed by creating the instance manually.
+     *
+     * ```
+     * if (Scheme::isBuiltin($uri->scheme->name)) {
+     *     // A built-in scheme
+     * }
+     * ```
+     *
+     * @api
+     *
+     * @param non-empty-string $scheme
+     */
+    public static function isBuiltin(string $scheme): bool
+    {
+        return self::tryFrom($scheme) !== null;
     }
 
     /**
      * Translates a string value into the corresponding {@see Scheme} case,
      * if any. If there is no matching case defined, it will return {@see null}.
+     *
+     * The name is case-insensitive.
+     *
+     * ```
+     * assert(Scheme::tryFrom('https') === Scheme::Https);
+     * assert(Scheme::tryFrom('HTTPS') === Scheme::Https);
+     * assert(Scheme::tryFrom('mailto') === null);
+     * ```
      *
      * @api
      *
@@ -242,22 +285,27 @@ final readonly class Scheme implements SchemeInterface
     /**
      * Translates a string value into the corresponding {@see Scheme}
      * case, if any. If there is no matching case defined,
-     * it will throw {@see \ValueError}.
+     * it will throw {@see InvalidSchemeException}.
+     *
+     * The name is case-insensitive.
+     *
+     * ```
+     * assert(Scheme::from('https') === Scheme::Https);
+     * assert(Scheme::from('HTTPS') === Scheme::Https);
+     *
+     * Scheme::from('mailto'); // InvalidSchemeException
+     * ```
      *
      * @api
      *
      * @param non-empty-string $value
      *
-     * @throws \ValueError if there is no matching case defined
+     * @throws InvalidSchemeException if there is no matching case defined
      */
     public static function from(string $value): StandardScheme
     {
         return self::tryFrom($value)
-            ?? throw new \ValueError(\sprintf(
-                '"%s" is not a valid backing value for enum-like %s',
-                $value,
-                self::class,
-            ));
+            ?? throw InvalidSchemeException::becauseNameIsUnknown($value);
     }
 
     /**
@@ -265,20 +313,26 @@ final readonly class Scheme implements SchemeInterface
      * case, if any. If there is no matching case defined, it will create
      * a new scheme with the given name.
      *
+     * ```
+     * assert(Scheme::fromOrCreate('https') === Scheme::Https);
+     * assert(Scheme::fromOrCreate('mailto') instanceof Scheme);
+     * ```
+     *
      * The created scheme is reused while it is referenced somewhere, so
      * the same name returns the same instance:
      *
      * ```
-     * Scheme::fromOrCreate('https'); // Scheme::Https
+     * $scheme = Scheme::fromOrCreate('mailto');
      *
-     * Scheme::fromOrCreate('foo') === Scheme::fromOrCreate('foo'); // true
+     * assert(Scheme::fromOrCreate('mailto') === $scheme);
+     * assert(Scheme::fromOrCreate('MAILTO') === $scheme);
      * ```
      *
      * @api
      *
      * @param non-empty-string $value
      */
-    public static function fromOrCreate(string $value): SchemeInterface
+    public static function fromOrCreate(string $value): StandardScheme|self
     {
         /**
          * The set of the created (and still referenced) schemes, where
@@ -312,8 +366,14 @@ final readonly class Scheme implements SchemeInterface
     }
 
     /**
-     * Return a packed {@see array} of all cases in an enumeration,
+     * Returns a packed {@see array} of all the built-in schemes,
      * in order of declaration.
+     *
+     * ```
+     * foreach (Scheme::cases() as $scheme) {
+     *     echo $scheme; // "http", "https", "data", "file", ...
+     * }
+     * ```
      *
      * @api
      *
@@ -322,5 +382,44 @@ final readonly class Scheme implements SchemeInterface
     public static function cases(): array
     {
         return \array_values(self::CASES);
+    }
+
+    public function equals(mixed $other): bool
+    {
+        return $other === $this
+            || ($other instanceof SchemeInterface
+                && $other->name === $this->name);
+    }
+
+    /**
+     * Returns the (lowercase) name of the scheme.
+     *
+     * ```
+     * assert(new Scheme('MailTo')->toString() === 'mailto');
+     * ```
+     *
+     * @return non-empty-lowercase-string
+     */
+    public function toString(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * Returns the (encoded) string representation of the scheme
+     * for the {@see \json_encode()}.
+     *
+     * ```
+     * echo json_encode(new Scheme('mailto')); // "mailto"
+     * ```
+     */
+    public function jsonSerialize(): string
+    {
+        return $this->toString();
+    }
+
+    public function __toString(): string
+    {
+        return $this->name;
     }
 }
