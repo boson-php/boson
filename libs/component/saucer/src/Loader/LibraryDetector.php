@@ -24,35 +24,30 @@ final class LibraryDetector implements \Stringable
 
             return match ($os) {
                 OperatingSystem::Windows => match ($arch) {
-                    CpuArchitecture::x86,
                     CpuArchitecture::Amd64 => 'libboson-windows-x86_64.dll',
                     default => throw UnsupportedArchitectureException::becauseArchitectureIsInvalid(
-                        architecture: \php_uname('m'),
+                        architecture: $this->arch->name ?? \php_uname('m'),
                     ),
                 },
-                OperatingSystem::Linux,
-                OperatingSystem::BSD => match ($arch) {
-                    CpuArchitecture::x86,
+                OperatingSystem::Linux => match ($arch) {
                     CpuArchitecture::Amd64 => match ($de) {
                         DesktopEnvironment::QT => 'libboson-linux-qt-x86_64.so',
                         default => 'libboson-linux-gtk-x86_64.so',
                     },
                     default => throw UnsupportedArchitectureException::becauseArchitectureIsInvalid(
-                        architecture: \php_uname('m'),
+                        architecture: $this->arch->name ?? \php_uname('m'),
                     ),
                 },
                 OperatingSystem::MacOS => match ($arch) {
-                    CpuArchitecture::x86,
                     CpuArchitecture::Amd64,
-                    CpuArchitecture::Arm,
                     CpuArchitecture::Arm64 => 'libboson-darwin-universal.dylib',
                     default => throw UnsupportedArchitectureException::becauseArchitectureIsInvalid(
-                        architecture: \php_uname('m'),
+                        architecture: $this->arch->name ?? \php_uname('m'),
                     ),
                 },
                 default => null,
             } ?? throw UnsupportedOperatingSystemException::becauseOperatingSystemIsInvalid(
-                os: \PHP_OS_FAMILY,
+                os: $this->os->name ?? \PHP_OS_FAMILY,
             );
         }
     }
