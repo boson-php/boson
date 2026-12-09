@@ -5,37 +5,77 @@ declare(strict_types=1);
 namespace Boson\Component\WeakType;
 
 /**
- * Allows to store a set of objects and track their
- * destruction (react to GC cleanup).
+ * A set of objects, which notifies about the release of each of them.
  *
- *  ```
- *  $set->watch($object, function (ExampleObject $ref) {
- *       echo vsprintf('ExampleObject(%d) has been destroyed', [
- *           get_object_id($ref),
- *       ]);
- *  ));
- *  ```
+ * An object is released when it leaves the set: It is detached, collected
+ * by the GC (in case of the set does not keep it alive), or the set itself
+ * is destroyed. The release callback receives the released object.
  *
- * @template TObservable of object = object
+ * ```
+ * $set->watch($window, function (Window $window): void {
+ *     echo 'The window has been released';
+ * });
  *
- * @template-extends \Traversable<array-key, TObservable>
+ * $set->detach($window); // "The window has been released"
+ * ```
+ *
+ * The iteration goes over the snapshot of the set, so an object can be
+ * detached while iterating.
+ *
+ * ```
+ * foreach ($set as $window) {
+ *     $set->detach($window);
+ * }
+ *
+ * assert(count($set) === 0);
+ * ```
+ *
+ * @template TEntry of object = object
+ *
+ * @template-extends \Traversable<int, TEntry>
  */
 interface ObservableSetInterface extends \Countable, \Traversable
 {
     /**
-     * @param TObservable $entry
-     * @param \Closure(TObservable):void $onRelease
+     * Adds the object to the set and registers the callback, which is
+     * called on the release of the object.
      *
-     * @return TObservable
+     * Watching an object which is already in the set registers one more
+     * callback, all of them are called on the release.
+     *
+     * @param TEntry $entry
+     * @param \Closure(TEntry):void $onRelease
+     *
+     * @return TEntry the passed object
      */
     public function watch(object $entry, \Closure $onRelease): object;
 
     /**
-     * @param TObservable $entry
+     * Checks whether the object is in the set.
+     *
+     * @param TEntry $entry
+     */
+    public function has(object $entry): bool;
+
+    /**
+     * Removes the object from the set, which releases it: The release
+     * callbacks of the object are called.
+     *
+     * Does nothing in case of the object is not in the set.
+     *
+     * @param TEntry $entry
      */
     public function detach(object $entry): void;
 
     /**
+     * Removes all objects from the set, which releases them: The release
+     * callbacks of each object are called.
+     */
+    public function clear(): void;
+
+    /**
+     * Returns the number of objects in the set.
+     *
      * @return int<0, max>
      */
     public function count(): int;
