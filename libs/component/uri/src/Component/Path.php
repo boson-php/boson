@@ -60,7 +60,9 @@ final class Path implements
      *
      * The leading empty segments are ignored too, since the "//a" is NOT
      * a path when used as a URI reference (e.g. in the "Location" header),
-     * but the "a" authority.
+     * but the "a" authority (an open redirect, see the CVE-2018-14574).
+     *
+     * @link https://nvd.nist.gov/vuln/detail/CVE-2018-14574
      */
     public string $absolute {
         get => '/' . $this->relative;

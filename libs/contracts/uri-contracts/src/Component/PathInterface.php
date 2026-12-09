@@ -73,9 +73,21 @@ interface PathInterface extends
      * Gets the absolute path as a string.
      *
      * Please note that when retrieving an explicit absolute path, the
-     * trailing slash (an empty last segment) is ignored. This
-     * means that the value is returned without taking into account the
-     * trailing slash, even if it is present.
+     * leading and the trailing empty segments (the leading and the
+     * trailing slashes) are ignored, while the empty segments between
+     * others are kept. This means that the value ALWAYS starts with
+     * a single slash and never ends with a slash (except the root "/").
+     *
+     * ```
+     * | path    | absolute |
+     * |---------|----------|
+     * |         | /        |
+     * | /       | /        |
+     * | /a/b/   | /a/b     |
+     * | //a/b   | /a/b     |
+     * | /a//b   | /a//b    |
+     * | a/b     | /a/b     |
+     * ```
      *
      * This behavior is intended for convenience when compared with the
      * desired value and to avoid possible comparison errors.
@@ -88,10 +100,24 @@ interface PathInterface extends
      * }
      * ```
      *
+     * Note: The leading empty segments are ignored, since a value starting
+     *       with a double slash is NOT a path when used as a URI reference
+     *       (e.g. in the "Location" header), but an authority. Otherwise,
+     *       the "http://example.com//evil.com/" path would redirect to the
+     *       "evil.com" host, like in the CVE-2018-14574 (open redirect in
+     *       the Django CommonMiddleware).
+     *
+     * ```
+     * // uri = http://example.com//evil.com/
+     *
+     * header('Location: ' . $uri->path->absolute); // "/evil.com"
+     * ```
+     *
      * NOTE: The resulting string MUST be escaped into URI format according
      * to the specification (specification standard may be implementation
      * dependent, for example WhatWG, RFC3986, etc.)
      *
+     * @link https://nvd.nist.gov/vuln/detail/CVE-2018-14574
      * @link https://url.spec.whatwg.org/
      * @link https://datatracker.ietf.org/doc/html/rfc3986
      *
@@ -105,9 +131,21 @@ interface PathInterface extends
      * Gets the relative path as a string.
      *
      * Please note that when retrieving an explicit relative path, the
-     * trailing slash (an empty last segment) is ignored. This
-     * means that the value is returned without taking into account the
-     * trailing slash, even if it is present.
+     * leading and the trailing empty segments (the leading and the
+     * trailing slashes) are ignored, while the empty segments between
+     * others are kept. This means that the value never starts and never
+     * ends with a slash.
+     *
+     * ```
+     * | path    | relative |
+     * |---------|----------|
+     * |         |          |
+     * | /       |          |
+     * | /a/b/   | a/b      |
+     * | //a/b   | a/b      |
+     * | /a//b   | a//b     |
+     * | a/b     | a/b      |
+     * ```
      *
      * This behavior is intended for convenience when compared with the
      * desired value and to avoid possible comparison errors.
