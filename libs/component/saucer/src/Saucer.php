@@ -257,10 +257,10 @@ typedef SAUCER_POLICY (*saucer_webview_event_fullscreen)(saucer_webview *, bool,
 typedef void (*saucer_webview_event_dom_ready)(saucer_webview *, void *);
 typedef void (*saucer_webview_event_navigated)(saucer_webview *, saucer_url *, void *);
 typedef SAUCER_POLICY (*saucer_webview_event_navigate)(saucer_webview *, saucer_navigation *, void *);
-typedef SAUCER_STATUS (*saucer_webview_event_message)(saucer_webview *, const char *, size_t, void *);
+typedef SAUCER_STATUS (*saucer_webview_event_message)(saucer_webview *, const uint8_t *, size_t, void *);
 typedef void (*saucer_webview_event_request)(saucer_webview *, saucer_url *, void *);
 typedef void (*saucer_webview_event_favicon)(saucer_webview *, saucer_icon *, void *);
-typedef void (*saucer_webview_event_title)(saucer_webview *, const char *, size_t, void *);
+typedef void (*saucer_webview_event_title)(saucer_webview *, const uint8_t *, size_t, void *);
 typedef void (*saucer_webview_event_load)(saucer_webview *, SAUCER_STATE, void *);
 
 // .loop
