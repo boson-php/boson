@@ -40,7 +40,7 @@ final class QueryTest
         $query = new Query(['tags' => ['php', 'test']]);
 
         Assert::same($query->count(), 1);
-        Assert::same($query->toString(), 'tags%5B0%5D=php&tags%5B1%5D=test');
+        Assert::same($query->toString(), 'tags=php&tags=test');
         Assert::same($query->toArray(), ['tags' => ['php', 'test']]);
     }
 
@@ -73,12 +73,12 @@ final class QueryTest
         Assert::same($query->get('missing', 'default'), 'default');
     }
 
-    public function testGetWithArrayParameterReturnsDefault(): void
+    public function testGetReturnsLastValueOfList(): void
     {
         $query = new Query(['tags' => ['php', 'test']]);
 
-        Assert::null($query->get('tags'));
-        Assert::same($query->get('tags', 'default'), 'default');
+        Assert::same($query->get('tags'), 'test');
+        Assert::same($query->get('tags', 'default'), 'test');
     }
 
     public function testGetAsInt(): void
@@ -93,12 +93,11 @@ final class QueryTest
         Assert::same($query->getAsInt('missing', 42), 42);
     }
 
-    public function testGetAsIntWithArrayParameterReturnsDefault(): void
+    public function testGetAsIntReturnsLastValueOfList(): void
     {
         $query = new Query(['numbers' => ['25', '30']]);
 
-        Assert::null($query->getAsInt('numbers'));
-        Assert::same($query->getAsInt('numbers', 42), 42);
+        Assert::same($query->getAsInt('numbers'), 30);
     }
 
     public function testGetAsBool(): void
@@ -145,8 +144,8 @@ final class QueryTest
             $values[] = $value;
         }
 
-        Assert::same($keys, ['name', '5', 'tags']);
-        Assert::same($values, ['value', 'five', ['php', 'test']]);
+        Assert::same($keys, ['name', '5', 'tags', 'tags']);
+        Assert::same($values, ['value', 'five', 'php', 'test']);
     }
 
     public function testNumericKeys(): void
@@ -160,12 +159,12 @@ final class QueryTest
 
     public function testArrayAccess(): void
     {
-        $query = new Query(['name' => 'value', 'tags' => ['php']]);
+        $query = new Query(['name' => 'value', 'tags' => ['php', 'test']]);
 
         Assert::true(isset($query['name']));
         Assert::false(isset($query['missing']));
         Assert::same($query['name'], 'value');
-        Assert::same($query['tags'], ['php']);
+        Assert::same($query['tags'], ['php', 'test']);
         Assert::null($query['missing']);
     }
 
@@ -217,9 +216,21 @@ final class QueryTest
 
         Assert::false($query1->equals(new Query(['name' => 'different'])));
         Assert::false($query1->equals(new Query(['name' => 'value', 'age' => '25'])));
-        Assert::false($query1->equals(new Query(['name' => ['value']])));
+        Assert::false($query1->equals(new Query(['name' => ['value', 'value']])));
         Assert::false($query1->equals(new Query(['name' => null])));
         Assert::false($query1->equals(new Query()));
+    }
+
+    public function testListIsRepeatedName(): void
+    {
+        $repeated = new Query((static function (): \Generator {
+            yield 'tags' => 'a';
+            yield 'tags' => 'b';
+        })());
+
+        Assert::true(new Query(['tags' => ['a', 'b']])->equals($repeated));
+        Assert::true(new Query(['tags' => ['a']])->equals(new Query(['tags' => 'a'])));
+        Assert::false(new Query(['tags' => []])->has('tags'));
     }
 
     public function testEqualsWithNonQuery(): void
@@ -251,18 +262,18 @@ final class QueryTest
         Assert::instanceOf($query, \Countable::class);
     }
 
-    #[DataSet([['user name' => 'user@domain.com'], 'user%20name=user@domain.com'], 'space and at')]
-    #[DataSet([['param/name' => 'value?test'], 'param/name=value?test'], 'slash and question')]
-    #[DataSet([['redirect' => 'https://example.com/a?b=1'], 'redirect=https://example.com/a?b%3D1'], 'url value')]
-    #[DataSet([['a;b' => "c'd"], "a%3Bb=c'd"], 'semicolon')]
+    #[DataSet([['user name' => 'user@domain.com'], 'user+name=user%40domain.com'], 'space and at')]
+    #[DataSet([['param/name' => 'value?test'], 'param%2Fname=value%3Ftest'], 'slash and question')]
+    #[DataSet([['redirect' => 'https://example.com/a?b=1'], 'redirect=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1'], 'url value')]
+    #[DataSet([['a;b' => "c'd"], 'a%3Bb=c%27d'], 'semicolon')]
     #[DataSet([['a' => 'b+c&d=e'], 'a=b%2Bc%26d%3De'], 'plus, ampersand and equals')]
     #[DataSet([['résumé' => 'résumé'], 'r%C3%A9sum%C3%A9=r%C3%A9sum%C3%A9'], 'unicode')]
     #[DataSet([['user😀name' => 'pass😀word'], 'user%F0%9F%98%80name=pass%F0%9F%98%80word'], 'emoji')]
-    #[DataSet([['tags' => ['php test', 'unit test']], 'tags%5B0%5D=php%20test&tags%5B1%5D=unit%20test'], 'array')]
+    #[DataSet([['tags' => ['php test', 'unit test']], 'tags=php+test&tags=unit+test'], 'array')]
     #[DataSet([['' => 'value'], '=value'], 'empty name')]
     #[DataSet([['name' => ''], 'name='], 'empty value')]
     #[DataSet([['' => ''], '='], 'empty name and value')]
-    #[DataSet([['tags' => ['', 'php']], 'tags%5B0%5D=&tags%5B1%5D=php'], 'array with empty values')]
+    #[DataSet([['tags' => ['', 'php']], 'tags=&tags=php'], 'array with empty values')]
     public function testUrlEncode(array $parameters, string $expected): void
     {
         $query = new Query($parameters);
@@ -276,7 +287,7 @@ final class QueryTest
         $query = new Query(['user name' => 'a b']);
 
         Assert::same($query->get('user name'), 'a b');
-        Assert::same($query->toString(), 'user%20name=a%20b');
+        Assert::same($query->toString(), 'user+name=a+b');
     }
 
     public function testToStringSkipsEmptyArrayWithoutEmptyPair(): void
@@ -286,11 +297,12 @@ final class QueryTest
         Assert::same($query->toString(), 'a=1&b=2');
     }
 
-    public function testToStringKeepsNestedParameterWithoutValue(): void
+    public function testToStringOfNestedMapThrows(): never
     {
-        $query = new Query(['a' => ['x' => null, 'y' => '1']]);
+        Expect::exception(InvalidQueryException::class)
+            ->withMessageContaining('"a"');
 
-        Assert::same($query->toString(), 'a%5Bx%5D&a%5By%5D=1');
+        new Query(['a' => ['x' => null, 'y' => '1']])->toString();
     }
 
     public function testOffsetOfInvalidTypeIsMissing(): void
@@ -324,8 +336,9 @@ final class QueryTest
 
     #[DataSet([['page' => 2], '"page"', 'int'], 'int')]
     #[DataSet([['debug' => true], '"debug"', 'bool'], 'bool')]
-    #[DataSet([['tags' => ['a', 1.5]], '"tags[1]"', 'float'], 'nested float')]
-    #[DataSet([['a' => ['b' => ['c' => new \stdClass()]]], '"a[b][c]"', 'stdClass'], 'deeply nested object')]
+    #[DataSet([['tags' => ['a', 1.5]], '"tags"', 'float'], 'float in list')]
+    #[DataSet([['user' => ['name' => 'x']], '"user"', 'array with keys or nested arrays'], 'nested map')]
+    #[DataSet([['tags' => [['x']]], '"tags"', 'array with keys or nested arrays'], 'nested list')]
     public function testNonStringValueThrows(array $parameters, string $name, string $type): never
     {
         Expect::exception(InvalidQueryException::class)
@@ -333,5 +346,175 @@ final class QueryTest
             ->withMessageContaining($type . ' given');
 
         new Query($parameters);
+    }
+
+    private static function repeated(): Query
+    {
+        return new Query((static function (): \Generator {
+            yield 'a' => '1';
+            yield 'b' => '2';
+            yield 'a' => '3';
+            yield 'debug' => null;
+            yield 'debug' => 'x';
+        })());
+    }
+
+    public function testRepeatedNameGetReturnsLastString(): void
+    {
+        $query = self::repeated();
+
+        Assert::same($query->get('a'), '3');
+        Assert::same($query->get('debug'), 'x');
+        Assert::same($query->getAsInt('a'), 3);
+    }
+
+    public function testRepeatedNameIsArray(): void
+    {
+        $query = self::repeated();
+
+        Assert::same($query->getAsArray('a'), ['1', '3']);
+        Assert::same($query->getAsArray('b'), []);
+        Assert::same($query['a'], ['1', '3']);
+        Assert::same($query->toArray(), ['a' => ['1', '3'], 'b' => '2', 'debug' => [null, 'x']]);
+    }
+
+    public function testRepeatedNameIsCountedOnce(): void
+    {
+        Assert::same(\count(self::repeated()), 3);
+    }
+
+    public function testIterationKeepsRepeatedNamesAndOrder(): void
+    {
+        $pairs = [];
+
+        foreach (self::repeated() as $name => $value) {
+            $pairs[] = [$name, $value];
+        }
+
+        Assert::same($pairs, [['a', '1'], ['b', '2'], ['a', '3'], ['debug', null], ['debug', 'x']]);
+    }
+
+    public function testListOfRepeatedNameIsFlattened(): void
+    {
+        $query = new Query((static function (): \Generator {
+            yield 'a' => '1';
+            yield 'a' => ['2', '3'];
+        })());
+
+        Assert::same($query->getAsArray('a'), ['1', '2', '3']);
+        Assert::same($query->get('a'), '3');
+    }
+
+    public function testEqualsComparesOrderAndRepeatedNames(): void
+    {
+        $query = self::repeated();
+
+        Assert::true($query->equals(self::repeated()));
+        Assert::false($query->equals(new Query($query->toArray())));
+    }
+
+    public function testFromKeepsRepeatedNames(): void
+    {
+        $query = self::repeated();
+        $foreign = new class ($query) implements \IteratorAggregate, QueryInterface {
+            public function __construct(private readonly Query $query) {}
+
+            public function getIterator(): \Traversable
+            {
+                return $this->query->getIterator();
+            }
+
+            public function has(string $name): bool
+            {
+                return $this->query->has($name);
+            }
+
+            public function get(string $name, ?string $default = null): ?string
+            {
+                return $this->query->get($name, $default);
+            }
+
+            public function getAsInt(string $name, ?int $default = null): ?int
+            {
+                return $this->query->getAsInt($name, $default);
+            }
+
+            public function getAsBool(string $name, ?bool $default = null): ?bool
+            {
+                return $this->query->getAsBool($name, $default);
+            }
+
+            public function getAsArray(string $name, array $default = []): array
+            {
+                return $this->query->getAsArray($name, $default);
+            }
+
+            public function toArray(): array
+            {
+                return $this->query->toArray();
+            }
+
+            public function count(): int
+            {
+                return $this->query->count();
+            }
+
+            public function offsetExists(mixed $offset): bool
+            {
+                return $this->query->offsetExists($offset);
+            }
+
+            public function offsetGet(mixed $offset): mixed
+            {
+                return $this->query->offsetGet($offset);
+            }
+
+            public function offsetSet(mixed $offset, mixed $value): void {}
+
+            public function offsetUnset(mixed $offset): void {}
+
+            public function equals(mixed $other): bool
+            {
+                return false;
+            }
+
+            public function toString(): string
+            {
+                return $this->query->toString();
+            }
+
+            public function __toString(): string
+            {
+                return $this->query->toString();
+            }
+        };
+
+        Assert::true(Query::from($foreign)->equals($query));
+    }
+
+    public function testInvalidNameThrows(): never
+    {
+        Expect::exception(InvalidQueryException::class)
+            ->withMessageContaining('float given');
+
+        new Query((static function (): \Generator {
+            yield 1.5 => 'x';
+        })());
+    }
+
+    #[DataSet([['' => null]], 'without value')]
+    #[DataSet([['' => ['x', null]]], 'list item without value')]
+    public function testParameterWithoutNameAndValueThrows(array $parameters): never
+    {
+        Expect::exception(InvalidQueryException::class)
+            ->withMessageContaining('without a name must have a value');
+
+        new Query($parameters);
+    }
+
+    public function testParameterWithoutNameIsPrinted(): void
+    {
+        Assert::same(new Query(['' => ''])->toString(), '=');
+        Assert::same(new Query(['' => ['x', '']])->toString(), '=x&=');
     }
 }

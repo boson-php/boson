@@ -60,7 +60,13 @@ final class UriTest
         $scheme = Scheme::from('https');
         $authority = new Authority('example.com', 8080, new UserInfo('username', 'password'));
 
-        $uri = new Uri($scheme, $authority, $path, $query, 'section1');
+        $uri = new Uri(
+            scheme: $scheme,
+            authority: $authority,
+            path: $path,
+            query: $query,
+            fragment: 'section1',
+        );
 
         Assert::same($uri->path, $path);
         Assert::same($uri->query, $query);
@@ -274,7 +280,13 @@ final class UriTest
     public function testUrlImplementsUrlInterface(): void
     {
         $scheme = Scheme::from('https');
-        $url = new Url($scheme, new Authority('example.com'), new Path(['api'], true), new Query(['a' => 'b']), 'top');
+        $url = new Url(
+            scheme: $scheme,
+            authority: new Authority('example.com'),
+            path: new Path(['api'], true),
+            query: new Query(['a' => 'b']),
+            fragment: 'top',
+        );
 
         Assert::instanceOf($url, UrlInterface::class);
         Assert::same($url->scheme, $scheme);
@@ -311,7 +323,7 @@ final class UriTest
         );
 
         $expected = 'https://admin:secret123@api.example.com:443/api/v1/users/123'
-            . '?include%5B0%5D=profile&include%5B1%5D=posts&page=1&limit=10#user-details';
+            . '?include=profile&include=posts&page=1&limit=10#user-details';
 
         Assert::same($uri->toString(), $expected);
         Assert::same((string) $uri, $expected);
