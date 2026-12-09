@@ -8,8 +8,8 @@ use FFI\CData;
 use FFI\CType;
 
 /**
- * @internal this is an INTERNAL CLASS for PHPStan and IDE autocomplete only,
- *           please do not use it in your code
+ * Note: This file is a stub for PHPStan and IDE autocomplete only,
+ *       it is not loaded at runtime.
  *
  * @mixin \FFI
  *
@@ -28,40 +28,36 @@ use FFI\CType;
  * @phpstan-type SaucerSchemeExecutorType CData
  * @phpstan-type SaucerSchemeRequestType CData
  * @phpstan-type SaucerSchemeResponseType CData
- *
  * @phpstan-type SaucerLoopType CData
- *
  * @phpstan-type SaucerDesktopType CData
  * @phpstan-type SaucerPickerOptionsType CData
- *
  * @phpstan-type SizeTPtr CData
  * @phpstan-type UInt8Ptr CData
  * @phpstan-type IntPtr CData
  * @phpstan-type CharPtr CData
- *
- * @phsptan-type saucer_application_event_quit callable(SaucerApplicationType, CData|null): (Policy::SAUCER_POLICY_*)
- * @phsptan-type saucer_post_callback callable(CData|null): (void)
- * @phsptan-type saucer_run_callback callable(SaucerApplicationType, CData|null): (void)
- * @phsptan-type saucer_finish_callback callable(SaucerApplicationType, CData|null): (void)
- * @phsptan-type saucer_stash_lazy_callback callable(CData|null): (SaucerStashType)
- * @phsptan-type saucer_window_event_decorated callable(SaucerWindowType, WindowDecoration::SAUCER_WINDOW_DECORATION_*, CData|null): (void)
- * @phsptan-type saucer_window_event_maximize callable(SaucerWindowType, bool, CData|null): (void)
- * @phsptan-type saucer_window_event_minimize callable(SaucerWindowType, bool, CData|null): (void)
- * @phsptan-type saucer_window_event_closed callable(SaucerWindowType, CData|null): (void)
- * @phsptan-type saucer_window_event_resize callable(SaucerWindowType, int, int, CData|null): (void)
- * @phsptan-type saucer_window_event_focus callable(SaucerWindowType, bool, CData|null): (void)
- * @phsptan-type saucer_window_event_close callable(SaucerWindowType, CData|null): (Policy::SAUCER_POLICY_*)
- * @phsptan-type saucer_scheme_handler callable(SaucerSchemeRequestType, SaucerSchemeExecutorType, CData|null): (void)
- * @phsptan-type saucer_webview_event_permission callable(SaucerWebviewType, SaucerPermissionRequestType, CData|null): (Status::SAUCER_STATE_*)
- * @phsptan-type saucer_webview_event_fullscreen callable(SaucerWebviewType, bool, CData|null): (Policy::SAUCER_POLICY_*)
- * @phsptan-type saucer_webview_event_dom_ready callable(SaucerWebviewType, CData|null): (void)
- * @phsptan-type saucer_webview_event_navigated callable(SaucerWebviewType, SaucerUrlType, CData|null): (void)
- * @phsptan-type saucer_webview_event_navigate callable(SaucerWebviewType, SaucerNavigationType, CData|null): (Policy::SAUCER_POLICY_*)
- * @phsptan-type saucer_webview_event_message callable(SaucerWebviewType, string|null, int<0, max>, CData|null): (Status::SAUCER_STATE_*)
- * @phsptan-type saucer_webview_event_request callable(SaucerWebviewType, SaucerUrlType, CData|null): (void)
- * @phsptan-type saucer_webview_event_favicon callable(SaucerWebviewType, SaucerIconType, CData|null): (void)
- * @phsptan-type saucer_webview_event_title callable(SaucerWebviewType, string|null, int<0, max>, CData|null): (void)
- * @phsptan-type saucer_webview_event_load callable(SaucerWebviewType, State::SAUCER_STATE_*, CData|null): (void)
+ * @phpstan-type saucer_application_event_quit callable(SaucerApplicationType, CData|null): (Policy::SAUCER_POLICY_*)
+ * @phpstan-type saucer_post_callback callable(CData|null): (void)
+ * @phpstan-type saucer_run_callback callable(SaucerApplicationType, CData|null): (void)
+ * @phpstan-type saucer_finish_callback callable(SaucerApplicationType, CData|null): (void)
+ * @phpstan-type saucer_stash_lazy_callback callable(CData|null): (SaucerStashType)
+ * @phpstan-type saucer_window_event_decorated callable(SaucerWindowType, WindowDecoration::SAUCER_WINDOW_DECORATION_*, CData|null): (void)
+ * @phpstan-type saucer_window_event_maximize callable(SaucerWindowType, bool, CData|null): (void)
+ * @phpstan-type saucer_window_event_minimize callable(SaucerWindowType, bool, CData|null): (void)
+ * @phpstan-type saucer_window_event_closed callable(SaucerWindowType, CData|null): (void)
+ * @phpstan-type saucer_window_event_resize callable(SaucerWindowType, int, int, CData|null): (void)
+ * @phpstan-type saucer_window_event_focus callable(SaucerWindowType, bool, CData|null): (void)
+ * @phpstan-type saucer_window_event_close callable(SaucerWindowType, CData|null): (Policy::SAUCER_POLICY_*)
+ * @phpstan-type saucer_scheme_handler callable(SaucerSchemeRequestType, SaucerSchemeExecutorType, CData|null): (void)
+ * @phpstan-type saucer_webview_event_permission callable(SaucerWebviewType, SaucerPermissionRequestType, CData|null): (Status::SAUCER_STATE_*)
+ * @phpstan-type saucer_webview_event_fullscreen callable(SaucerWebviewType, bool, CData|null): (Policy::SAUCER_POLICY_*)
+ * @phpstan-type saucer_webview_event_dom_ready callable(SaucerWebviewType, CData|null): (void)
+ * @phpstan-type saucer_webview_event_navigated callable(SaucerWebviewType, SaucerUrlType, CData|null): (void)
+ * @phpstan-type saucer_webview_event_navigate callable(SaucerWebviewType, SaucerNavigationType, CData|null): (Policy::SAUCER_POLICY_*)
+ * @phpstan-type saucer_webview_event_message callable(SaucerWebviewType, string|null, int<0, max>, CData|null): (Status::SAUCER_STATE_*)
+ * @phpstan-type saucer_webview_event_request callable(SaucerWebviewType, SaucerUrlType, CData|null): (void)
+ * @phpstan-type saucer_webview_event_favicon callable(SaucerWebviewType, SaucerIconType, CData|null): (void)
+ * @phpstan-type saucer_webview_event_title callable(SaucerWebviewType, string|null, int<0, max>, CData|null): (void)
+ * @phpstan-type saucer_webview_event_load callable(SaucerWebviewType, State::SAUCER_STATE_*, CData|null): (void)
  *
  * @seal-properties
  * @seal-methods
@@ -115,6 +111,7 @@ interface SaucerInterface
 
     /**
      * @param SaucerApplicationType $app
+     *
      * @return SaucerLoopType
      */
     public function saucer_loop_new(CData $app): CData;
@@ -164,16 +161,17 @@ interface SaucerInterface
 
     /**
      * @param SaucerApplicationType $app
+     *
      * @return SaucerDesktopType
      */
     public function saucer_desktop_new(CData $app): CData;
 
     /**
      * @param SaucerDesktopType $desktop
-     * @param int<-2147483648, 2147483647> $x
-     * @param int<-2147483648, 2147483647> $y
+     * @param IntPtr $x
+     * @param IntPtr $y
      */
-    public function saucer_desktop_mouse_position(CData $desktop, int $x, int $y): void;
+    public function saucer_desktop_mouse_position(CData $desktop, CData $x, CData $y): void;
 
     /**
      * @param SaucerDesktopType $desktop
@@ -182,7 +180,7 @@ interface SaucerInterface
      * @param SizeTPtr|null $size
      * @param IntPtr|null $error
      */
-    public function saucer_picker_pick_file(CData $desktop, CData $options, CData|null $file, CData|null $size, CData|null $error): void;
+    public function saucer_picker_pick_file(CData $desktop, CData $options, ?CData $file, ?CData $size, ?CData $error): void;
 
     /**
      * @param SaucerDesktopType $desktop
@@ -191,7 +189,7 @@ interface SaucerInterface
      * @param SizeTPtr|null $size
      * @param IntPtr|null $error
      */
-    public function saucer_picker_pick_folder(CData $desktop, CData $options, CData|null $folder, CData|null $size, CData|null $error): void;
+    public function saucer_picker_pick_folder(CData $desktop, CData $options, ?CData $folder, ?CData $size, ?CData $error): void;
 
     /**
      * @param SaucerDesktopType $desktop
@@ -200,7 +198,7 @@ interface SaucerInterface
      * @param SizeTPtr|null $size
      * @param IntPtr|null $error
      */
-    public function saucer_picker_pick_files(CData $desktop, CData $options, CData|null $files, CData|null $size, CData|null $error): void;
+    public function saucer_picker_pick_files(CData $desktop, CData $options, ?CData $files, ?CData $size, ?CData $error): void;
 
     /**
      * @param SaucerDesktopType $desktop
@@ -209,7 +207,7 @@ interface SaucerInterface
      * @param SizeTPtr|null $size
      * @param IntPtr|null $error
      */
-    public function saucer_picker_save(CData $desktop, CData $options, CData|null $location, CData|null $size, CData|null $error): void;
+    public function saucer_picker_save(CData $desktop, CData $options, ?CData $location, ?CData $size, ?CData $error): void;
 
     /**
      * @param SaucerDesktopType $desktop
@@ -249,6 +247,7 @@ interface SaucerInterface
 
     /**
      * @param non-empty-string $id
+     *
      * @return SaucerApplicationOptionsType
      */
     public function saucer_application_options_new(string $id): CData;
@@ -262,7 +261,7 @@ interface SaucerInterface
     /**
      * @param SaucerApplicationOptionsType $options
      */
-    public function saucer_application_options_set_argv(CData $options, CData|null $argv): void;
+    public function saucer_application_options_set_argv(CData $options, ?CData $argv): void;
 
     /**
      * @param SaucerApplicationOptionsType $options
@@ -277,6 +276,7 @@ interface SaucerInterface
     /**
      * @param SaucerApplicationOptionsType $options
      * @param IntPtr $error
+     *
      * @return SaucerApplicationType
      */
     public function saucer_application_new(CData $options, CData $error): CData;
@@ -288,16 +288,16 @@ interface SaucerInterface
 
     /**
      * @param SaucerApplicationType $app
-     * @param SaucerScreenTypePtr $screens
-     * @param SizeTPtr $size
+     * @param SaucerScreenTypePtr|null $screens
+     * @param SizeTPtr|null $size
      */
-    public function saucer_application_screens(CData $app, CData|null $screens, CData|null $size): void;
+    public function saucer_application_screens(CData $app, ?CData $screens, ?CData $size): void;
 
     /**
      * @param SaucerApplicationType $app
      * @param (callable(CData|null): void)|CData $onPost
      */
-    public function saucer_application_post(CData $app, CData|callable $onPost, CData|null $data): void;
+    public function saucer_application_post(CData $app, CData|callable $onPost, ?CData $data): void;
 
     /**
      * @param SaucerApplicationType $app
@@ -308,22 +308,24 @@ interface SaucerInterface
      * @param SaucerApplicationType $app
      * @param (callable(SaucerApplicationType, CData|null): void)|CData $onRun
      * @param (callable(SaucerApplicationType, CData|null): void)|CData $onFinish
+     *
      * @return int<-2147483648, 2147483647>
      */
-    public function saucer_application_run(CData $app, CData|callable $onRun, CData|callable $onFinish, CData|null $data): int;
+    public function saucer_application_run(CData $app, CData|callable $onRun, CData|callable $onFinish, ?CData $data): int;
 
     /**
      * @param SaucerApplicationType $app
      * @param (ApplicationEvent::SAUCER_APPLICATION_EVENT_*) $event
+     *
      * @return int<0, max>
      */
-    public function saucer_application_on(CData $app, int $event, CData|callable $callback, bool $clearable, CData|null $data): int;
+    public function saucer_application_on(CData $app, int $event, CData|callable $callback, bool $clearable, ?CData $data): int;
 
     /**
      * @param SaucerApplicationType $app
      * @param (ApplicationEvent::SAUCER_APPLICATION_EVENT_*) $event
      */
-    public function saucer_application_once(CData $app, int $event, CData|callable $callback, CData|null $data): void;
+    public function saucer_application_once(CData $app, int $event, CData|callable $callback, ?CData $data): void;
 
     /**
      * @param SaucerApplicationType $app
@@ -341,20 +343,22 @@ interface SaucerInterface
     /**
      * @param SaucerApplicationType $app
      * @param int<0, max> $idx
-     * @param SizeTPtr $size
+     * @param SizeTPtr|null $size
      */
-    public function saucer_application_native(CData $app, int $idx, CData|null $result, CData|null $size): void;
+    public function saucer_application_native(CData $app, int $idx, ?CData $result, ?CData $size): void;
 
     public function saucer_version(): string;
 
     /**
      * @param SaucerStashType $stash
-     * @return UInt8Ptr
+     *
+     * @return UInt8Ptr|null
      */
-    public function saucer_stash_data(CData $stash): CData;
+    public function saucer_stash_data(CData $stash): ?CData;
 
     /**
      * @param SaucerStashType $stash
+     *
      * @return int<0, max>
      */
     public function saucer_stash_size(CData $stash): int;
@@ -366,6 +370,7 @@ interface SaucerInterface
 
     /**
      * @param SaucerStashType $stash
+     *
      * @return SaucerStashType
      */
     public function saucer_stash_copy(CData $stash): CData;
@@ -373,6 +378,7 @@ interface SaucerInterface
     /**
      * @param UInt8Ptr|null $data
      * @param int<0, max> $size
+     *
      * @return SaucerStashType
      */
     public function saucer_stash_new_from(?CData $data, int $size): CData;
@@ -380,20 +386,31 @@ interface SaucerInterface
     /**
      * @param UInt8Ptr $data
      * @param int<0, max> $size
+     *
      * @return SaucerStashType
      */
     public function saucer_stash_new_view(CData $data, int $size): CData;
 
     /**
      * @param (callable(CData|null):SaucerStashType)|CData $callback
+     *
      * @return SaucerStashType
      */
-    public function saucer_stash_new_lazy(CData|callable $callback, CData|null $data): CData;
+    public function saucer_stash_new_lazy(CData|callable $callback, ?CData $data): CData;
 
+    /**
+     * @return SaucerStashType
+     */
     public function saucer_stash_new_from_str(string $data): CData;
 
+    /**
+     * @return SaucerStashType
+     */
     public function saucer_stash_new_view_str(string $data): CData;
 
+    /**
+     * @return SaucerStashType
+     */
     public function saucer_stash_new_empty(): CData;
 
     /**
@@ -403,6 +420,7 @@ interface SaucerInterface
 
     /**
      * @param SaucerIconType $icon
+     *
      * @return SaucerStashType
      */
     public function saucer_icon_data(CData $icon): CData;
@@ -420,6 +438,7 @@ interface SaucerInterface
 
     /**
      * @param SaucerIconType $icon
+     *
      * @return SaucerIconType
      */
     public function saucer_icon_copy(CData $icon): CData;
@@ -427,6 +446,7 @@ interface SaucerInterface
     /**
      * @param non-empty-string $path
      * @param IntPtr $error
+     *
      * @return SaucerIconType
      */
     public function saucer_icon_new_from_file(string $path, CData $error): CData;
@@ -434,6 +454,7 @@ interface SaucerInterface
     /**
      * @param SaucerStashType $stash
      * @param IntPtr $error
+     *
      * @return SaucerIconType
      */
     public function saucer_icon_new_from_stash(CData $stash, CData $error): CData;
@@ -441,11 +462,8 @@ interface SaucerInterface
     /**
      * @param SaucerIconType $icon
      * @param int<0, max> $idx
-     * @param CData|null $result
-     * @param CData|null $size
      */
-    public function saucer_icon_native(CData $icon, int $idx, CData|null $result, CData|null $size): void;
-
+    public function saucer_icon_native(CData $icon, int $idx, ?CData $result, ?CData $size): void;
 
     /**
      * @param SaucerWindowType $window
@@ -455,6 +473,7 @@ interface SaucerInterface
     /**
      * @param SaucerApplicationType $app
      * @param IntPtr $error
+     *
      * @return SaucerWindowType
      */
     public function saucer_window_new(CData $app, CData $error): CData;
@@ -504,7 +523,7 @@ interface SaucerInterface
      * @param CharPtr|null $title
      * @param SizeTPtr|null $size
      */
-    public function saucer_window_title(CData $window, CData|null $title, CData|null $size): void;
+    public function saucer_window_title(CData $window, ?CData $title, ?CData $size): void;
 
     /**
      * @param SaucerWindowType $window
@@ -517,6 +536,7 @@ interface SaucerInterface
 
     /**
      * @param SaucerWindowType $window
+     *
      * @return int<-2147483648, 2147483647>
      */
     public function saucer_window_decorations(CData $window): int;
@@ -551,6 +571,7 @@ interface SaucerInterface
 
     /**
      * @param SaucerWindowType $window
+     *
      * @return SaucerScreenType
      */
     public function saucer_window_screen(CData $window): CData;
@@ -673,15 +694,16 @@ interface SaucerInterface
     /**
      * @param SaucerWindowType $window
      * @param (WindowEvent::SAUCER_WINDOW_EVENT_*) $event
+     *
      * @return int<0, max>
      */
-    public function saucer_window_on(CData $window, int $event, CData|callable $callback, bool $clearable, CData|null $data): int;
+    public function saucer_window_on(CData $window, int $event, CData|callable $callback, bool $clearable, ?CData $data): int;
 
     /**
      * @param SaucerWindowType $window
      * @param (WindowEvent::SAUCER_WINDOW_EVENT_*) $event
      */
-    public function saucer_window_once(CData $window, int $event, CData|callable $callback, CData|null $data): void;
+    public function saucer_window_once(CData $window, int $event, CData|callable $callback, ?CData $data): void;
 
     /**
      * @param SaucerWindowType $window
@@ -701,7 +723,7 @@ interface SaucerInterface
      * @param int<0, max> $idx
      * @param SizeTPtr|null $size
      */
-    public function saucer_window_native(CData $window, int $idx, CData|null $result, CData|null $size): void;
+    public function saucer_window_native(CData $window, int $idx, ?CData $result, ?CData $size): void;
 
     /**
      * @param SaucerUrlType $url
@@ -710,59 +732,63 @@ interface SaucerInterface
 
     /**
      * @param SaucerUrlType $url
+     *
      * @return SaucerUrlType
      */
     public function saucer_url_copy(CData $url): CData;
 
     /**
      * @param IntPtr $error
+     *
      * @return SaucerUrlType
      */
     public function saucer_url_new_parse(string $data, CData $error): CData;
 
     /**
      * @param IntPtr $error
+     *
      * @return SaucerUrlType
      */
     public function saucer_url_new_from(string $path, CData $error): CData;
 
     /**
-     * @param SizeTPtr $port
+     * @param SizeTPtr|null $port
+     *
      * @return SaucerUrlType
      */
-    public function saucer_url_new_opts(string $scheme, string $host, CData $port, string $path): CData;
+    public function saucer_url_new_opts(string $scheme, string $host, ?CData $port, string $path): CData;
 
     /**
      * @param SaucerUrlType $url
      * @param CharPtr|null $string
      * @param SizeTPtr|null $size
      */
-    public function saucer_url_string(CData $url, CData|null $string, CData|null $size): void;
+    public function saucer_url_string(CData $url, ?CData $string, ?CData $size): void;
 
     /**
      * @param SaucerUrlType $url
      * @param CharPtr|null $path
      * @param SizeTPtr|null $size
      */
-    public function saucer_url_path(CData $url, CData|null $path, CData|null $size): void;
+    public function saucer_url_path(CData $url, ?CData $path, ?CData $size): void;
 
     /**
      * @param SaucerUrlType $url
      * @param CharPtr|null $scheme
      * @param SizeTPtr|null $size
      */
-    public function saucer_url_scheme(CData $url, CData|null $scheme, CData|null $size): void;
+    public function saucer_url_scheme(CData $url, ?CData $scheme, ?CData $size): void;
 
     /**
      * @param SaucerUrlType $url
      * @param CharPtr|null $host
      * @param SizeTPtr|null $size
      */
-    public function saucer_url_host(CData $url, CData|null $host, CData|null $size): void;
+    public function saucer_url_host(CData $url, ?CData $host, ?CData $size): void;
 
     /**
      * @param SaucerUrlType $url
-     * @param CharPtr $port
+     * @param SizeTPtr $port
      */
     public function saucer_url_port(CData $url, CData $port): bool;
 
@@ -771,21 +797,21 @@ interface SaucerInterface
      * @param CharPtr|null $user
      * @param SizeTPtr|null $size
      */
-    public function saucer_url_user(CData $url, CData|null $user, CData|null $size): void;
+    public function saucer_url_user(CData $url, ?CData $user, ?CData $size): void;
 
     /**
      * @param SaucerUrlType $url
      * @param CharPtr|null $password
      * @param SizeTPtr|null $size
      */
-    public function saucer_url_password(CData $url, CData|null $password, CData|null $size): void;
+    public function saucer_url_password(CData $url, ?CData $password, ?CData $size): void;
 
     /**
      * @param SaucerUrlType $url
      * @param int<0, max> $idx
      * @param SizeTPtr|null $size
      */
-    public function saucer_url_native(CData $url, int $idx, CData|null $result, CData|null $size): void;
+    public function saucer_url_native(CData $url, int $idx, ?CData $result, ?CData $size): void;
 
     /**
      * @param SaucerSchemeResponseType $response
@@ -794,6 +820,7 @@ interface SaucerInterface
 
     /**
      * @param SaucerStashType $stash
+     *
      * @return SaucerSchemeResponseType
      */
     public function saucer_scheme_response_new(CData $stash, string $mime): CData;
@@ -816,12 +843,14 @@ interface SaucerInterface
 
     /**
      * @param SaucerSchemeRequestType $request
+     *
      * @return SaucerSchemeRequestType
      */
     public function saucer_scheme_request_copy(CData $request): CData;
 
     /**
      * @param SaucerSchemeRequestType $request
+     *
      * @return SaucerUrlType
      */
     public function saucer_scheme_request_url(CData $request): CData;
@@ -831,10 +860,11 @@ interface SaucerInterface
      * @param CharPtr|null $method
      * @param SizeTPtr|null $size
      */
-    public function saucer_scheme_request_method(CData $request, CData|null $method, CData|null $size): void;
+    public function saucer_scheme_request_method(CData $request, ?CData $method, ?CData $size): void;
 
     /**
      * @param SaucerSchemeRequestType $request
+     *
      * @return SaucerStashType
      */
     public function saucer_scheme_request_content(CData $request): CData;
@@ -844,7 +874,7 @@ interface SaucerInterface
      * @param CharPtr|null $headers
      * @param SizeTPtr|null $size
      */
-    public function saucer_scheme_request_headers(CData $request, CData|null $headers, CData|null $size): void;
+    public function saucer_scheme_request_headers(CData $request, ?CData $headers, ?CData $size): void;
 
     /**
      * @param SaucerSchemeExecutorType $executor
@@ -853,6 +883,7 @@ interface SaucerInterface
 
     /**
      * @param SaucerSchemeExecutorType $executor
+     *
      * @return SaucerSchemeExecutorType
      */
     public function saucer_scheme_executor_copy(CData $executor): CData;
@@ -876,18 +907,21 @@ interface SaucerInterface
 
     /**
      * @param SaucerPermissionRequestType $request
+     *
      * @return SaucerPermissionRequestType
      */
     public function saucer_permission_request_copy(CData $request): CData;
 
     /**
      * @param SaucerPermissionRequestType $request
+     *
      * @return SaucerUrlType
      */
     public function saucer_permission_request_url(CData $request): CData;
 
     /**
      * @param SaucerPermissionRequestType $request
+     *
      * @return (PermissionType::SAUCER_PERMISSION_TYPE_*)
      */
     public function saucer_permission_request_type(CData $request): int;
@@ -902,10 +936,11 @@ interface SaucerInterface
      * @param int<0, max> $idx
      * @param SizeTPtr|null $size
      */
-    public function saucer_permission_request_native(CData $request, int $idx, CData|null $result, CData|null $size): void;
+    public function saucer_permission_request_native(CData $request, int $idx, ?CData $result, ?CData $size): void;
 
     /**
      * @param SaucerNavigationType $nav
+     *
      * @return SaucerUrlType
      */
     public function saucer_navigation_url(CData $nav): CData;
@@ -932,6 +967,7 @@ interface SaucerInterface
 
     /**
      * @param SaucerWindowType $window
+     *
      * @return SaucerWebviewOptionsType
      */
     public function saucer_webview_options_new(CData $window): CData;
@@ -974,18 +1010,21 @@ interface SaucerInterface
     /**
      * @param SaucerWebviewOptionsType $options
      * @param IntPtr $error
+     *
      * @return SaucerWebviewType
      */
     public function saucer_webview_new(CData $options, CData $error): CData;
 
     /**
      * @param SaucerWebviewType $webview
+     *
      * @return SaucerUrlType
      */
     public function saucer_webview_url(CData $webview): CData;
 
     /**
      * @param SaucerWebviewType $webview
+     *
      * @return SaucerIconType
      */
     public function saucer_webview_favicon(CData $webview): CData;
@@ -995,7 +1034,7 @@ interface SaucerInterface
      * @param CharPtr|null $title
      * @param SizeTPtr|null $size
      */
-    public function saucer_webview_page_title(CData $webview, CData|null $title, CData|null $size): void;
+    public function saucer_webview_page_title(CData $webview, ?CData $title, ?CData $size): void;
 
     /**
      * @param SaucerWebviewType $webview
@@ -1128,6 +1167,7 @@ interface SaucerInterface
     /**
      * @param SaucerWebviewType $webview
      * @param (ScriptTime::SAUCER_SCRIPT_TIME_*) $type
+     *
      * @return int<0, max>
      */
     public function saucer_webview_inject(CData $webview, string $code, int $type, bool $noFrames, bool $clearable): int;
@@ -1146,9 +1186,9 @@ interface SaucerInterface
     /**
      * @param SaucerWebviewType $webview
      * @param non-empty-string $scheme
-     * @param (callable(SaucerSchemeRequestType, SaucerSchemeExecutorType): void)|CData $handler
+     * @param (callable(SaucerSchemeRequestType, SaucerSchemeExecutorType, CData|null): void)|CData $handler
      */
-    public function saucer_webview_handle_scheme(CData $webview, string $scheme, callable|CData $handler, CData|null $data): void;
+    public function saucer_webview_handle_scheme(CData $webview, string $scheme, callable|CData $handler, ?CData $data): void;
 
     /**
      * @param SaucerWebviewType $webview
@@ -1159,15 +1199,16 @@ interface SaucerInterface
     /**
      * @param SaucerWebviewType $webview
      * @param (WebViewEvent::SAUCER_WEBVIEW_EVENT_*) $event
+     *
      * @return int<0, max>
      */
-    public function saucer_webview_on(CData $webview, int $event, CData|callable $callback, bool $clearable, CData|null $data): int;
+    public function saucer_webview_on(CData $webview, int $event, CData|callable $callback, bool $clearable, ?CData $data): int;
 
     /**
      * @param SaucerWebviewType $webview
      * @param (WebViewEvent::SAUCER_WEBVIEW_EVENT_*) $event
      */
-    public function saucer_webview_once(CData $webview, int $event, CData|callable $callback, CData|null $data): void;
+    public function saucer_webview_once(CData $webview, int $event, CData|callable $callback, ?CData $data): void;
 
     /**
      * @param SaucerWebviewType $webview
@@ -1192,6 +1233,5 @@ interface SaucerInterface
      * @param int<0, max> $idx
      * @param SizeTPtr|null $size
      */
-    public function saucer_webview_native(CData $webview, int $idx, CData|null $result, CData|null $size): void;
-
+    public function saucer_webview_native(CData $webview, int $idx, ?CData $result, ?CData $size): void;
 }
