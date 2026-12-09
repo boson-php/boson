@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Component;
 
+use Boson\Component\Uri\Component\UserInfo\Rfc3986UserInfoPrinter;
+use Boson\Component\Uri\Component\UserInfo\UserInfoPrinterInterface;
 use Boson\Component\Uri\Exception\InvalidUserInfoException;
-use Boson\Component\Uri\Internal\PercentEncoder;
 use Boson\Contracts\Uri\Component\UserInfoInterface;
 
 /**
@@ -16,7 +17,6 @@ use Boson\Contracts\Uri\Component\UserInfoInterface;
  *
  * echo $info; // "user:pass"
  * ```
- *
  */
 final readonly class UserInfo implements
     UserInfoInterface,
@@ -39,12 +39,16 @@ final readonly class UserInfo implements
      * new UserInfo('user', ''); // InvalidUserInfoException
      * ```
      *
+     * The printer defines the string representation, by default the
+     * values are encoded with the minimal percent-encoding.
+     *
      * @throws InvalidUserInfoException in case of the password is empty
      */
     public function __construct(
         public string $username,
         #[\SensitiveParameter]
         ?string $password = null,
+        private UserInfoPrinterInterface $printer = new Rfc3986UserInfoPrinter(),
     ) {
         if ($password === '') {
             throw InvalidUserInfoException::becausePasswordIsEmpty();
@@ -78,6 +82,16 @@ final readonly class UserInfo implements
     }
 
     /**
+     * Returns a copy of the user info with the given printer.
+     *
+     * @api
+     */
+    public function withPrinter(UserInfoPrinterInterface $printer): self
+    {
+        return clone($this, ['printer' => $printer]);
+    }
+
+    /**
      * Hides the password from the dumps (e.g. {@see var_dump()}).
      *
      * ```
@@ -106,7 +120,8 @@ final readonly class UserInfo implements
 
     /**
      * Checks whether the given value is a user info with the same
-     * (decoded) username and password.
+     * (decoded) username and password. The printer is NOT compared,
+     * since it defines the representation only.
      *
      * ```
      * $info = new UserInfo('user', 'pass');
@@ -125,29 +140,17 @@ final readonly class UserInfo implements
     }
 
     /**
-     * Returns the (encoded) string representation of the user info.
+     * Returns the (encoded) string representation of the user info,
+     * defined by the printer.
      *
      * ```
      * assert(new UserInfo('user')->toString() === 'user');
      * assert(new UserInfo('user', 'p@ss')->toString() === 'user:p%40ss');
      * ```
-     *
-     * The colon delimits the username from the password, so it is
-     * encoded in the username only.
-     *
-     * ```
-     * assert(new UserInfo('a:b', 'c:d')->toString() === 'a%3Ab:c:d');
-     * ```
      */
     public function toString(): string
     {
-        $result = PercentEncoder::username($this->username);
-
-        if ($this->password !== null) {
-            $result .= ':' . PercentEncoder::password($this->password);
-        }
-
-        return $result;
+        return $this->printer->print($this);
     }
 
     /**

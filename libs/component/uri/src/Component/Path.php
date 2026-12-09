@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Component;
 
+use Boson\Component\Uri\Component\Path\PathPrinterInterface;
+use Boson\Component\Uri\Component\Path\Rfc3986PathPrinter;
 use Boson\Component\Uri\Exception\InvalidPathException;
-use Boson\Component\Uri\Internal\PercentEncoder;
 use Boson\Contracts\Uri\Component\PathInterface;
 
 /**
@@ -33,21 +34,13 @@ final class Path implements
         get => '/' . $this->relative;
     }
 
+    /**
+     * The slash inside a segment is ALWAYS encoded, so the leading and the
+     * trailing slashes of the string are the leading and the trailing
+     * empty segments (and the slash of an absolute path).
+     */
     public string $relative {
-        get {
-            $first = 0;
-            $last = \count($this->segments) - 1;
-
-            while ($first <= $last && $this->segments[$first] === '') {
-                ++$first;
-            }
-
-            while ($last >= $first && $this->segments[$last] === '') {
-                --$last;
-            }
-
-            return self::encode(\array_slice($this->segments, $first, $last - $first + 1));
-        }
+        get => \trim($this->toString(), '/');
     }
 
     /**
@@ -72,6 +65,13 @@ final class Path implements
      * new Path(['', 'a']); // InvalidPathException
      * ```
      *
+     * The printer defines the string representation, by default the
+     * segments are encoded with the minimal percent-encoding.
+     *
+     * ```
+     * echo new Path(['a@b', 'c d'], true); // "/a@b/c%20d"
+     * ```
+     *
      * @throws InvalidPathException in case of the segments are not a list
      *         of strings, an absolute path has no segments or a rootless
      *         path starts with an empty segment
@@ -84,6 +84,7 @@ final class Path implements
          */
         private readonly array $segments = [],
         public readonly bool $isAbsolute = false,
+        private readonly PathPrinterInterface $printer = new Rfc3986PathPrinter(),
     ) {
         // The "list<string>" type is NOT checked by PHP itself, while
         // the wrong one breaks the indexes and the encoding of the path
@@ -130,6 +131,27 @@ final class Path implements
         return new self(\iterator_to_array($path, false), $path->isAbsolute);
     }
 
+    /**
+     * Returns a copy of the path with the given printer.
+     *
+     * ```
+     * $path = new Path(['a', 'b'], true)->withPrinter(new class implements PathPrinterInterface {
+     *     public function print(PathInterface $path): string
+     *     {
+     *         return \implode(' > ', \iterator_to_array($path, false));
+     *     }
+     * });
+     *
+     * echo $path; // "a > b"
+     * ```
+     *
+     * @api
+     */
+    public function withPrinter(PathPrinterInterface $printer): self
+    {
+        return clone($this, ['printer' => $printer]);
+    }
+
     public function at(int $index): ?string
     {
         return $this->segments[$index] ?? null;
@@ -138,14 +160,6 @@ final class Path implements
     public function contains(string $segment): bool
     {
         return \in_array($segment, $this->segments, true);
-    }
-
-    /**
-     * @param list<string> $segments
-     */
-    private static function encode(array $segments): string
-    {
-        return \implode('/', \array_map(PercentEncoder::pathSegment(...), $segments));
     }
 
     /**
@@ -227,7 +241,8 @@ final class Path implements
 
     /**
      * Checks whether the given value is a path with the same
-     * absoluteness and the same (decoded) segments.
+     * absoluteness and the same (decoded) segments. The printer
+     * is NOT compared, since it defines the representation only.
      *
      * The segments are compared instead of the string representation,
      * since another implementation may encode them differently
@@ -251,7 +266,8 @@ final class Path implements
     }
 
     /**
-     * Returns the (encoded) string representation of the path.
+     * Returns the (encoded) string representation of the path, defined
+     * by the printer.
      *
      * ```
      * assert(new Path(['users', 'hello world'], true)->toString() === '/users/hello%20world');
@@ -260,9 +276,7 @@ final class Path implements
      */
     public function toString(): string
     {
-        $path = self::encode($this->segments);
-
-        return $this->isAbsolute ? '/' . $path : $path;
+        return $this->printer->print($this);
     }
 
     /**

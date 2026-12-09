@@ -6,7 +6,9 @@ namespace Boson\Component\Uri\Internal;
 
 use Boson\Component\Uri\Component\Path;
 use Boson\Component\Uri\Exception\IncompatibleUriComponentsException;
+use Boson\Component\Uri\Rfc3986UriPrinter;
 use Boson\Component\Uri\Uri;
+use Boson\Component\Uri\UriPrinterInterface;
 use Boson\Component\Uri\Url;
 use Boson\Contracts\Uri\Component\AuthorityInterface;
 use Boson\Contracts\Uri\Component\PathInterface;
@@ -134,6 +136,7 @@ abstract class UriBase implements
         public readonly PathInterface $path = new Path(),
         public readonly ?QueryInterface $query = null,
         public readonly ?string $fragment = null,
+        private readonly UriPrinterInterface $printer = new Rfc3986UriPrinter(),
     ) {
         $this->assertComponentsCompatible();
     }
@@ -246,18 +249,50 @@ abstract class UriBase implements
     }
 
     /**
+     * Returns a copy of the URI with the given printer.
+     *
+     * The printer combines the components, while the authority, the path
+     * and the query are printed by their own printers.
+     *
+     * ```
+     * $uri = new Uri(Scheme::Https, new Authority('example.com'));
+     *
+     * echo $uri->withPrinter(new class implements UriPrinterInterface {
+     *     public function print(UriInterface $uri): string
+     *     {
+     *         return (string) $uri->authority;
+     *     }
+     * }); // "example.com"
+     * ```
+     *
+     * @api
+     */
+    final public function withPrinter(UriPrinterInterface $printer): static
+    {
+        return clone($this, ['printer' => $printer]);
+    }
+
+    /**
      * @throws IncompatibleUriComponentsException in case of the path cannot be
      *         combined with the authority
      */
     private function assertComponentsCompatible(): void
     {
+        // Note: The checks use the segments of the path, not its string
+        //       representation, since it depends on the printer of the path.
+
         // "http://example.com" + "users" = "http://example.comusers"
         if ($this->authority !== null && !$this->path->isEmpty && !$this->path->isAbsolute) {
             throw IncompatibleUriComponentsException::becausePathIsNotAbsolute($this->path->toString());
         }
 
-        // "http:" + "//evil.com/x" = "http://evil.com/x"
-        if ($this->authority === null && \str_starts_with($this->path->toString(), '//')) {
+        // "http:" + "//evil.com/x" = "http://evil.com/x", i.e. the absolute
+        // path whose first segment is empty (but not the root path "/")
+        if ($this->authority === null
+            && $this->path->isAbsolute
+            && $this->path->at(0) === ''
+            && \count($this->path) > 1
+        ) {
             throw IncompatibleUriComponentsException::becausePathLooksLikeAuthority($this->path->toString());
         }
     }
@@ -291,7 +326,8 @@ abstract class UriBase implements
     }
 
     /**
-     * Returns the (encoded) string representation of the URI.
+     * Returns the (encoded) string representation of the URI, defined
+     * by the printer.
      *
      * ```
      * $uri = new Uri(
@@ -307,58 +343,7 @@ abstract class UriBase implements
      */
     final public function toString(): string
     {
-        $result = '';
-
-        if ($this->scheme !== null) {
-            $result .= $this->scheme . ':';
-        }
-
-        if ($this->authority !== null) {
-            $result .= '//' . $this->authority;
-        }
-
-        $path = $this->path->toString();
-
-        if ($this->scheme === null && $this->authority === null) {
-            $path = self::escapeSchemeLikePath($path);
-        }
-
-        $result .= $path;
-
-        if ($this->query !== null) {
-            $result .= '?' . $this->query;
-        }
-
-        if ($this->fragment !== null) {
-            $result .= '#' . PercentEncoder::fragment($this->fragment);
-        }
-
-        return $result;
-    }
-
-    /**
-     * The colon is allowed in a path segment, but the first segment of
-     * a relative reference containing a colon is read as a scheme
-     * ("a:b" is the "a" scheme with the "b" path), so the colons of this
-     * segment are encoded. The colons of other segments, and of any
-     * segment of a URI with a scheme (e.g. "urn:isbn:0451"), are kept.
-     *
-     * ```
-     * echo new Uri(path: new Path(['a:b', 'c:d'])); // "a%3Ab/c:d"
-     * ```
-     *
-     * @link https://datatracker.ietf.org/doc/html/rfc3986#section-4.2
-     */
-    private static function escapeSchemeLikePath(string $path): string
-    {
-        $length = \strcspn($path, '/');
-
-        if (!\str_contains(\substr($path, 0, $length), ':')) {
-            return $path;
-        }
-
-        return \str_replace(':', '%3A', \substr($path, 0, $length))
-            . \substr($path, $length);
+        return $this->printer->print($this);
     }
 
     /**

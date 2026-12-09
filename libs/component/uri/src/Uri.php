@@ -49,6 +49,9 @@ final class Uri extends UriBase
      * new Uri(path: new Path(['', 'evil.com'], true));                          // IncompatibleUriComponentsException
      * ```
      *
+     * The printer defines the string representation, by default the
+     * components are combined by the RFC 3986 rules.
+     *
      * @throws IncompatibleUriComponentsException in case of the path cannot be
      *         combined with the authority
      */
@@ -58,8 +61,15 @@ final class Uri extends UriBase
         PathInterface $path = new Path(),
         ?QueryInterface $query = null,
         ?string $fragment = null,
+        UriPrinterInterface $printer = new Rfc3986UriPrinter(),
     ) {
-        parent::__construct($authority, $path, $query, $fragment);
+        parent::__construct(
+            authority: $authority,
+            path: $path,
+            query: $query,
+            fragment: $fragment,
+            printer: $printer,
+        );
     }
 
     /**

@@ -52,6 +52,9 @@ final class Url extends UriBase implements UrlInterface
      * new Url(Scheme::Https, path: new Path(['', 'evil.com'], true));         // IncompatibleUriComponentsException
      * ```
      *
+     * The printer defines the string representation, by default the
+     * components are combined by the RFC 3986 rules.
+     *
      * @throws IncompatibleUriComponentsException in case of the path cannot be
      *         combined with the authority
      */
@@ -61,12 +64,14 @@ final class Url extends UriBase implements UrlInterface
         PathInterface $path = new Path(),
         ?QueryInterface $query = null,
         ?string $fragment = null,
+        UriPrinterInterface $printer = new Rfc3986UriPrinter(),
     ) {
         parent::__construct(
             authority: $authority,
             path: $path,
             query: $query,
             fragment: $fragment,
+            printer: $printer,
         );
     }
 

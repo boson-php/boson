@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Component;
 
+use Boson\Component\Uri\Component\Authority\AuthorityPrinterInterface;
+use Boson\Component\Uri\Component\Authority\Rfc3986AuthorityPrinter;
 use Boson\Component\Uri\Exception\InvalidAuthorityException;
-use Boson\Component\Uri\Internal\PercentEncoder;
 use Boson\Contracts\Uri\Component\AuthorityInterface;
 use Boson\Contracts\Uri\Component\UserInfoInterface;
 
@@ -17,7 +18,6 @@ use Boson\Contracts\Uri\Component\UserInfoInterface;
  *
  * echo $authority; // "user:pass@example.com:8080"
  * ```
- *
  */
 final readonly class Authority implements
     AuthorityInterface,
@@ -32,9 +32,9 @@ final readonly class Authority implements
      * The host may be empty (e.g. "file:///etc/hosts").
      *
      * ```
-     * echo new Authority('example.com');            // "example.com"
-     * echo new Authority('example.com', 8080);      // "example.com:8080"
-     * echo new Authority('[::1]', 8080);            // "[::1]:8080"
+     * echo new Authority('example.com');                 // "example.com"
+     * echo new Authority('example.com', 8080);           // "example.com:8080"
+     * echo new Authority('[::1]', 8080);                 // "[::1]:8080"
      * echo new Authority(userInfo: new UserInfo('user')); // "user@"
      * ```
      *
@@ -42,9 +42,12 @@ final readonly class Authority implements
      * a username or a password (the missing user info is {@see null}).
      *
      * ```
-     * new Authority('example.com', 65536);             // InvalidAuthorityException
+     * new Authority('example.com', 65536);                      // InvalidAuthorityException
      * new Authority('example.com', userInfo: new UserInfo('')); // InvalidAuthorityException
      * ```
+     *
+     * The printer defines the string representation, by default the host
+     * is encoded with the minimal percent-encoding.
      *
      * @throws InvalidAuthorityException in case of the port is out of
      *         range or the user info contains no credentials
@@ -53,6 +56,7 @@ final readonly class Authority implements
         public string $host = '',
         ?int $port = null,
         public ?UserInfoInterface $userInfo = null,
+        private AuthorityPrinterInterface $printer = new Rfc3986AuthorityPrinter(),
     ) {
         if ($port !== null && ($port < 0 || $port > 65535)) {
             throw InvalidAuthorityException::becausePortIsOutOfRange($port);
@@ -110,6 +114,7 @@ final readonly class Authority implements
             host: $host,
             port: $this->port,
             userInfo: $this->userInfo,
+            printer: $this->printer,
         );
     }
 
@@ -121,7 +126,7 @@ final readonly class Authority implements
      * ```
      * $authority = new Authority('example.com');
      *
-     * echo $authority->withPort(8080);                // "example.com:8080"
+     * echo $authority->withPort(8080);                 // "example.com:8080"
      * echo $authority->withPort(8080)->withPort(null); // "example.com"
      * ```
      *
@@ -137,6 +142,7 @@ final readonly class Authority implements
             host: $this->host,
             port: $port,
             userInfo: $this->userInfo,
+            printer: $this->printer,
         );
     }
 
@@ -163,12 +169,24 @@ final readonly class Authority implements
             host: $this->host,
             port: $this->port,
             userInfo: $userInfo,
+            printer: $this->printer,
         );
     }
 
     /**
+     * Returns a copy of the authority with the given printer.
+     *
+     * @api
+     */
+    public function withPrinter(AuthorityPrinterInterface $printer): self
+    {
+        return clone($this, ['printer' => $printer]);
+    }
+
+    /**
      * Checks whether the given value is an authority with the same
-     * (decoded) host, port and user info.
+     * (decoded) host, port and user info. The printer is NOT compared,
+     * since it defines the representation only.
      *
      * ```
      * $authority = new Authority('example.com', 8080);
@@ -192,42 +210,18 @@ final readonly class Authority implements
     }
 
     /**
-     * Returns the (encoded) string representation of the authority.
+     * Returns the (encoded) string representation of the authority,
+     * defined by the printer.
      *
      * ```
      * $authority = new Authority('my host', 8080, new UserInfo('user', 'p@ss'));
      *
      * assert($authority->toString() === 'user:p%40ss@my%20host:8080');
      * ```
-     *
-     * An IP literal (a host in square brackets) keeps its brackets
-     * and colons, while the zone ID delimiter ("%") is encoded.
-     *
-     * ```
-     * assert(new Authority('[::1]')->toString() === '[::1]');
-     * assert(new Authority('[fe80::1%eth0]')->toString() === '[fe80::1%25eth0]');
-     * ```
-     *
-     * A host in square brackets containing the URI delimiters is NOT
-     * an IP literal, so it is encoded as any other host.
-     *
-     * ```
-     * assert(new Authority('[x]@evil.com]')->toString() === '%5Bx%5D%40evil.com%5D');
-     * ```
      */
     public function toString(): string
     {
-        $result = PercentEncoder::host($this->host);
-
-        if ($this->port !== null) {
-            $result .= ':' . $this->port;
-        }
-
-        if ($this->userInfo !== null) {
-            $result = $this->userInfo . '@' . $result;
-        }
-
-        return $result;
+        return $this->printer->print($this);
     }
 
     /**

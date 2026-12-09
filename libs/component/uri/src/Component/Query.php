@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Component;
 
+use Boson\Component\Uri\Component\Query\FormUrlEncodedQueryPrinter;
+use Boson\Component\Uri\Component\Query\QueryPrinterInterface;
 use Boson\Component\Uri\Exception\InvalidQueryException;
-use Boson\Component\Uri\Internal\PercentEncoder;
 use Boson\Contracts\Uri\Component\QueryInterface;
 
 /**
@@ -18,10 +19,28 @@ use Boson\Contracts\Uri\Component\QueryInterface;
  *     'tags' => ['a', 'b'],
  * ]);
  *
- * echo $query; // "page=2&debug&tags%5B0%5D=a&tags%5B1%5D=b"
+ * echo $query; // "page=2&debug&tags=a&tags=b"
  * ```
  *
- * @template-implements \IteratorAggregate<string, string|null|array<array-key, mixed>>
+ * The query is an ordered list of the name-value pairs, where a value is
+ * a string or {@see null}, so the same name may be repeated (e.g. the
+ * "a=1&b=2&a=3"). The getters treat the repeated name as a single
+ * parameter: The {@see get()} returns its last value, while the
+ * {@see getAsArray()} returns all its values.
+ *
+ * ```
+ * $query = new Query((function () {
+ *     yield 'a' => '1';
+ *     yield 'b' => '2';
+ *     yield 'a' => '3';
+ * })());
+ *
+ * assert($query->get('a') === '3');
+ * assert($query->getAsArray('a') === ['1', '3']);
+ * assert($query->toArray() === ['a' => ['1', '3'], 'b' => '2']);
+ * ```
+ *
+ * @template-implements \IteratorAggregate<string, string|null>
  */
 final readonly class Query implements
     QueryInterface,
@@ -29,7 +48,22 @@ final readonly class Query implements
     \JsonSerializable
 {
     /**
-     * Creates the query from the map of (decoded) parameters.
+     * The ordered list of the (decoded) parameters as the name-value pairs.
+     *
+     * @var list<array{string, string|null}>
+     */
+    private array $parameters;
+
+    /**
+     * The values by their names, where a repeated name is a list of its
+     * values, i.e. the result of the {@see toArray()}.
+     *
+     * @var array<array-key, string|non-empty-list<string|null>|null>
+     */
+    private array $values;
+
+    /**
+     * Creates the query from the (decoded) parameters.
      *
      * ```
      * echo new Query(['page' => '2']);  // "page=2"
@@ -38,45 +72,139 @@ final readonly class Query implements
      * echo new Query();                 // ""
      * ```
      *
-     * A value (including a nested one) must be a string, an array
-     * or {@see null}, so the numbers must be passed as strings.
+     * A list of values is the repeated name, i.e. the same as the
+     * parameters with the same name passed by a generator (the order
+     * of the parameters is kept).
      *
      * ```
-     * new Query(['page' => 2]); // InvalidQueryException
+     * $query = new Query(['tags' => ['a', 'b']]);
+     *
+     * assert($query->equals(new Query((function () {
+     *     yield 'tags' => 'a';
+     *     yield 'tags' => 'b';
+     * })())));
      * ```
      *
-     * @throws InvalidQueryException in case of a value is not a string,
-     *         an array or {@see null}
+     * A name must be a string or an int, and a value must be a string,
+     * {@see null} or a list of them, so the numbers must be passed as
+     * strings, and a nested map cannot be passed.
+     *
+     * ```
+     * new Query(['page' => 2]);               // InvalidQueryException
+     * new Query(['user' => ['name' => 'x']]); // InvalidQueryException
+     * ```
+     *
+     * A parameter without a name must have a value, since a parameter
+     * without both a name and a value is an empty string, which cannot
+     * be read back (e.g. the "a=1&&b=2").
+     *
+     * ```
+     * echo new Query(['' => '']); // "="
+     * new Query(['' => null]);    // InvalidQueryException
+     * ```
+     *
+     * The printer defines the string representation, by default the query
+     * is printed as a submitted form (a space is "+").
+     *
+     * ```
+     * echo new Query(['q' => 'a b']);                          // "q=a+b"
+     * echo new Query(['q' => 'a b'], new Rfc3986QueryPrinter()); // "q=a%20b"
+     * ```
+     *
+     * @param iterable<mixed, string|list<string|null>|null> $parameters
+     *
+     * @throws InvalidQueryException in case of a name is not a string or
+     *         an int, a value is not a string, {@see null} or a list of
+     *         them, or a parameter has neither a name nor a value
      */
     public function __construct(
-        /**
-         * The list of (decoded) query parameters.
-         *
-         * @var array<array-key, string|array<array-key, string|array<array-key, mixed>|null>|null>
-         */
-        private array $parameters = [],
+        iterable $parameters = [],
+        private QueryPrinterInterface $printer = new FormUrlEncodedQueryPrinter(),
     ) {
-        // The value type is NOT checked by PHP itself, while the wrong
-        // one (e.g. an int) is lost by the encoding and breaks the getters
-        self::assertValuesValid($parameters);
+        $this->parameters = self::formatParameters($parameters);
+        $this->values = self::groupValues($this->parameters);
     }
 
     /**
-     * @param array<array-key, mixed> $parameters
+     * Converts the parameters into the list of the name-value pairs, where
+     * the name is ALWAYS a string, and a list of values is the repeated name.
      *
-     * @throws InvalidQueryException
+     * @param iterable<mixed, mixed> $parameters
+     *
+     * @return list<array{string, string|null}>
+     * @throws InvalidQueryException in case of the parameter is invalid
      */
-    private static function assertValuesValid(array $parameters, string $prefix = ''): void
+    private static function formatParameters(iterable $parameters): array
     {
-        foreach ($parameters as $name => $value) {
-            $name = $prefix === '' ? (string) $name : $prefix . '[' . $name . ']';
+        $result = [];
 
-            if (\is_array($value)) {
-                self::assertValuesValid($value, $name);
-            } elseif ($value !== null && !\is_string($value)) {
-                throw InvalidQueryException::becauseValueIsInvalid($name, $value);
+        foreach ($parameters as $name => $value) {
+            if (!\is_string($name) && !\is_int($name)) {
+                throw InvalidQueryException::becauseNameIsInvalid($name);
+            }
+
+            $name = (string) $name;
+
+            foreach (self::formatValues($name, $value) as $item) {
+                // The parameter without both a name and a value is an empty
+                // string, which cannot be read back (e.g. "a=1&&b=2")
+                if ($name === '' && $item === null) {
+                    throw InvalidQueryException::becauseParameterIsEmpty();
+                }
+
+                $result[] = [$name, $item];
             }
         }
+
+        return $result;
+    }
+
+    /**
+     * The value type is NOT checked by PHP itself, while the wrong one
+     * (e.g. an int) is lost by the encoding and breaks the getters.
+     *
+     * @return list<string|null>
+     * @throws InvalidQueryException in case of the value is invalid
+     */
+    private static function formatValues(string $name, mixed $value): array
+    {
+        if ($value === null || \is_string($value)) {
+            return [$value];
+        }
+
+        if (!\is_array($value) || !\array_is_list($value)) {
+            throw InvalidQueryException::becauseValueIsInvalid($name, $value);
+        }
+
+        // The null is a valid item, so the null result means "not found"
+        $invalid = \array_find($value, static fn(mixed $item): bool => $item !== null && !\is_string($item));
+
+        if ($invalid !== null) {
+            throw InvalidQueryException::becauseValueIsInvalid($name, $invalid);
+        }
+
+        /** @var list<string|null> */
+        return $value;
+    }
+
+    /**
+     * Groups the values by the names, where a repeated name is a list
+     * of its values.
+     *
+     * @param list<array{string, string|null}> $parameters
+     *
+     * @return array<array-key, string|non-empty-list<string|null>|null>
+     */
+    private static function groupValues(array $parameters): array
+    {
+        $grouped = [];
+
+        foreach ($parameters as [$name, $value]) {
+            $grouped[$name][] = $value;
+        }
+
+        return \array_map(static fn(array $values): array|string|null
+            => \count($values) === 1 ? $values[0] : $values, $grouped);
     }
 
     /**
@@ -93,6 +221,9 @@ final readonly class Query implements
      * ```
      *
      * @api
+     *
+     * @throws InvalidQueryException in case of the query contains a value
+     *         which is not a string, {@see null} or a list of them
      */
     public static function from(QueryInterface $query): self
     {
@@ -100,23 +231,43 @@ final readonly class Query implements
             return $query;
         }
 
-        return new self($query->toArray());
+        // The values of another implementation are checked by the
+        // constructor, so a nested map is rejected
+        /** @var iterable<string, string|list<string|null>|null> $query */
+        return new self($query);
+    }
+
+    /**
+     * Returns a copy of the query with the given printer.
+     *
+     * ```
+     * $query = new Query(['q' => 'a b']);
+     *
+     * echo $query;                                         // "q=a+b"
+     * echo $query->withPrinter(new Rfc3986QueryPrinter()); // "q=a%20b"
+     * ```
+     *
+     * @api
+     */
+    public function withPrinter(QueryPrinterInterface $printer): self
+    {
+        return clone($this, ['printer' => $printer]);
     }
 
     public function has(string $name): bool
     {
-        return \array_key_exists($name, $this->parameters);
+        return \array_key_exists($name, $this->values);
     }
 
     public function get(string $name, ?string $default = null): ?string
     {
-        if (!\array_key_exists($name, $this->parameters)) {
+        if (!\array_key_exists($name, $this->values)) {
             return $default;
         }
 
-        $value = $this->parameters[$name];
+        $value = $this->values[$name];
 
-        return \is_array($value) ? $default : $value;
+        return \is_array($value) ? $value[\array_key_last($value)] : $value;
     }
 
     /**
@@ -181,16 +332,27 @@ final readonly class Query implements
         return \filter_var($value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE) ?? $default;
     }
 
+    /**
+     * The repeated name is a list of all its values, while a single
+     * value is NOT a list.
+     *
+     * ```
+     * $query = new Query(['a' => '1', 'b' => ['1', '2']]);
+     *
+     * assert($query->getAsArray('a') === []);
+     * assert($query->getAsArray('b') === ['1', '2']);
+     * ```
+     */
     public function getAsArray(string $name, array $default = []): array
     {
-        $value = $this->parameters[$name] ?? null;
+        $value = $this->values[$name] ?? null;
 
         return \is_array($value) ? $value : $default;
     }
 
     public function toArray(): array
     {
-        return $this->parameters;
+        return $this->values;
     }
 
     /**
@@ -206,24 +368,28 @@ final readonly class Query implements
      */
     public function offsetExists(mixed $offset): bool
     {
-        return (\is_string($offset) || \is_int($offset)) && \array_key_exists($offset, $this->parameters);
+        return (\is_string($offset) || \is_int($offset))
+            && \array_key_exists($offset, $this->values);
     }
 
     /**
-     * Returns the (decoded) value of the parameter, including
-     * a nested map, or {@see null} in case of the parameter is missing.
+     * Returns the (decoded) value of the parameter, including a list
+     * of values of the repeated name, or {@see null} in case of the
+     * parameter is missing. The same as the value of the {@see toArray()}.
      *
      * ```
-     * $query = new Query(['page' => '2', 'tags' => ['a']]);
+     * $query = new Query(['page' => '2', 'tags' => ['a', 'b']]);
      *
      * assert($query['page'] === '2');
-     * assert($query['tags'] === ['a']);
+     * assert($query['tags'] === ['a', 'b']);
      * assert($query['limit'] === null);
      * ```
      */
     public function offsetGet(mixed $offset): string|array|null
     {
-        return \is_string($offset) || \is_int($offset) ? $this->parameters[$offset] ?? null : null;
+        return \is_string($offset) || \is_int($offset)
+            ? $this->values[$offset] ?? null
+            : null;
     }
 
     /**
@@ -252,99 +418,64 @@ final readonly class Query implements
         throw new \BadMethodCallException('Cannot remove value of immutable query ' . self::class);
     }
 
-    /**
-     * Returns an iterator over the (decoded) parameters, where
-     * the key is ALWAYS a string.
-     *
-     * ```
-     * foreach (new Query(['page' => '2', 0 => 'a']) as $name => $value) {
-     *     var_dump($name); // string("page"), string("0")
-     * }
-     * ```
-     */
     public function getIterator(): \Traversable
     {
-        foreach ($this->parameters as $name => $value) {
-            // PHP casts integer-like array keys to int, so the
-            // name is cast back to a string, as the contract requires
-            yield (string) $name => $value;
+        foreach ($this->parameters as [$name, $value]) {
+            yield $name => $value;
         }
     }
 
     public function count(): int
     {
-        return \count($this->parameters);
+        return \count($this->values);
     }
 
     /**
-     * Checks whether the given value is a query with the same
-     * parameters in the same order.
+     * Checks whether the given value is a query with the same name-value
+     * pairs in the same order, where a list of values is the repeated
+     * name. The printer is NOT compared, since it defines the
+     * representation only.
      *
      * ```
-     * $query = new Query(['a' => '1', 'b' => '2']);
+     * $query = new Query(['a' => '1', 'tags' => ['x', 'y']]);
      *
-     * assert($query->equals(new Query(['a' => '1', 'b' => '2'])) === true);
-     * assert($query->equals(new Query(['b' => '2', 'a' => '1'])) === false);
-     * assert($query->equals('a=1&b=2') === false);
+     * assert($query->equals(new Query(['a' => '1', 'tags' => ['x', 'y']], new Rfc3986QueryPrinter())) === true);
+     * assert($query->equals(new Query(['tags' => ['x', 'y'], 'a' => '1'])) === false);
+     * assert($query->equals('a=1&tags=x&tags=y') === false);
      * ```
      */
     public function equals(mixed $other): bool
     {
-        return $other === $this
-            || ($other instanceof QueryInterface
-                && $other->toArray() === $this->parameters);
+        if ($other === $this) {
+            return true;
+        }
+
+        if (!$other instanceof QueryInterface) {
+            return false;
+        }
+
+        try {
+            return self::formatParameters($other) === $this->parameters;
+        } catch (InvalidQueryException) {
+            // Another implementation may contain a value which is not
+            // supported by this one (e.g. a nested map)
+            return false;
+        }
     }
 
     /**
-     * Returns the (encoded) string representation of the query.
-     *
-     * Unlike the {@see \http_build_query()}, a parameter without a value
-     * is kept as a name only, and an empty nested map is omitted.
+     * Returns the (encoded) string representation of the query, defined
+     * by the printer.
      *
      * ```
-     * $query = new Query(['q' => 'a b', 'debug' => null, 'tags' => ['x'], 'empty' => []]);
+     * $query = new Query(['q' => 'a b', 'debug' => null, 'tags' => ['x']]);
      *
-     * assert($query->toString() === 'q=a%20b&debug&tags%5B0%5D=x');
+     * assert($query->toString() === 'q=a+b&debug&tags=x');
      * ```
      */
     public function toString(): string
     {
-        $result = [];
-
-        foreach ($this->parameters as $name => $value) {
-            foreach (self::encodeParameter((string) $name, $value) as $pair) {
-                $result[] = $pair;
-            }
-        }
-
-        return \implode('&', $result);
-    }
-
-    /**
-     * Encodes a parameter into a list of "name=value" pairs.
-     *
-     * @return iterable<array-key, string>
-     */
-    private static function encodeParameter(string $name, mixed $value): iterable
-    {
-        if (\is_array($value)) {
-            foreach ($value as $key => $item) {
-                yield from self::encodeParameter($name . '[' . $key . ']', $item);
-            }
-
-            return;
-        }
-
-        if ($value === null) {
-            yield PercentEncoder::queryParameter($name);
-
-            return;
-        }
-
-        // The value is a string, since the values are checked
-        // in the constructor
-        yield PercentEncoder::queryParameter($name) . '='
-            . PercentEncoder::queryParameter(\is_string($value) ? $value : '');
+        return $this->printer->print($this);
     }
 
     /**

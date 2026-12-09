@@ -242,8 +242,6 @@ final readonly class Scheme implements
      * ```
      *
      * @api
-     *
-     * @param non-empty-string $scheme
      */
     public static function isBuiltin(string $scheme): bool
     {
@@ -263,8 +261,6 @@ final readonly class Scheme implements
      * ```
      *
      * @api
-     *
-     * @param non-empty-string $value
      */
     public static function tryFrom(string $value): ?StandardScheme
     {
@@ -286,8 +282,6 @@ final readonly class Scheme implements
      * ```
      *
      * @api
-     *
-     * @param non-empty-string $value
      *
      * @throws InvalidSchemeException in case of there is no matching case defined
      */
@@ -318,8 +312,6 @@ final readonly class Scheme implements
      * ```
      *
      * @api
-     *
-     * @param non-empty-string $value
      */
     public static function fromOrCreate(string $value): StandardScheme|self
     {

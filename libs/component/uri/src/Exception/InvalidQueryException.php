@@ -12,9 +12,30 @@ final class InvalidQueryException extends InvalidUriComponentException
     public static function becauseValueIsInvalid(string $name, mixed $value): self
     {
         return new self(\sprintf(
-            'A value of the "%s" query parameter must be a string, an array or null, but %s given',
+            'A value of the "%s" query parameter must be a string, null or a list of them, but %s given',
             $name,
-            \get_debug_type($value),
+            \is_array($value) ? 'array with keys or nested arrays' : \get_debug_type($value),
+        ));
+    }
+
+    public static function becauseNameIsInvalid(mixed $name): self
+    {
+        return new self(\sprintf(
+            'A query parameter name must be a string or an int, but %s given',
+            \get_debug_type($name),
+        ));
+    }
+
+    public static function becauseParameterIsEmpty(): self
+    {
+        return new self('A query parameter without a name must have a value (an empty string, not null)');
+    }
+
+    public static function becauseValueCannotBePrinted(string $name): self
+    {
+        return new self(\sprintf(
+            'A value of the "%s" query parameter cannot be expressed by the notation of the printer',
+            $name,
         ));
     }
 }
