@@ -4,167 +4,263 @@ declare(strict_types=1);
 
 namespace Boson\Component\WeakType;
 
+use Boson\Component\WeakType\Exception\ObjectReleasedException;
+
 /**
- * A wrapper class that maintains a weak reference to the bound object
- * of a closure.
- *
- * This class allows callbacks to be executed even if their originally bound
- * object has been garbage collected. When the object is alive, the callback
- * executes with the object as context. When the object is dead, it falls back
- * to executing the callback without object context (statically), but within
- * the original class scope.
+ * The closure, which refers to its bound object (`$this`) weakly, so it
+ * does not keep the object alive.
  *
  * ```
- * $closure = WeakClosure::create(function() {
- *     // The pointer to the `$this` is optional
- *     var_dump($this);
+ * $closure = WeakClosure::from(function (): void {
+ *     $this->close();
  * });
  *
- * $closure();
+ * $closure(); // calls $this->close()
  * ```
  *
- * @template TThis of object
+ * After the object is released, the call of the closure fails.
+ *
+ * ```
+ * $closure = WeakClosure::from($window->close(...));
+ *
+ * unset($window);
+ *
+ * $closure(); // ObjectReleasedException
+ * ```
+ *
+ * The closure is called in the scope it is declared in, so it has access
+ * to the private and protected members of this scope.
+ *
+ * Note: Only the bound object is referenced weakly. The variables captured
+ *       by the `use` keep their values alive, including the bound object
+ *       captured explicitly.
+ *
+ * ```
+ * WeakClosure::from(function () use ($window): void { ... }); // $window is kept
+ * ```
+ *
+ * Note: The arguments and the result are passed by value, so a closure
+ *       with the by-reference parameters or result cannot be converted.
+ *
+ * @template-covariant TClosure of \Closure = \Closure
  */
 final readonly class WeakClosure
 {
     /**
-     * The class name of the bound object.
+     * The weak reference to the bound object, or {@see null} in case of
+     * the closure has no bound object.
      *
-     * Used for static callback execution when the object is garbage collected.
-     *
-     * @var class-string<TThis>
+     * @var \WeakReference<object>|null
      */
-    private string $class;
+    private ?\WeakReference $object;
 
     /**
-     * Weak reference to the bound object of the original closure.
-     *
-     * @var \WeakReference<TThis>
+     * The type of the bound object, used for the error message.
      */
-    private \WeakReference $object;
+    private string $type;
 
-    /**
-     * The original closure wrapped by this {@see WeakClosure} instance.
-     */
-    private \Closure $callback;
-
-    /**
-     * Indicates whether the closure is an internal PHP function.
-     */
-    private bool $isInternal;
-
-    /**
-     * @param TThis $reference The object bound to the original closure
-     *
-     * @internal Use the {@see WeakClosure::create()} instead
-     */
     private function __construct(
-        object $reference,
-        \Closure $callback,
-        \ReflectionFunction $reflection,
+        /**
+         * The original closure in case of it has no bound object, or the
+         * closure, which receives the bound object as the first argument
+         * instead of the `$this`.
+         */
+        private \Closure $callback,
+        ?object $object = null,
     ) {
-        $this->object = \WeakReference::create($reference);
-        $this->callback = self::unbind($this->object, $callback, $reflection);
-        $this->class = self::getClass($reference, $reflection);
-        $this->isInternal = $reflection->isInternal();
-    }
+        $this->type = \get_debug_type($object);
 
-    /**
-     * @param TThis $reference
-     *
-     * @return class-string
-     */
-    private static function getClass(object $reference, \ReflectionFunction $reflection): string
-    {
-        $class = $reflection->getClosureScopeClass();
-
-        if ($class === null) {
-            return $reference::class;
+        if ($object !== null) {
+            $object = \WeakReference::create($object);
         }
 
-        return $class->name;
+        $this->object = $object;
     }
 
     /**
-     * Unbind `$this` context from a passed closure and creates a new
-     * closure that references the target object weakly.
-     */
-    private static function unbind(object $target, \Closure $callback, \ReflectionFunction $reflection): \Closure
-    {
-        if ($reflection->isAnonymous()) {
-            return $callback->bindTo($target);
-        }
-
-        $method = $reflection->getShortName();
-
-        return function (mixed ...$args) use ($method): mixed {
-            return $this->{$method}(...$args);
-        };
-    }
-
-    /**
-     * Creates a weak closure from the passed.
+     * Creates the closure, which refers to the bound object of the given
+     * closure weakly.
      *
-     * If the closure is not bound to an object, returns it unchanged.
+     * ```
+     * $closure = WeakClosure::from($window->close(...));
      *
-     * Otherwise, wraps it in a {@see WeakClosure} that maintains a weak
-     * reference to the bound object
+     * $closure(); // calls $window->close()
+     * ```
+     *
+     * The closure without the bound object is called as is.
+     *
+     * @api
      *
      * @template TArgClosure of \Closure
      *
-     * @param TArgClosure $callback The callable to potentially wrap
+     * @param TArgClosure $callback
      *
-     * @return TArgClosure|\Closure Returns a {@see \Closure}
-     *         instance with weak reference to `$this`
-     *
-     * @noinspection PhpDocMissingThrowsInspection An exception never throws
+     * @return self<TArgClosure>
      */
-    public static function create(\Closure $callback): \Closure
+    public static function from(\Closure $callback): self
     {
-        $reflection = new \ReflectionFunction($callback);
+        $object = ($function = new \ReflectionFunction($callback))
+            ->getClosureThis();
 
-        $context = $reflection->getClosureThis();
-
-        if ($context === null) {
-            return $callback;
+        // The weak closure converted to the closure is already weak, while
+        // nothing else refers to it, so it cannot be referenced weakly
+        if ($object instanceof self && $function->getName() === '__invoke') {
+            return $object;
         }
 
-        return (new self($context, $callback, $reflection))(...);
+        if ($object !== null) {
+            $callback = self::unbind($callback, $function);
+        }
+
+        // @phpstan-ignore return.type (the weak closure has the same arguments and result as the original one)
+        return new self($callback, $object);
     }
 
     /**
-     * Invokes the wrapped callback with the provided arguments
+     * Creates the closure, which refers to the bound object of the given
+     * closure weakly, as the {@see \Closure} instance. The same as
+     * `WeakClosure::from($callback)->toClosure()`.
      *
-     * If the originally bound object is still alive, the callback is invoked
-     * with that object as context. If the object has been garbage collected,
-     * the callback is invoked statically within the original class scope
+     * ```
+     * $closure = WeakClosure::create($window->close(...));
      *
-     * @param mixed ...$args Arguments to pass to the callback
+     * $closure(); // calls $window->close()
+     * ```
      *
-     * @return mixed The result of the callback execution
-     * @throws \RuntimeException If the GC has freed the bound object
+     * @api
+     *
+     * @template TArgClosure of \Closure
+     *
+     * @param TArgClosure $callback
+     *
+     * @return TArgClosure the closure with the same arguments and result,
+     *         which throws {@see ObjectReleasedException} in case of the
+     *         bound object has already been released
+     */
+    public static function create(\Closure $callback): \Closure
+    {
+        return self::from($callback)
+            ->toClosure();
+    }
+
+    /**
+     * Converts the closure to the one, which does not refer to the bound
+     * object, and receives the object as the first argument instead.
+     *
+     * @return \Closure(object, mixed...):mixed
+     */
+    private static function unbind(\Closure $callback, \ReflectionFunction $function): \Closure
+    {
+        if ($function->isAnonymous()) {
+            return self::unbindAnonymous($callback);
+        }
+
+        return self::unbindMethod($function);
+    }
+
+    /**
+     * @return \Closure(object, mixed...):mixed
+     */
+    private static function unbindAnonymous(\Closure $callback): \Closure
+    {
+        // A closure using the "$this" cannot be unbound, so it is
+        // rebound to a dummy object instead. The scope is preserved.
+        $callback = $callback->bindTo(new \stdClass());
+
+        return static fn(object $object, mixed ...$args): mixed
+            => $callback->bindTo($object)(...$args);
+    }
+
+    /**
+     * The method closure cannot be rebound to another object, so the
+     * method is called by the reflection instead.
+     *
+     * @return \Closure(object, mixed...):mixed
+     */
+    private static function unbindMethod(\ReflectionFunction $function): \Closure
+    {
+        $name = $function->getName();
+
+        // @phpstan-ignore property.nonObject (a method closure always has a scope, the class declaring the method)
+        $class = $function->getClosureScopeClass()->name;
+
+        if (self::isMagicCall($function, $class)) {
+            $method = new \ReflectionMethod($class, '__call');
+
+            return static fn(object $object, mixed ...$args): mixed
+                => $method->invoke($object, $name, $args);
+        }
+
+        $method = new \ReflectionMethod($class, $name);
+
+        return static fn(object $object, mixed ...$args): mixed
+            => $method->invoke($object, ...$args);
+    }
+
+    /**
+     * Checks whether the method closure calls the "__call()" magic method.
+     *
+     * The closure of an undefined or inaccessible (at the place of the
+     * creation) method is the internal trampoline function, which calls
+     * the "__call()" magic method instead.
+     */
+    private static function isMagicCall(\ReflectionFunction $function, string $class): bool
+    {
+        $name = $function->getName();
+
+        if (!\method_exists($class, $name)) {
+            return true;
+        }
+
+        return $function->isInternal()
+            && !new \ReflectionMethod($class, $name)->isInternal();
+    }
+
+    /**
+     * Returns the closure as the {@see \Closure} instance.
+     *
+     * The closure without the bound object is returned as is.
+     *
+     * ```
+     * $closure = static fn(): int => 42;
+     *
+     * assert(WeakClosure::from($closure)->toClosure() === $closure);
+     * ```
+     *
+     * @api
+     *
+     * @return TClosure
+     */
+    public function toClosure(): \Closure
+    {
+        $closure = $this->callback;
+
+        if ($this->object !== null) {
+            $closure = $this->__invoke(...);
+        }
+
+        // @phpstan-ignore return.type (the weak closure has the same arguments and result as the original one)
+        return $closure;
+    }
+
+    /**
+     * Calls the closure with the bound object.
+     *
+     * @throws ObjectReleasedException in case of the bound object has
+     *         already been released
      */
     public function __invoke(mixed ...$args): mixed
     {
-        $self = $this->object->get();
-
-        if ($self === null) {
-            $shortClassName = $this->class;
-
-            if (\is_int($shortClassNameOffset = \strpos($shortClassName, "\0"))) {
-                $shortClassName = \substr($shortClassName, 0, $shortClassNameOffset);
-            }
-
-            throw new \RuntimeException(\sprintf(
-                'Cannot call a closure, instance of %s has already been removed by the GC',
-                $shortClassName,
-            ));
+        if ($this->object === null) {
+            return ($this->callback)(...$args);
         }
 
-        if ($this->isInternal) {
-            return $this->callback->bindTo($self)(...$args);
+        $object = $this->object->get();
+
+        if ($object === null) {
+            throw ObjectReleasedException::becauseClosureObjectIsReleased($this->type);
         }
 
-        return $this->callback->call($self, ...$args);
+        return ($this->callback)($object, ...$args);
     }
 }
