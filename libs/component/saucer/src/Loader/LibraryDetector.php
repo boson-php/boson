@@ -96,6 +96,7 @@ final class LibraryDetector implements \Stringable
 
     /**
      * @api
+     *
      * @phpstan-pure
      */
     public function withOperatingSystem(?OperatingSystem $os): self
@@ -111,6 +112,7 @@ final class LibraryDetector implements \Stringable
 
     /**
      * @api
+     *
      * @phpstan-pure
      */
     public function withCpuArchitecture(?CpuArchitecture $arch): self
@@ -126,6 +128,7 @@ final class LibraryDetector implements \Stringable
 
     /**
      * @api
+     *
      * @phpstan-pure
      */
     public function withDesktopEnvironment(?DesktopEnvironment $de): self
@@ -141,6 +144,7 @@ final class LibraryDetector implements \Stringable
 
     /**
      * @api
+     *
      * @phpstan-pure
      *
      * @param non-empty-string $directory
@@ -158,6 +162,7 @@ final class LibraryDetector implements \Stringable
 
     /**
      * @api
+     *
      * @phpstan-pure
      *
      * @param non-empty-string $directory
