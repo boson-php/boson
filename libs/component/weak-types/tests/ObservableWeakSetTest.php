@@ -153,6 +153,58 @@ final class ObservableWeakSetTest
         Assert::same($calls, [1, 2]);
     }
 
+    public function testFailedCallbackDoesNotPreventOthers(): void
+    {
+        $set = new ObservableWeakSet();
+        $object = (object) [];
+        $error = null;
+        $released = false;
+
+        $set->watch($object, function () {
+            throw new \RuntimeException('first');
+        });
+        $set->watch($object, function () use (&$released) {
+            $released = true;
+        });
+
+        try {
+            $set->detach($object);
+        } catch (\RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+
+        Assert::same($error, 'first');
+        Assert::true($released);
+    }
+
+    public function testFailedCallbackDoesNotPreventClear(): void
+    {
+        $set = new ObservableWeakSet();
+        $objects = [(object) [], (object) [], (object) []];
+        $error = null;
+        $released = 0;
+
+        $set->watch($objects[0], function () {
+            throw new \RuntimeException('first');
+        });
+        $set->watch($objects[1], function () use (&$released) {
+            ++$released;
+        });
+        $set->watch($objects[2], function () use (&$released) {
+            ++$released;
+        });
+
+        try {
+            $set->clear();
+        } catch (\RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+
+        Assert::same($error, 'first');
+        Assert::same($released, 2);
+        Assert::count($set, 0);
+    }
+
     public function testIterator(): void
     {
         $set = new ObservableWeakSet();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\WeakType\Tests;
 
+use Boson\Component\WeakType\Exception\InvalidClosureException;
 use Boson\Component\WeakType\Exception\ObjectReleasedException;
 use Boson\Component\WeakType\Tests\WeakClosureTest\ChildStub;
 use Boson\Component\WeakType\Tests\WeakClosureTest\MagicStub;
@@ -186,6 +187,165 @@ final class WeakClosureTest
 
         Assert::same(WeakClosure::from($weak->toClosure()), $weak);
         Assert::same(WeakClosure::create(WeakClosure::create($object->foo(...)))(), 42);
+    }
+
+    public function testParentMethod(): void
+    {
+        $object = new ChildStub();
+
+        Assert::same(WeakClosure::create($object->getParentName())(), 'parent');
+    }
+
+    public function testGenerator(): void
+    {
+        $object = new class {
+            private int $value = 5;
+
+            public function get(): \Closure
+            {
+                return function (): \Generator {
+                    yield $this->value;
+                };
+            }
+        };
+
+        Assert::same(\iterator_to_array(WeakClosure::create($object->get())()), [5]);
+    }
+
+    public function testMethodStaticVariablesArePreserved(): void
+    {
+        $object = new class {
+            public function next(): int
+            {
+                static $counter = 0;
+
+                return ++$counter;
+            }
+        };
+
+        $closure = WeakClosure::create($object->next(...));
+        $closure();
+
+        Assert::same($closure(), 2);
+    }
+
+    public function testByReferenceParameterIsRejected(): void
+    {
+        $object = new class {
+            public function increment(int &$value): void
+            {
+                ++$value;
+            }
+        };
+
+        Expect::exception(InvalidClosureException::class)
+            ->withMessage('Cannot convert the closure, its parameter $value is passed by reference');
+
+        WeakClosure::create($object->increment(...));
+    }
+
+    public function testByReferenceResultIsRejected(): void
+    {
+        $object = new class {
+            /**
+             * @var list<int>
+             */
+            public array $items = [];
+
+            /**
+             * @return list<int>
+             */
+            public function &items(): array
+            {
+                return $this->items;
+            }
+        };
+
+        Expect::exception(InvalidClosureException::class);
+
+        WeakClosure::create($object->items(...));
+    }
+
+    public function testAnonymousStaticVariablesAreRejected(): void
+    {
+        $object = new class {
+            public function get(): \Closure
+            {
+                return function (): int {
+                    static $counter = 0;
+
+                    return ++$counter;
+                };
+            }
+        };
+
+        Expect::exception(InvalidClosureException::class);
+
+        WeakClosure::create($object->get());
+    }
+
+    public function testAnonymousReferenceCapturedVariablesAreRejected(): void
+    {
+        $object = new class {
+            public function get(): \Closure
+            {
+                $counter = 0;
+
+                return function () use (&$counter): int {
+                    return ++$counter;
+                };
+            }
+        };
+
+        Expect::exception(InvalidClosureException::class)
+            ->withMessage('Cannot convert the closure, its variable $counter is captured by reference');
+
+        WeakClosure::create($object->get());
+    }
+
+    public function testMethodNamedArgumentObject(): void
+    {
+        $object = new class {
+            public function foo(int $object): int
+            {
+                return $object;
+            }
+        };
+
+        Assert::same(WeakClosure::create($object->foo(...))(object: 5), 5);
+    }
+
+    public function testAnonymousNamedArgumentObject(): void
+    {
+        $object = new class {
+            public function get(): \Closure
+            {
+                return function (int $object): int {
+                    return $object;
+                };
+            }
+        };
+
+        Assert::same(WeakClosure::create($object->get())(object: 5), 5);
+    }
+
+    public function testMagicMethodNamedArgumentObject(): void
+    {
+        $object = new MagicStub();
+
+        Assert::same(WeakClosure::create($object->undefined(...))(object: 5), 'undefined(5)');
+    }
+
+    public function testAnonymousCapturedVariablesAreAllowed(): void
+    {
+        $object = new class {
+            public function get(int $value): \Closure
+            {
+                return fn(): int => $value;
+            }
+        };
+
+        Assert::same(WeakClosure::create($object->get(42))(), 42);
     }
 
     public function testInternalMethod(): void

@@ -158,6 +158,87 @@ final class ObservableWeakMapTest
         Assert::same($calls, [1, 2]);
     }
 
+    public function testFailedCallbackDoesNotPreventOthers(): void
+    {
+        $map = new ObservableWeakMap();
+        $key = (object) [];
+        $value = (object) [];
+        $error = null;
+        $released = false;
+
+        $map->watch($key, $value, function () {
+            throw new \RuntimeException('first');
+        });
+        $map->watch($key, $value, function () use (&$released) {
+            $released = true;
+        });
+
+        try {
+            $map->detach($key);
+        } catch (\RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+
+        Assert::same($error, 'first');
+        Assert::true($released);
+    }
+
+    public function testFailedCallbackDoesNotPreventClear(): void
+    {
+        $map = new ObservableWeakMap();
+        $keys = [(object) [], (object) [], (object) []];
+        $error = null;
+        $released = 0;
+
+        $map->watch($keys[0], (object) [], function () {
+            throw new \RuntimeException('first');
+        });
+        $map->watch($keys[1], (object) [], function () use (&$released) {
+            ++$released;
+        });
+        $map->watch($keys[2], (object) [], function () use (&$released) {
+            ++$released;
+        });
+
+        try {
+            $map->clear();
+        } catch (\RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+
+        Assert::same($error, 'first');
+        Assert::same($released, 2);
+        Assert::count($map, 0);
+    }
+
+    public function testFailedReplacementKeepsNewValueWatched(): void
+    {
+        $map = new ObservableWeakMap();
+        $key = (object) [];
+        $value = (object) [];
+        $error = null;
+        $released = null;
+
+        $map->watch($key, (object) [], function () {
+            throw new \RuntimeException('previous');
+        });
+
+        try {
+            $map->watch($key, $value, function (object $ref) use (&$released) {
+                $released = $ref;
+            });
+        } catch (\RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+
+        Assert::same($error, 'previous');
+        Assert::same($map->find($key), $value);
+
+        $map->detach($key);
+
+        Assert::same($released, $value);
+    }
+
     public function testIterator(): void
     {
         $map = new ObservableWeakMap();

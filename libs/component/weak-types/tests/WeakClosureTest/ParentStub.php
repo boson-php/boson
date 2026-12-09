@@ -24,4 +24,9 @@ abstract class ParentStub
             return $this->secret;
         };
     }
+
+    public function name(): string
+    {
+        return 'parent';
+    }
 }
