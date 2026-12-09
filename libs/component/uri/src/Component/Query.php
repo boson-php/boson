@@ -176,11 +176,10 @@ final readonly class Query implements
             throw InvalidQueryException::becauseValueIsInvalid($name, $value);
         }
 
-        // The null is a valid item, so the null result means "not found"
-        $invalid = \array_find($value, static fn(mixed $item): bool => $item !== null && !\is_string($item));
-
-        if ($invalid !== null) {
-            throw InvalidQueryException::becauseValueIsInvalid($name, $invalid);
+        foreach ($value as $item) {
+            if ($item !== null && !\is_string($item)) {
+                throw InvalidQueryException::becauseValueIsInvalid($name, $item);
+            }
         }
 
         /** @var list<string|null> */
