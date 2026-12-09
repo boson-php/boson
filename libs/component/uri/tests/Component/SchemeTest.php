@@ -473,30 +473,30 @@ final class SchemeTest
         Assert::null($scheme);
     }
 
-    public function testFromOrCreateReturnsKnownScheme(): void
+    public function testOfReturnsKnownScheme(): void
     {
-        Assert::same(Scheme::fromOrCreate('HTTPS'), Scheme::Https);
+        Assert::same(Scheme::of('HTTPS'), Scheme::Https);
     }
 
-    public function testFromOrCreateCreatesUnknownScheme(): void
+    public function testOfCreatesUnknownScheme(): void
     {
-        $scheme = Scheme::fromOrCreate('MailTo');
+        $scheme = Scheme::of('MailTo');
 
         Assert::same($scheme->name, 'mailto');
         Assert::null(Scheme::tryFrom('mailto'));
     }
 
-    public function testFromOrCreateReusesCreatedScheme(): void
+    public function testOfReusesCreatedScheme(): void
     {
-        $scheme = Scheme::fromOrCreate('foo');
+        $scheme = Scheme::of('foo');
 
-        Assert::same(Scheme::fromOrCreate('foo'), $scheme);
-        Assert::same(Scheme::fromOrCreate('FOO'), $scheme);
+        Assert::same(Scheme::of('foo'), $scheme);
+        Assert::same(Scheme::of('FOO'), $scheme);
     }
 
-    public function testFromOrCreateDoesNotKeepUnusedScheme(): void
+    public function testOfDoesNotKeepUnusedScheme(): void
     {
-        $reference = \WeakReference::create(Scheme::fromOrCreate('unused'));
+        $reference = \WeakReference::create(Scheme::of('unused'));
 
         // The scheme references itself in the internal WeakMap,
         // so it is freed by the cycle collector
