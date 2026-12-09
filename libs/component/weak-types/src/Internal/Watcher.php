@@ -16,16 +16,22 @@ namespace Boson\Component\WeakType\Internal;
 final class Watcher
 {
     /**
-     * @var list<\Closure(TReference):void>
+     * @var non-empty-list<\Closure(TReference):void>
      */
-    private array $callbacks = [];
+    private array $callbacks;
 
+    /**
+     * @param \Closure(TReference):void $callback
+     */
     public function __construct(
         /**
          * @var TReference
          */
         public readonly object $reference,
-    ) {}
+        \Closure $callback,
+    ) {
+        $this->callbacks = [$callback];
+    }
 
     /**
      * @param \Closure(TReference):void $callback
@@ -37,8 +43,20 @@ final class Watcher
 
     public function __destruct()
     {
+        $error = null;
+
+        // A failed callback must not prevent the others from releasing
+        // their resources, so the first error is thrown after all of them
         foreach ($this->callbacks as $callback) {
-            $callback($this->reference);
+            try {
+                $callback($this->reference);
+            } catch (\Throwable $e) {
+                $error ??= $e;
+            }
+        }
+
+        if ($error !== null) {
+            throw $error;
         }
     }
 }
