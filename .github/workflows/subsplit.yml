@@ -84,7 +84,7 @@ jobs:
           - local_path: 'extension/webview-ext-web-components'
             split_repository: 'webview-ext-web-components'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # no tag
       - if: "!startsWith(github.ref, 'refs/tags/')"
