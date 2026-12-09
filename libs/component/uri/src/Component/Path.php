@@ -191,7 +191,11 @@ final class Path implements
      */
     public function offsetGet(mixed $offset): ?string
     {
-        return \is_int($offset) ? $this->segments[$offset] ?? null : null;
+        if (!\is_int($offset)) {
+            return null;
+        }
+
+        return $this->segments[$offset] ?? null;
     }
 
     /**

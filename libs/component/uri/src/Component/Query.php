@@ -266,7 +266,12 @@ final readonly class Query implements
 
         $value = $this->values[$name];
 
-        return \is_array($value) ? $value[\array_key_last($value)] : $value;
+        // The last value of the repeated name
+        if (\is_array($value)) {
+            return $value[\array_key_last($value)];
+        }
+
+        return $value;
     }
 
     /**
@@ -346,7 +351,11 @@ final readonly class Query implements
     {
         $value = $this->values[$name] ?? null;
 
-        return \is_array($value) ? $value : $default;
+        if (\is_array($value)) {
+            return $value;
+        }
+
+        return $default;
     }
 
     public function toArray(): array
@@ -386,9 +395,11 @@ final readonly class Query implements
      */
     public function offsetGet(mixed $offset): string|array|null
     {
-        return \is_string($offset) || \is_int($offset)
-            ? $this->values[$offset] ?? null
-            : null;
+        if (!\is_string($offset) && !\is_int($offset)) {
+            return null;
+        }
+
+        return $this->values[$offset] ?? null;
     }
 
     /**

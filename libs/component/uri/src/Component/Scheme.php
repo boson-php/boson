@@ -31,11 +31,11 @@ require_once __DIR__ . '/Scheme/constants.php';
  * (non built-in) scheme:
  *
  * ```
- * new Scheme('mailto');           // Scheme
- * Scheme::fromOrCreate('mailto'); // Scheme
- * Scheme::fromOrCreate('https');  // Scheme::Https, i.e. NetworkStandardScheme
+ * new Scheme('mailto'); // Scheme
+ * Scheme::of('mailto');  // Scheme
+ * Scheme::of('https');   // Scheme::Https, i.e. NetworkStandardScheme
  *
- * new Scheme('https');            // InvalidSchemeException
+ * new Scheme('https');  // InvalidSchemeException
  * ```
  *
  * So, to check whether the scheme is a built-in one, use the
@@ -181,7 +181,7 @@ final readonly class Scheme implements
      * ```
      *
      * A built-in scheme cannot be created, use the {@see Scheme::from()},
-     * {@see Scheme::tryFrom()} or {@see Scheme::fromOrCreate()} methods,
+     * {@see Scheme::tryFrom()} or {@see Scheme::of()} methods,
      * or the constants ({@see Scheme::Http}, {@see Scheme::Https}, etc.)
      * instead.
      *
@@ -292,28 +292,30 @@ final readonly class Scheme implements
     }
 
     /**
-     * Translates a string value into the corresponding {@see Scheme}
-     * case, if any. If there is no matching case defined, it will create
-     * a new scheme with the given name.
+     * Returns the scheme with the given name: The corresponding
+     * {@see Scheme} case, if any, or a custom scheme otherwise.
      *
      * ```
-     * assert(Scheme::fromOrCreate('https') === Scheme::Https);
-     * assert(Scheme::fromOrCreate('mailto') instanceof Scheme);
+     * assert(Scheme::of('https') === Scheme::Https);
+     * assert(Scheme::of('mailto') instanceof Scheme);
      * ```
      *
-     * The created scheme is reused while it is referenced somewhere, so
+     * The custom scheme is reused while it is referenced somewhere, so
      * the same name returns the same instance:
      *
      * ```
-     * $scheme = Scheme::fromOrCreate('mailto');
+     * $scheme = Scheme::of('mailto');
      *
-     * assert(Scheme::fromOrCreate('mailto') === $scheme);
-     * assert(Scheme::fromOrCreate('MAILTO') === $scheme);
+     * assert(Scheme::of('mailto') === $scheme);
+     * assert(Scheme::of('MAILTO') === $scheme);
      * ```
      *
      * @api
+     *
+     * @throws InvalidSchemeException in case of the name is empty or
+     *         contains invalid characters
      */
-    public static function fromOrCreate(string $value): StandardScheme|self
+    public static function of(string $value): StandardScheme|self
     {
         /**
          * The set of the created (and still referenced) schemes, where
