@@ -53,10 +53,10 @@ use FFI\CType;
  * @phpstan-type saucer_webview_event_dom_ready callable(SaucerWebviewType, CData|null): (void)
  * @phpstan-type saucer_webview_event_navigated callable(SaucerWebviewType, SaucerUrlType, CData|null): (void)
  * @phpstan-type saucer_webview_event_navigate callable(SaucerWebviewType, SaucerNavigationType, CData|null): (Policy::SAUCER_POLICY_*)
- * @phpstan-type saucer_webview_event_message callable(SaucerWebviewType, string|null, int<0, max>, CData|null): (Status::SAUCER_STATE_*)
+ * @phpstan-type saucer_webview_event_message callable(SaucerWebviewType, UInt8Ptr|null, int<0, max>, CData|null): (Status::SAUCER_STATE_*)
  * @phpstan-type saucer_webview_event_request callable(SaucerWebviewType, SaucerUrlType, CData|null): (void)
  * @phpstan-type saucer_webview_event_favicon callable(SaucerWebviewType, SaucerIconType, CData|null): (void)
- * @phpstan-type saucer_webview_event_title callable(SaucerWebviewType, string|null, int<0, max>, CData|null): (void)
+ * @phpstan-type saucer_webview_event_title callable(SaucerWebviewType, UInt8Ptr|null, int<0, max>, CData|null): (void)
  * @phpstan-type saucer_webview_event_load callable(SaucerWebviewType, State::SAUCER_STATE_*, CData|null): (void)
  *
  * @seal-properties
@@ -277,9 +277,9 @@ interface SaucerInterface
      * @param SaucerApplicationOptionsType $options
      * @param IntPtr $error
      *
-     * @return SaucerApplicationType
+     * @return SaucerApplicationType|null
      */
-    public function saucer_application_new(CData $options, CData $error): CData;
+    public function saucer_application_new(CData $options, CData $error): ?CData;
 
     /**
      * @param SaucerApplicationType $app
@@ -319,13 +319,13 @@ interface SaucerInterface
      *
      * @return int<0, max>
      */
-    public function saucer_application_on(CData $app, int $event, CData|callable $callback, bool $clearable, ?CData $data): int;
+    public function saucer_application_on(CData $app, int $event, CData $callback, bool $clearable, ?CData $data): int;
 
     /**
      * @param SaucerApplicationType $app
      * @param (ApplicationEvent::SAUCER_APPLICATION_EVENT_*) $event
      */
-    public function saucer_application_once(CData $app, int $event, CData|callable $callback, ?CData $data): void;
+    public function saucer_application_once(CData $app, int $event, CData $callback, ?CData $data): void;
 
     /**
      * @param SaucerApplicationType $app
@@ -447,17 +447,17 @@ interface SaucerInterface
      * @param non-empty-string $path
      * @param IntPtr $error
      *
-     * @return SaucerIconType
+     * @return SaucerIconType|null
      */
-    public function saucer_icon_new_from_file(string $path, CData $error): CData;
+    public function saucer_icon_new_from_file(string $path, CData $error): ?CData;
 
     /**
      * @param SaucerStashType $stash
      * @param IntPtr $error
      *
-     * @return SaucerIconType
+     * @return SaucerIconType|null
      */
-    public function saucer_icon_new_from_stash(CData $stash, CData $error): CData;
+    public function saucer_icon_new_from_stash(CData $stash, CData $error): ?CData;
 
     /**
      * @param SaucerIconType $icon
@@ -474,9 +474,9 @@ interface SaucerInterface
      * @param SaucerApplicationType $app
      * @param IntPtr $error
      *
-     * @return SaucerWindowType
+     * @return SaucerWindowType|null
      */
-    public function saucer_window_new(CData $app, CData $error): CData;
+    public function saucer_window_new(CData $app, CData $error): ?CData;
 
     /**
      * @param SaucerWindowType $window
@@ -697,13 +697,13 @@ interface SaucerInterface
      *
      * @return int<0, max>
      */
-    public function saucer_window_on(CData $window, int $event, CData|callable $callback, bool $clearable, ?CData $data): int;
+    public function saucer_window_on(CData $window, int $event, CData $callback, bool $clearable, ?CData $data): int;
 
     /**
      * @param SaucerWindowType $window
      * @param (WindowEvent::SAUCER_WINDOW_EVENT_*) $event
      */
-    public function saucer_window_once(CData $window, int $event, CData|callable $callback, ?CData $data): void;
+    public function saucer_window_once(CData $window, int $event, CData $callback, ?CData $data): void;
 
     /**
      * @param SaucerWindowType $window
@@ -740,16 +740,16 @@ interface SaucerInterface
     /**
      * @param IntPtr $error
      *
-     * @return SaucerUrlType
+     * @return SaucerUrlType|null
      */
-    public function saucer_url_new_parse(string $data, CData $error): CData;
+    public function saucer_url_new_parse(string $data, CData $error): ?CData;
 
     /**
      * @param IntPtr $error
      *
-     * @return SaucerUrlType
+     * @return SaucerUrlType|null
      */
-    public function saucer_url_new_from(string $path, CData $error): CData;
+    public function saucer_url_new_from(string $path, CData $error): ?CData;
 
     /**
      * @param SizeTPtr|null $port
@@ -1011,9 +1011,9 @@ interface SaucerInterface
      * @param SaucerWebviewOptionsType $options
      * @param IntPtr $error
      *
-     * @return SaucerWebviewType
+     * @return SaucerWebviewType|null
      */
-    public function saucer_webview_new(CData $options, CData $error): CData;
+    public function saucer_webview_new(CData $options, CData $error): ?CData;
 
     /**
      * @param SaucerWebviewType $webview
@@ -1202,13 +1202,13 @@ interface SaucerInterface
      *
      * @return int<0, max>
      */
-    public function saucer_webview_on(CData $webview, int $event, CData|callable $callback, bool $clearable, ?CData $data): int;
+    public function saucer_webview_on(CData $webview, int $event, CData $callback, bool $clearable, ?CData $data): int;
 
     /**
      * @param SaucerWebviewType $webview
      * @param (WebViewEvent::SAUCER_WEBVIEW_EVENT_*) $event
      */
-    public function saucer_webview_once(CData $webview, int $event, CData|callable $callback, ?CData $data): void;
+    public function saucer_webview_once(CData $webview, int $event, CData $callback, ?CData $data): void;
 
     /**
      * @param SaucerWebviewType $webview
