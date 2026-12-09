@@ -46,6 +46,10 @@ final readonly class Rfc3986PathPrinter extends Printer implements PathPrinterIn
 
         $result = \implode('/', $segments);
 
-        return $path->isAbsolute ? '/' . $result : $result;
+        if ($path->isAbsolute) {
+            return '/' . $result;
+        }
+
+        return $result;
     }
 }

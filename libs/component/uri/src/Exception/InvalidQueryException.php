@@ -11,10 +11,17 @@ final class InvalidQueryException extends InvalidUriComponentException
 {
     public static function becauseValueIsInvalid(string $name, mixed $value): self
     {
+        $type = \get_debug_type($value);
+
+        // An array is invalid only in case of it is not a list of values
+        if (\is_array($value)) {
+            $type = 'array with keys or nested arrays';
+        }
+
         return new self(\sprintf(
             'A value of the "%s" query parameter must be a string, null or a list of them, but %s given',
             $name,
-            \is_array($value) ? 'array with keys or nested arrays' : \get_debug_type($value),
+            $type,
         ));
     }
 
