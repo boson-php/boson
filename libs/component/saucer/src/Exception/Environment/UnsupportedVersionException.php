@@ -13,7 +13,7 @@ class UnsupportedVersionException extends EnvironmentException
         ?\Throwable $previous = null,
     ): self {
         $message = \vsprintf('The current version of the library is %s, '
-            . 'but at least %s (but not higher than %s) is supported', [
+            . 'but at least %s (and lower than %s) is supported', [
                 $version,
                 $min,
                 $max,
