@@ -85,7 +85,7 @@ final readonly class WebViewEvent
      * Emitted when an RPC message is sent.
      *
      * ```
-     * fn(CData $webview, string $message, int $size, ?CData $data): int // Status::SAUCER_STATE_*
+     * fn(CData $webview, ?CData $message, int $size, ?CData $data): int // Status::SAUCER_STATE_*
      * ```
      *
      * Return {@see Status::SAUCER_STATE_HANDLED} to stop the message from
@@ -93,7 +93,9 @@ final readonly class WebViewEvent
      * {@see Status::SAUCER_STATE_UNHANDLED} to pass it on.
      *
      * The message is not guaranteed to be NUL-terminated, the `$size`
-     * argument is the authoritative length.
+     * argument is the authoritative length: read it using
+     * `\FFI::string($message, $size)`. A NULL pointer is received
+     * as `null`.
      */
     public const int SAUCER_WEBVIEW_EVENT_MESSAGE = 5;
 
@@ -129,11 +131,13 @@ final readonly class WebViewEvent
      * Called when the document title changes.
      *
      * ```
-     * fn(CData $webview, string $title, int $size, ?CData $data): void
+     * fn(CData $webview, ?CData $title, int $size, ?CData $data): void
      * ```
      *
      * The title is not guaranteed to be NUL-terminated, the `$size`
-     * argument is the authoritative length.
+     * argument is the authoritative length: read it using
+     * `\FFI::string($title, $size)`. A NULL pointer is received
+     * as `null`.
      */
     public const int SAUCER_WEBVIEW_EVENT_TITLE = 8;
 
