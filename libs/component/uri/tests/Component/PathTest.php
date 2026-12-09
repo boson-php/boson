@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests\Component;
 
-use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Component\Uri\Component\Path;
+use Boson\Component\Uri\Exception\InvalidPathException;
 use Boson\Contracts\Uri\Component\PathInterface;
 use Testo\Assert;
 use Testo\Data\DataSet;
@@ -95,14 +95,14 @@ final class PathTest
 
     public function testAbsolutePathWithoutSegmentsThrows(): never
     {
-        Expect::exception(InvalidUriComponentException::class);
+        Expect::exception(InvalidPathException::class);
 
         new Path([], true);
     }
 
     public function testRootlessPathWithLeadingEmptySegmentThrows(): never
     {
-        Expect::exception(InvalidUriComponentException::class);
+        Expect::exception(InvalidPathException::class);
 
         new Path(['', 'api']);
     }
@@ -261,16 +261,18 @@ final class PathTest
         Assert::instanceOf($path, \Countable::class);
     }
 
-    #[DataSet(['user name@domain.com', 'user%20name%40domain.com'], 'space and at')]
+    #[DataSet(['user name@domain.com', 'user%20name@domain.com'], 'space and at')]
     #[DataSet(['user/name', 'user%2Fname'], 'slash')]
-    #[DataSet(['user?param=value', 'user%3Fparam%3Dvalue'], 'query chars')]
+    #[DataSet(['user?param=value', 'user%3Fparam=value'], 'query chars')]
     #[DataSet(['résumé', 'r%C3%A9sum%C3%A9'], 'unicode')]
     #[DataSet(['user😀name', 'user%F0%9F%98%80name'], 'emoji')]
     #[DataSet(['user%name', 'user%25name'], 'percent')]
-    #[DataSet(['user+name', 'user%2Bname'], 'plus')]
+    #[DataSet(['user+name', 'user+name'], 'plus')]
     #[DataSet(['user#name', 'user%23name'], 'hash')]
     #[DataSet(['user[name]', 'user%5Bname%5D'], 'brackets')]
-    #[DataSet(["user'name", 'user%27name'], 'single quote')]
+    #[DataSet(["user'name", "user'name"], 'single quote')]
+    #[DataSet(['a:b', 'a:b'], 'colon')]
+    #[DataSet(['!$&()*,;=', '!$&()*,;='], 'sub-delims')]
     #[DataSet(['user~name', 'user~name'], 'tilde is unreserved (RFC 3986, 2.3)')]
     #[DataSet(['user-name_1.0', 'user-name_1.0'], 'unreserved')]
     public function testUrlEncodeSegments(string $segment, string $expected): void
@@ -279,5 +281,138 @@ final class PathTest
 
         Assert::same($path->toString(), '/api/' . $expected);
         Assert::same((string) $path, '/api/' . $expected);
+    }
+
+    public function testOffsetOfInvalidTypeIsMissing(): void
+    {
+        $path = new Path(['users'], true);
+
+        Assert::false(isset($path['0']));
+        Assert::false(isset($path[[]]));
+        Assert::null($path[[]]);
+    }
+
+    public function testJsonSerializeReturnsString(): void
+    {
+        Assert::same(\json_encode(new Path(['users', '42'], true)), '"\/users\/42"');
+    }
+
+    public function testNonListSegmentsThrow(): never
+    {
+        Expect::exception(InvalidPathException::class);
+
+        new Path(['a' => 'users']);
+    }
+
+    public function testNonStringSegmentThrows(): never
+    {
+        Expect::exception(InvalidPathException::class)
+            ->withMessageContaining('int given at index 1');
+
+        new Path(['users', 42], true);
+    }
+
+    public function testEqualsComparesDecodedSegmentsOfAnotherImplementation(): void
+    {
+        $path = new Path(['a/b'], true);
+
+        // Another implementation that encodes the segment in lowercase
+        $other = $this->createForeignPath(['a/b'], '/a%2fb');
+
+        Assert::true($path->equals($other));
+        Assert::true(Path::from($other)->equals($other));
+        Assert::false($path->equals($this->createForeignPath(['a', 'b'], '/a/b')));
+    }
+
+    #[DataSet([[], false, '', '/'], 'empty')]
+    #[DataSet([[''], true, '', '/'], 'root')]
+    #[DataSet([['a', 'b', ''], true, 'a/b', '/a/b'], 'trailing slash')]
+    #[DataSet([['a', 'b', '', ''], true, 'a/b', '/a/b'], 'trailing slashes')]
+    #[DataSet([['', 'a', 'b'], true, 'a/b', '/a/b'], 'leading double slash')]
+    #[DataSet([['', '', ''], true, '', '/'], 'slashes only')]
+    #[DataSet([['a', '', 'b'], true, 'a//b', '/a//b'], 'inner empty segment')]
+    #[DataSet([['a', 'b'], false, 'a/b', '/a/b'], 'rootless')]
+    #[DataSet([['a b', 'c/d'], true, 'a%20b/c%2Fd', '/a%20b/c%2Fd'], 'encoded')]
+    public function testRelativeAndAbsoluteIgnoreEdgeSlashes(array $segments, bool $isAbsolute, string $relative, string $absolute): void
+    {
+        $path = new Path($segments, $isAbsolute);
+
+        Assert::same($path->relative, $relative);
+        Assert::same($path->absolute, $absolute);
+    }
+
+    /**
+     * @param list<string> $segments
+     */
+    private function createForeignPath(array $segments, string $string): PathInterface
+    {
+        return new readonly class ($segments, $string) implements PathInterface, \IteratorAggregate {
+            public bool $isAbsolute;
+            public bool $isEmpty;
+            public string $absolute;
+            public string $relative;
+
+            /**
+             * @param list<string> $segments
+             */
+            public function __construct(
+                private array $segments,
+                private string $string,
+            ) {
+                $this->isAbsolute = true;
+                $this->isEmpty = $segments === [];
+                $this->absolute = $string;
+                $this->relative = \substr($string, 1);
+            }
+
+            public function at(int $index): ?string
+            {
+                return $this->segments[$index] ?? null;
+            }
+
+            public function contains(string $segment): bool
+            {
+                return \in_array($segment, $this->segments, true);
+            }
+
+            public function count(): int
+            {
+                return \count($this->segments);
+            }
+
+            public function getIterator(): \Traversable
+            {
+                return new \ArrayIterator($this->segments);
+            }
+
+            public function offsetExists(mixed $offset): bool
+            {
+                return \is_int($offset) && isset($this->segments[$offset]);
+            }
+
+            public function offsetGet(mixed $offset): ?string
+            {
+                return \is_int($offset) ? $this->segments[$offset] ?? null : null;
+            }
+
+            public function offsetSet(mixed $offset, mixed $value): void {}
+
+            public function offsetUnset(mixed $offset): void {}
+
+            public function equals(mixed $other): bool
+            {
+                return $other === $this;
+            }
+
+            public function toString(): string
+            {
+                return $this->string;
+            }
+
+            public function __toString(): string
+            {
+                return $this->string;
+            }
+        };
     }
 }

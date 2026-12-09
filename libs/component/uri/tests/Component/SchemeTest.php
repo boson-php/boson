@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests\Component;
 
-use Boson\Component\Uri\Component\Scheme\NetworkStandardScheme;
-use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Component\Uri\Component\Scheme;
+use Boson\Component\Uri\Component\Scheme\NetworkStandardScheme;
+use Boson\Component\Uri\Exception\InvalidSchemeException;
 use Boson\Contracts\Uri\Component\SchemeInterface;
 use Testo\Assert;
 use Testo\Data\DataSet;
@@ -172,16 +172,16 @@ final class SchemeTest
 
     public function testFromWithInvalidSchemeThrowsException(): never
     {
-        Expect::exception(\ValueError::class)
-            ->withMessage('"invalid" is not a valid backing value for enum-like Boson\Component\Uri\Component\Scheme');
+        Expect::exception(InvalidSchemeException::class)
+            ->withMessage('"invalid" is not a built-in scheme');
 
         Scheme::from('invalid');
     }
 
     public function testFromWithEmptyStringThrowsException(): never
     {
-        Expect::exception(\ValueError::class)
-            ->withMessage('"" is not a valid backing value for enum-like Boson\Component\Uri\Component\Scheme');
+        Expect::exception(InvalidSchemeException::class)
+            ->withMessage('"" is not a built-in scheme');
 
         Scheme::from('');
     }
@@ -387,7 +387,7 @@ final class SchemeTest
     #[DataSet(['ftp://'])]
     public function testFromWithInvalidSchemesThrowsException(string $invalidScheme): never
     {
-        Expect::exception(\ValueError::class)
+        Expect::exception(InvalidSchemeException::class)
             ->withMessageContaining($invalidScheme);
 
         Scheme::from($invalidScheme);
@@ -509,7 +509,7 @@ final class SchemeTest
     #[DataSet(['HTTPS'], 'uppercase')]
     public function testConstructorRejectsBuiltInScheme(string $name): never
     {
-        Expect::exception(InvalidUriComponentException::class);
+        Expect::exception(InvalidSchemeException::class);
 
         new Scheme($name);
     }
@@ -519,9 +519,31 @@ final class SchemeTest
         Assert::same(new Scheme('Boson')->name, 'boson');
     }
 
+    #[DataSet(['a/b'], 'slash')]
+    #[DataSet(['x:y'], 'colon')]
+    #[DataSet(['ht tp'], 'space')]
+    #[DataSet(['1abc'], 'leading digit')]
+    #[DataSet(['+abc'], 'leading plus')]
+    public function testConstructorRejectsInvalidName(string $name): never
+    {
+        Expect::exception(InvalidSchemeException::class)
+            ->withMessageContaining($name);
+
+        new Scheme($name);
+    }
+
+    #[DataSet(['git+ssh'])]
+    #[DataSet(['view-source'])]
+    #[DataSet(['iris.beep'])]
+    #[DataSet(['A1'])]
+    public function testConstructorAcceptsValidName(string $name): void
+    {
+        Assert::same(new Scheme($name)->name, \strtolower($name));
+    }
+
     public function testConstructorRejectsEmptyName(): never
     {
-        Expect::exception(InvalidUriComponentException::class);
+        Expect::exception(InvalidSchemeException::class);
 
         new Scheme('');
     }
@@ -538,4 +560,26 @@ final class SchemeTest
         Assert::false(Scheme::File instanceof NetworkStandardScheme);
     }
 
+    #[DataSet(['http', true])]
+    #[DataSet(['HTTPS', true])]
+    #[DataSet(['data', true])]
+    #[DataSet(['mailto', false])]
+    public function testIsBuiltin(string $name, bool $expected): void
+    {
+        Assert::same(Scheme::isBuiltin($name), $expected);
+    }
+
+    public function testJsonSerializeReturnsString(): void
+    {
+        Assert::same(\json_encode(Scheme::Https), '"https"');
+        Assert::same(\json_encode(new Scheme('mailto')), '"mailto"');
+    }
+
+    public function testUnserializedSchemeIsEqualButNotIdentical(): void
+    {
+        $scheme = \unserialize(\serialize(Scheme::Https));
+
+        Assert::true($scheme !== Scheme::Https);
+        Assert::true(Scheme::Https->equals($scheme));
+    }
 }

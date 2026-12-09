@@ -8,7 +8,6 @@ use Boson\Component\Uri\Component\Scheme\NetworkStandardScheme;
 use Boson\Component\Uri\Component\Scheme\StandardScheme;
 use Boson\Contracts\Uri\Component\SchemeInterface;
 use Testo\Assert;
-use Testo\Expect;
 use Testo\Test;
 
 #[Test]
@@ -452,6 +451,7 @@ final class StandardSchemeTest
         Assert::same((string) $scheme, 'custom-scheme+with.multiple@special#chars');
         Assert::same($scheme->toString(), 'custom-scheme+with.multiple@special#chars');
     }
+
     public function testNetworkSchemeHasPort(): void
     {
         $scheme = new NetworkStandardScheme('Custom', 8080);
@@ -466,5 +466,4 @@ final class StandardSchemeTest
         Assert::true(new NetworkStandardScheme('custom', 80)->equals(new NetworkStandardScheme('custom', 8080)));
         Assert::true(new NetworkStandardScheme('custom', 80)->equals(new StandardScheme('custom')));
     }
-
 }

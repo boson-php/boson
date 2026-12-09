@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Boson\Component\Uri\Tests\Component;
 
 use Boson\Component\Uri\Component\Query;
+use Boson\Component\Uri\Exception\InvalidQueryException;
 use Boson\Contracts\Uri\Component\QueryInterface;
 use Testo\Assert;
 use Testo\Data\DataSet;
@@ -250,8 +251,10 @@ final class QueryTest
         Assert::instanceOf($query, \Countable::class);
     }
 
-    #[DataSet([['user name' => 'user@domain.com'], 'user%20name=user%40domain.com'], 'space and at')]
-    #[DataSet([['param/name' => 'value?test'], 'param%2Fname=value%3Ftest'], 'slash and question')]
+    #[DataSet([['user name' => 'user@domain.com'], 'user%20name=user@domain.com'], 'space and at')]
+    #[DataSet([['param/name' => 'value?test'], 'param/name=value?test'], 'slash and question')]
+    #[DataSet([['redirect' => 'https://example.com/a?b=1'], 'redirect=https://example.com/a?b%3D1'], 'url value')]
+    #[DataSet([['a;b' => "c'd"], "a%3Bb=c'd"], 'semicolon')]
     #[DataSet([['a' => 'b+c&d=e'], 'a=b%2Bc%26d%3De'], 'plus, ampersand and equals')]
     #[DataSet([['résumé' => 'résumé'], 'r%C3%A9sum%C3%A9=r%C3%A9sum%C3%A9'], 'unicode')]
     #[DataSet([['user😀name' => 'pass😀word'], 'user%F0%9F%98%80name=pass%F0%9F%98%80word'], 'emoji')]
@@ -288,5 +291,47 @@ final class QueryTest
         $query = new Query(['a' => ['x' => null, 'y' => '1']]);
 
         Assert::same($query->toString(), 'a%5Bx%5D&a%5By%5D=1');
+    }
+
+    public function testOffsetOfInvalidTypeIsMissing(): void
+    {
+        $query = new Query(['a' => 'b']);
+
+        Assert::false(isset($query[[]]));
+        Assert::null($query[[]]);
+    }
+
+    public function testIntegerOffsetIsAccessible(): void
+    {
+        $query = new Query([0 => 'a']);
+
+        Assert::true(isset($query[0]));
+        Assert::same($query[0], 'a');
+    }
+
+    public function testJsonSerializeReturnsString(): void
+    {
+        Assert::same(\json_encode(new Query(['page' => '2'])), '"page=2"');
+    }
+
+    public function testGetAsIntRejectsLeadingZeros(): void
+    {
+        $query = new Query(['a' => '05', 'b' => '0']);
+
+        Assert::null($query->getAsInt('a'));
+        Assert::same($query->getAsInt('b'), 0);
+    }
+
+    #[DataSet([['page' => 2], '"page"', 'int'], 'int')]
+    #[DataSet([['debug' => true], '"debug"', 'bool'], 'bool')]
+    #[DataSet([['tags' => ['a', 1.5]], '"tags[1]"', 'float'], 'nested float')]
+    #[DataSet([['a' => ['b' => ['c' => new \stdClass()]]], '"a[b][c]"', 'stdClass'], 'deeply nested object')]
+    public function testNonStringValueThrows(array $parameters, string $name, string $type): never
+    {
+        Expect::exception(InvalidQueryException::class)
+            ->withMessageContaining($name)
+            ->withMessageContaining($type . ' given');
+
+        new Query($parameters);
     }
 }

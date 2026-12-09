@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests\Component;
 
-use Testo\Expect;
-use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Component\Uri\Component\Authority;
 use Boson\Component\Uri\Component\UserInfo;
+use Boson\Component\Uri\Exception\InvalidAuthorityException;
 use Boson\Contracts\Uri\Component\AuthorityInterface;
 use Testo\Assert;
 use Testo\Data\DataSet;
+use Testo\Expect;
 use Testo\Test;
 
 #[Test]
@@ -87,7 +87,7 @@ final class AuthorityTest
 
     public function testUserInfoWithoutCredentialsThrows(): never
     {
-        Expect::exception(InvalidUriComponentException::class);
+        Expect::exception(InvalidAuthorityException::class);
 
         new Authority('example.com', null, new UserInfo(''));
     }
@@ -96,7 +96,7 @@ final class AuthorityTest
     #[DataSet([65536], 'too large')]
     public function testPortOutOfRangeThrows(int $port): never
     {
-        Expect::exception(InvalidUriComponentException::class);
+        Expect::exception(InvalidAuthorityException::class);
 
         new Authority('example.com', $port);
     }
@@ -155,7 +155,6 @@ final class AuthorityTest
         Assert::true($authority2->equals($authority1));
     }
 
-
     #[DataSet([['example.com', 8080], ['example.org', 8080]], 'different host')]
     #[DataSet([['example.com', 8080], ['example.com', 9090]], 'different port')]
     #[DataSet([['example.com', null], ['example.com', 8080]], 'port null vs not null')]
@@ -212,5 +211,56 @@ final class AuthorityTest
     public function testToStringKeepsIpLiteralAsIs(): void
     {
         Assert::same(new Authority('[2001:db8::1]', 443)->toString(), '[2001:db8::1]:443');
+    }
+
+    public function testWithMethodsReturnChangedCopy(): void
+    {
+        $authority = new Authority('example.com', 8080);
+
+        $copy = $authority
+            ->withHost('example.org')
+            ->withPort(null)
+            ->withUserInfo(new UserInfo('user', 'pass'));
+
+        Assert::same($authority->toString(), 'example.com:8080');
+        Assert::same($copy->toString(), 'user:pass@example.org');
+        Assert::null($copy->withUserInfo(null)->userInfo);
+    }
+
+    public function testWithPortOutOfRangeThrows(): never
+    {
+        Expect::exception(InvalidAuthorityException::class);
+
+        new Authority('example.com')->withPort(65536);
+    }
+
+    public function testWithUserInfoWithoutCredentialsThrows(): never
+    {
+        Expect::exception(InvalidAuthorityException::class);
+
+        new Authority('example.com')->withUserInfo(new UserInfo(''));
+    }
+
+    public function testJsonSerializeReturnsString(): void
+    {
+        Assert::same(\json_encode(new Authority('example.com', 8080)), '"example.com:8080"');
+    }
+
+    #[DataSet(['[::1]', '[::1]'], 'ipv6')]
+    #[DataSet(['[v1.fe80::a+en1]', '[v1.fe80::a+en1]'], 'ipvfuture')]
+    #[DataSet(['[fe80::1%eth0]', '[fe80::1%25eth0]'], 'zone id')]
+    public function testIpLiteralIsNotEncoded(string $host, string $expected): void
+    {
+        Assert::same(new Authority($host)->toString(), $expected);
+    }
+
+    #[DataSet(['[x]@evil.com]', '%5Bx%5D%40evil.com%5D'], 'at sign')]
+    #[DataSet(['[a/b]', '%5Ba%2Fb%5D'], 'slash')]
+    #[DataSet(['[a?b#c]', '%5Ba%3Fb%23c%5D'], 'query and fragment')]
+    #[DataSet(['[]', '%5B%5D'], 'empty brackets')]
+    #[DataSet(['[a][b]', '%5Ba%5D%5Bb%5D'], 'nested brackets')]
+    public function testHostWithDelimitersInBracketsIsEncoded(string $host, string $expected): void
+    {
+        Assert::same(new Authority($host)->toString(), $expected);
     }
 }

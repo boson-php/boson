@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests\Component;
 
-use Testo\Expect;
-use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Component\Uri\Component\UserInfo;
+use Boson\Component\Uri\Exception\InvalidUserInfoException;
 use Boson\Contracts\Uri\Component\UserInfoInterface;
 use Testo\Assert;
 use Testo\Data\DataSet;
+use Testo\Expect;
 use Testo\Test;
 
 #[Test]
@@ -37,7 +37,7 @@ final class UserInfoTest
 
     public function testEmptyPasswordThrows(): never
     {
-        Expect::exception(InvalidUriComponentException::class);
+        Expect::exception(InvalidUserInfoException::class);
 
         new UserInfo('username', '');
     }
@@ -61,7 +61,7 @@ final class UserInfoTest
     }
 
     #[DataSet(['user-name_1.0~', 'pass-word_1.0~', 'user-name_1.0~:pass-word_1.0~'], 'unreserved')]
-    #[DataSet(['user:name', 'pass:word', 'user%3Aname:pass%3Aword'], 'colon')]
+    #[DataSet(['user:name', 'pass:word', 'user%3Aname:pass:word'], 'colon')]
     #[DataSet(['user@name', 'pass@word', 'user%40name:pass%40word'], 'at sign')]
     #[DataSet(['user/name', 'pass/word', 'user%2Fname:pass%2Fword'], 'slash')]
     #[DataSet(['user?name', 'pass?word', 'user%3Fname:pass%3Fword'], 'question mark')]
@@ -95,7 +95,6 @@ final class UserInfoTest
         Assert::true($userInfo2->equals($userInfo1));
     }
 
-
     #[DataSet([['user1', 'password'], ['user2', 'password']], 'different user')]
     #[DataSet([['username', 'pass1'], ['username', 'pass2']], 'different password')]
     #[DataSet([['username', 'password'], ['username', null]], 'password vs no password')]
@@ -128,5 +127,18 @@ final class UserInfoTest
     public function testImplementsUserInfoInterface(): void
     {
         Assert::instanceOf(new UserInfo('username'), UserInfoInterface::class);
+    }
+
+    public function testPasswordIsHiddenFromDump(): void
+    {
+        $dump = \print_r(new UserInfo('user', 'secret'), true);
+
+        Assert::false(\str_contains($dump, 'secret'));
+        Assert::true(\str_contains($dump, 'user'));
+    }
+
+    public function testJsonSerializeReturnsString(): void
+    {
+        Assert::same(\json_encode(new UserInfo('user', 'pass')), '"user:pass"');
     }
 }

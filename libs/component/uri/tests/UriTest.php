@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Tests;
 
-use Boson\Component\Uri\Exception\InvalidUriComponentException;
 use Boson\Component\Uri\Component\Authority;
 use Boson\Component\Uri\Component\Path;
 use Boson\Component\Uri\Component\Query;
 use Boson\Component\Uri\Component\Scheme;
 use Boson\Component\Uri\Component\UserInfo;
+use Boson\Component\Uri\Exception\IncompatibleUriComponentsException;
 use Boson\Component\Uri\Uri;
 use Boson\Component\Uri\Url;
 use Boson\Contracts\Uri\UriInterface;
@@ -96,7 +96,7 @@ final class UriTest
     {
         $uri = new Uri(scheme: Scheme::Data, path: new Path(['text', 'plain;charset=utf-8']));
 
-        Assert::same($uri->toString(), 'data:text/plain%3Bcharset%3Dutf-8');
+        Assert::same($uri->toString(), 'data:text/plain;charset=utf-8');
     }
 
     public function testToStringWithAuthority(): void
@@ -115,14 +115,14 @@ final class UriTest
 
     public function testAuthorityWithRootlessPathThrows(): never
     {
-        Expect::exception(InvalidUriComponentException::class);
+        Expect::exception(IncompatibleUriComponentsException::class);
 
         new Uri(authority: new Authority('example.com'), path: new Path(['api']));
     }
 
     public function testNoAuthorityWithPathStartingWithDoubleSlashThrows(): never
     {
-        Expect::exception(InvalidUriComponentException::class);
+        Expect::exception(IncompatibleUriComponentsException::class);
 
         new Uri(path: new Path(['', 'example.com'], true));
     }
@@ -177,7 +177,11 @@ final class UriTest
 
     #[DataSet(['section1', 'section1'], 'plain')]
     #[DataSet(['section with spaces', 'section%20with%20spaces'], 'spaces')]
-    #[DataSet(['section/with/slashes?and=query#hash', 'section%2Fwith%2Fslashes%3Fand%3Dquery%23hash'], 'special chars')]
+    #[DataSet(['section/with/slashes?and=query#hash', 'section/with/slashes?and=query%23hash'], 'special chars')]
+    #[DataSet(['/users/42?tab=1', '/users/42?tab=1'], 'frontend route')]
+    #[DataSet(["a:b@c!$&'()*+,;=d", "a:b@c!$&'()*+,;=d"], 'sub-delims')]
+    #[DataSet(['100%2F', '100%252F'], 'percent sign')]
+    #[DataSet(['a[b]', 'a%5Bb%5D'], 'brackets')]
     #[DataSet(['секция', '%D1%81%D0%B5%D0%BA%D1%86%D0%B8%D1%8F'], 'unicode')]
     #[DataSet(['section😀emoji', 'section%F0%9F%98%80emoji'], 'emoji')]
     #[DataSet(["a\x00\x01b", 'a%00%01b'], 'control chars')]
@@ -188,7 +192,6 @@ final class UriTest
         Assert::same($uri->fragment, $fragment);
         Assert::same($uri->toString(), '/api#' . $expected);
     }
-
 
     public function testEqualsWithSameInstance(): void
     {
@@ -268,12 +271,11 @@ final class UriTest
         Assert::instanceOf(new Uri(), UriInterface::class);
     }
 
-    public function testUrlExtendsUri(): void
+    public function testUrlImplementsUrlInterface(): void
     {
         $scheme = Scheme::from('https');
         $url = new Url($scheme, new Authority('example.com'), new Path(['api'], true), new Query(['a' => 'b']), 'top');
 
-        Assert::instanceOf($url, Uri::class);
         Assert::instanceOf($url, UrlInterface::class);
         Assert::same($url->scheme, $scheme);
         Assert::same($url->toString(), 'https://example.com/api?a=b#top');
@@ -313,5 +315,54 @@ final class UriTest
 
         Assert::same($uri->toString(), $expected);
         Assert::same((string) $uri, $expected);
+    }
+
+    public function testWithMethodsReturnChangedCopy(): void
+    {
+        $uri = new Uri(path: new Path(['a'], true));
+
+        $copy = $uri->withQuery(new Query(['b' => '1']))->withFragment('c');
+
+        Assert::same($uri->toString(), '/a');
+        Assert::same($copy->toString(), '/a?b=1#c');
+    }
+
+    public function testUrlWithMethodsReturnUrl(): void
+    {
+        $url = new Url(Scheme::Https, new Authority('example.com'));
+
+        Assert::instanceOf($url->withPath(new Path(['a'], true)), Url::class);
+        Assert::same($url->withScheme(Scheme::Http)->toString(), 'http://example.com');
+    }
+
+    public function testWithAuthorityChecksPath(): never
+    {
+        $uri = new Uri(path: new Path(['', 'evil.com'], true), authority: new Authority('example.com'));
+
+        Expect::exception(IncompatibleUriComponentsException::class);
+
+        $uri->withAuthority(null);
+    }
+
+    public function testJsonSerializeReturnsString(): void
+    {
+        $url = new Url(Scheme::Https, new Authority('example.com'), new Path(['a'], true));
+
+        Assert::same(\json_encode(['url' => $url]), '{"url":"https:\/\/example.com\/a"}');
+        Assert::same(\json_encode(new Uri(path: new Path(['a'], true))), '"\/a"');
+    }
+
+    #[DataSet([['a:b'], 'a%3Ab'], 'first segment')]
+    #[DataSet([['a:b', 'c:d'], 'a%3Ab/c:d'], 'only first segment')]
+    #[DataSet([['a', 'c:d'], 'a/c:d'], 'second segment')]
+    public function testColonInFirstSegmentOfRelativeReferenceIsEncoded(array $segments, string $expected): void
+    {
+        Assert::same(new Uri(path: new Path($segments))->toString(), $expected);
+    }
+
+    public function testColonInPathOfUriWithSchemeIsKept(): void
+    {
+        Assert::same(new Url(new Scheme('urn'), path: new Path(['isbn:0451450523']))->toString(), 'urn:isbn:0451450523');
+        Assert::same(new Uri(path: new Path(['a:b'], true))->toString(), '/a:b');
     }
 }
