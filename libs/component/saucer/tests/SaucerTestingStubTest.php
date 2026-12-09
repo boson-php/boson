@@ -95,4 +95,18 @@ final class SaucerTestingStubTest
 
         Assert::false($stub->saucer_window_visible());
     }
+
+    public function testMethodCallRegisteredFromHandlerIsKept(): void
+    {
+        $stub = new SaucerTestingStub();
+
+        $stub->onMethodCall('saucer_window_show', static function () use ($stub): int {
+            $stub->onMethodCall('saucer_window_show', static fn(): int => 2);
+
+            return 1;
+        });
+
+        Assert::same($stub->saucer_window_show(), 1);
+        Assert::same($stub->saucer_window_show(), 2);
+    }
 }

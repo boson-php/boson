@@ -35,7 +35,11 @@ final class DesktopEnvironmentTest
 
     #[DataSet([OperatingSystem::Linux, 'KDE', DesktopEnvironment::QT], 'linux kde')]
     #[DataSet([OperatingSystem::Linux, 'kde', DesktopEnvironment::QT], 'linux kde in lower case')]
+    #[DataSet([OperatingSystem::Linux, 'KDE:Plasma', DesktopEnvironment::QT], 'linux kde in list')]
+    #[DataSet([OperatingSystem::Linux, 'X-Custom:KDE', DesktopEnvironment::QT], 'linux kde at the end of list')]
+    #[DataSet([OperatingSystem::Linux, 'LXQt', DesktopEnvironment::QT], 'linux lxqt')]
     #[DataSet([OperatingSystem::Linux, 'GNOME', DesktopEnvironment::GTK], 'linux gnome')]
+    #[DataSet([OperatingSystem::Linux, 'ubuntu:GNOME', DesktopEnvironment::GTK], 'linux gnome in list')]
     #[DataSet([OperatingSystem::Linux, '', DesktopEnvironment::GTK], 'linux without desktop')]
     #[DataSet([OperatingSystem::BSD, 'KDE', DesktopEnvironment::QT], 'bsd kde')]
     #[DataSet([OperatingSystem::Windows, 'KDE', DesktopEnvironment::Other], 'windows')]

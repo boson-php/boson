@@ -35,10 +35,6 @@ final class LibraryDetectorTest
         'linux with unknown desktop environment',
     )]
     #[DataSet(
-        [OperatingSystem::BSD, CpuArchitecture::Amd64, DesktopEnvironment::QT, 'libboson-linux-qt-x86_64.so'],
-        'bsd qt',
-    )]
-    #[DataSet(
         [OperatingSystem::MacOS, CpuArchitecture::Amd64, DesktopEnvironment::Other, 'libboson-darwin-universal.dylib'],
         'macos intel',
     )]
@@ -73,8 +69,11 @@ final class LibraryDetectorTest
 
     #[DataSet([OperatingSystem::Windows, CpuArchitecture::Arm64], 'windows arm64')]
     #[DataSet([OperatingSystem::Windows, CpuArchitecture::Other], 'windows unknown')]
+    #[DataSet([OperatingSystem::Windows, CpuArchitecture::x86], 'windows x86')]
+    #[DataSet([OperatingSystem::Linux, CpuArchitecture::x86], 'linux x86')]
+    #[DataSet([OperatingSystem::MacOS, CpuArchitecture::x86], 'macos x86')]
+    #[DataSet([OperatingSystem::MacOS, CpuArchitecture::Arm], 'macos arm')]
     #[DataSet([OperatingSystem::Linux, CpuArchitecture::Arm64], 'linux arm64')]
-    #[DataSet([OperatingSystem::BSD, CpuArchitecture::Arm], 'bsd arm')]
     #[DataSet([OperatingSystem::MacOS, CpuArchitecture::Other], 'macos unknown')]
     public function testUnsupportedArchitectureIsRejected(OperatingSystem $os, CpuArchitecture $arch): never
     {
@@ -85,11 +84,33 @@ final class LibraryDetectorTest
         echo $detector->name;
     }
 
-    public function testUnsupportedOperatingSystemIsRejected(): never
+    #[DataSet([OperatingSystem::Other], 'unknown')]
+    #[DataSet([OperatingSystem::BSD], 'bsd')]
+    public function testUnsupportedOperatingSystemIsRejected(OperatingSystem $os): never
+    {
+        $detector = new LibraryDetector($os, CpuArchitecture::Amd64, DesktopEnvironment::Other);
+
+        Expect::exception(UnsupportedOperatingSystemException::class);
+
+        echo $detector->name;
+    }
+
+    public function testUnsupportedArchitectureMessageContainsRejectedArchitecture(): never
+    {
+        $detector = new LibraryDetector(OperatingSystem::Linux, CpuArchitecture::Arm64, DesktopEnvironment::GTK);
+
+        Expect::exception(UnsupportedArchitectureException::class)
+            ->withMessageContaining('Arm64');
+
+        echo $detector->name;
+    }
+
+    public function testUnsupportedOperatingSystemMessageContainsRejectedOperatingSystem(): never
     {
         $detector = new LibraryDetector(OperatingSystem::Other, CpuArchitecture::Amd64, DesktopEnvironment::Other);
 
-        Expect::exception(UnsupportedOperatingSystemException::class);
+        Expect::exception(UnsupportedOperatingSystemException::class)
+            ->withMessageContaining('Other');
 
         echo $detector->name;
     }
