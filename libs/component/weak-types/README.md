@@ -5,7 +5,7 @@
 ---
 
 <p align="center">
-    <a href="https://packagist.org/packages/boson-php/weak-types"><img src="https://poser.pugx.org/boson-php/weak-types/require/php?style=for-the-badge" alt="PHP 8.4+"></a>
+    <a href="https://packagist.org/packages/boson-php/weak-types"><img src="https://poser.pugx.org/boson-php/weak-types/require/php?style=for-the-badge" alt="PHP 8.5+"></a>
     <a href="https://packagist.org/packages/boson-php/weak-types"><img src="https://poser.pugx.org/boson-php/weak-types/version?style=for-the-badge" alt="Latest Stable Version"></a>
     <a href="https://packagist.org/packages/boson-php/weak-types"><img src="https://poser.pugx.org/boson-php/weak-types/v/unstable?style=for-the-badge" alt="Latest Unstable Version"></a>
     <a href="https://raw.githubusercontent.com/boson-php/boson/blob/master/LICENSE"><img src="https://poser.pugx.org/boson-php/weak-types/license?style=for-the-badge" alt="License MIT"></a>
