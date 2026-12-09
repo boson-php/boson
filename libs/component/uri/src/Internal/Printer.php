@@ -32,7 +32,11 @@ abstract readonly class Printer
      */
     final protected static function encode(string $value, array $except = []): string
     {
-        $decode = \array_combine(\array_map(\rawurlencode(...), $except), $except);
+        $decode = [];
+
+        foreach ($except as $char) {
+            $decode[\rawurlencode($char)] = $char;
+        }
 
         return \strtr(\rawurlencode($value), $decode);
     }
