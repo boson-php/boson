@@ -4,58 +4,126 @@ declare(strict_types=1);
 
 namespace Boson\Component\WeakType\Tests;
 
-use Boson\Component\WeakType\Tests\WeakClosureTest\ParentStub;
+use Boson\Component\WeakType\Exception\ObjectReleasedException;
+use Boson\Component\WeakType\Tests\WeakClosureTest\ChildStub;
+use Boson\Component\WeakType\Tests\WeakClosureTest\MagicStub;
 use Boson\Component\WeakType\Tests\WeakClosureTest\StaticStub;
 use Boson\Component\WeakType\WeakClosure;
-use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Testo\Assert;
+use Testo\Expect;
+use Testo\Test;
 
-#[Group('boson-php/weak-types')]
-final class WeakClosureTest extends TestCase
+#[Test]
+final class WeakClosureTest
 {
-    public function testCreateReturnsSameInstance(): void
+    public function testStaticClosureIsReturnedAsIs(): void
     {
-        $closure = WeakClosure::create(static function () {
-            return 123;
-        });
+        $closure = static fn(): int => 123;
 
-        self::assertSame($closure, WeakClosure::create($closure));
+        Assert::same(WeakClosure::create($closure), $closure);
     }
 
-    public function testInstanceMethodWhileObjectAlive(): void
+    public function testStaticMethodIsReturnedAsIs(): void
+    {
+        $closure = StaticStub::value(...);
+
+        Assert::same(WeakClosure::create($closure), $closure);
+        Assert::same($closure(), 10);
+    }
+
+    public function testFromStaticClosure(): void
+    {
+        $closure = static fn(int $value): int => $value * 2;
+        $weak = WeakClosure::from($closure);
+
+        Assert::same($weak(21), 42);
+        Assert::same($weak->toClosure(), $closure);
+    }
+
+    public function testFromBoundClosure(): void
     {
         $object = new class {
-            public function foo(): int
+            public function foo(int $value): int
             {
-                return 42;
+                return $value * 2;
             }
         };
 
-        $closure = WeakClosure::create($object->foo(...));
+        $weak = WeakClosure::from($object->foo(...));
 
-        self::assertSame(42, $closure());
+        Assert::same($weak(21), 42);
+        Assert::same($weak->toClosure()(21), 42);
     }
 
-    public function testInstanceMethodAfterGarbageCollectionThrows(): void
+    public function testFromDoesNotKeepObjectAlive(): void
     {
-        $closure = (function () {
-            $object = new class {
-                public function foo(): int
-                {
-                    return 42;
-                }
-            };
+        $object = new class {
+            public function foo(): void {}
+        };
 
-            return WeakClosure::create($object->foo(...));
-        })();
+        $reference = \WeakReference::create($object);
+        $weak = WeakClosure::from($object->foo(...));
 
-        gc_collect_cycles();
+        unset($object);
 
-        $this->expectException(\RuntimeException::class);
+        Assert::null($reference->get());
+
+        Expect::exception(ObjectReleasedException::class);
+
+        $weak();
+    }
+
+    public function testToClosureCallAfterReleaseFails(): void
+    {
+        $object = new class {
+            public function foo(): void {}
+        };
+
+        $closure = WeakClosure::from($object->foo(...))->toClosure();
+
+        unset($object);
+
+        Expect::exception(ObjectReleasedException::class);
+
         $closure();
     }
 
-    public function testProtectedMethodScopeIsPreserved(): void
+    public function testAnonymousClosure(): void
+    {
+        $object = new class {
+            private int $value = 42;
+
+            public function get(): \Closure
+            {
+                return function (int $add): int {
+                    return $this->value + $add;
+                };
+            }
+        };
+
+        Assert::same(WeakClosure::create($object->get())(1), 43);
+    }
+
+    public function testAnonymousClosureKeepsDeclaringScope(): void
+    {
+        $object = new ChildStub();
+
+        Assert::same(WeakClosure::create($object->getAnonymous())(), 'parent private');
+    }
+
+    public function testPublicMethod(): void
+    {
+        $object = new class {
+            public function foo(int $value): int
+            {
+                return $value * 2;
+            }
+        };
+
+        Assert::same(WeakClosure::create($object->foo(...))(21), 42);
+    }
+
+    public function testProtectedMethod(): void
     {
         $object = new class {
             protected function foo(): int
@@ -69,65 +137,14 @@ final class WeakClosureTest extends TestCase
             }
         };
 
-        $closure = WeakClosure::create($object->get());
-
-        self::assertSame(123, $closure());
+        Assert::same(WeakClosure::create($object->get())(), 123);
     }
 
-    public function testInheritedMethodAfterGarbageCollection(): void
+    public function testPrivateParentMethod(): void
     {
-        $closure = (function () {
-            $object = new class extends ParentStub {
-                public function get(): \Closure
-                {
-                    return $this->value(...);
-                }
-            };
+        $object = new ChildStub();
 
-            return WeakClosure::create($object->get());
-        })();
-
-        gc_collect_cycles();
-
-        $this->expectException(\RuntimeException::class);
-        $closure();
-    }
-
-    public function testStaticMethodIsCallableAfterGc(): void
-    {
-        $closure = WeakClosure::create(StaticStub::value(...));
-
-        gc_collect_cycles();
-
-        self::assertSame(10, $closure());
-    }
-
-    public function testPureClosureIsNotWeakReferenced(): void
-    {
-        $closure = WeakClosure::create(fn () => 123);
-
-        gc_collect_cycles();
-
-        self::assertSame(123, $closure());
-    }
-
-    public function testRepeatedInvocationAfterGcAlwaysFails(): void
-    {
-        $closure = (function () {
-            $object = new class {
-                public function foo(): int { return 1; }
-            };
-            return WeakClosure::create($object->foo(...));
-        })();
-
-        gc_collect_cycles();
-
-        try {
-            $closure();
-        } catch (\RuntimeException) {}
-
-        $this->expectException(\RuntimeException::class);
-        $closure();
+        Assert::same(WeakClosure::create($object->getMethod())(), 'parent private');
     }
 
     public function testInvokeMethod(): void
@@ -139,8 +156,127 @@ final class WeakClosureTest extends TestCase
             }
         };
 
-        $closure = WeakClosure::create($object(...));
+        Assert::same(WeakClosure::create($object(...))(), 7);
+    }
 
-        self::assertSame(7, $closure());
+    public function testMagicMethod(): void
+    {
+        $object = new MagicStub();
+
+        Assert::same(WeakClosure::create($object->undefined(...))(1, 2), 'undefined(1, 2)');
+    }
+
+    public function testInaccessibleMethodCallsMagicMethod(): void
+    {
+        $object = new MagicStub();
+
+        Assert::same(WeakClosure::create($object->hidden(...))(1), 'hidden(1)');
+    }
+
+    public function testWeakClosureIsNotWrappedTwice(): void
+    {
+        $object = new class {
+            public function foo(): int
+            {
+                return 42;
+            }
+        };
+
+        $weak = WeakClosure::from($object->foo(...));
+
+        Assert::same(WeakClosure::from($weak->toClosure()), $weak);
+        Assert::same(WeakClosure::create(WeakClosure::create($object->foo(...)))(), 42);
+    }
+
+    public function testInternalMethod(): void
+    {
+        $object = new \ArrayObject([1, 2, 3]);
+
+        Assert::same(WeakClosure::create($object->count(...))(), 3);
+    }
+
+    public function testNamedArguments(): void
+    {
+        $object = new class {
+            public function foo(int $a, int $b): int
+            {
+                return $a - $b;
+            }
+        };
+
+        Assert::same(WeakClosure::create($object->foo(...))(b: 1, a: 3), 2);
+    }
+
+    public function testMethodClosureDoesNotKeepObjectAlive(): void
+    {
+        $object = new class {
+            public function foo(): void {}
+        };
+
+        $reference = \WeakReference::create($object);
+        $closure = WeakClosure::create($object->foo(...));
+
+        unset($object);
+
+        Assert::null($reference->get());
+    }
+
+    public function testAnonymousClosureDoesNotKeepObjectAlive(): void
+    {
+        $object = new class {
+            public function get(): \Closure
+            {
+                return function (): void {};
+            }
+        };
+
+        $reference = \WeakReference::create($object);
+        $closure = WeakClosure::create($object->get());
+
+        unset($object);
+
+        Assert::null($reference->get());
+    }
+
+    public function testCallAfterReleaseFails(): void
+    {
+        $closure = (static function (): \Closure {
+            $object = new class {
+                public function foo(): int
+                {
+                    return 42;
+                }
+            };
+
+            return WeakClosure::create($object->foo(...));
+        })();
+
+        Expect::exception(ObjectReleasedException::class)
+            ->withMessage('Cannot call the closure, its bound instance of class@anonymous has already been released');
+
+        $closure();
+    }
+
+    public function testRepeatedCallAfterReleaseFails(): void
+    {
+        $closure = (static function (): \Closure {
+            $object = new class {
+                public function foo(): int
+                {
+                    return 1;
+                }
+            };
+
+            return WeakClosure::create($object->foo(...));
+        })();
+
+        try {
+            $closure();
+        } catch (ObjectReleasedException) {
+        }
+
+        Expect::exception(ObjectReleasedException::class);
+
+        $closure();
     }
 }

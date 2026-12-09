@@ -6,8 +6,22 @@ namespace Boson\Component\WeakType\Tests\WeakClosureTest;
 
 abstract class ParentStub
 {
-    protected function value(): int
+    private string $secret = 'parent private';
+
+    private function secret(): string
     {
-        return 5;
+        return $this->secret;
+    }
+
+    public function getMethod(): \Closure
+    {
+        return $this->secret(...);
+    }
+
+    public function getAnonymous(): \Closure
+    {
+        return function (): string {
+            return $this->secret;
+        };
     }
 }
