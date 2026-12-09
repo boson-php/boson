@@ -75,8 +75,8 @@ interface QueryInterface extends
      * Returns all query parameters as an array.
      *
      * Note: The keys of the resulting array are NOT always strings, since
-     *       PHP casts integer-like array keys (for example, the name of
-     *       the `?42=value` parameter) to an {@see int}.
+     *       PHP casts integer-like array keys (e.g. the name of
+     *       the "?42=value" parameter) to an {@see int}.
      *
      * @return array<array-key, string|array<array-key, string|array<array-key, mixed>|null>|null>
      */

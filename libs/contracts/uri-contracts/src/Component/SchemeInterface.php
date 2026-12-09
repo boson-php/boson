@@ -28,7 +28,7 @@ interface SchemeInterface extends UriComponentInterface
      * case-insensitive, the canonical form is lowercase and documents that
      * specify schemes must do so with lowercase letters. An implementation
      * should accept uppercase letters as equivalent to lowercase in scheme
-     * names (e.g., allow "HTTP" as well as "http") for the sake of
+     * names (e.g. allow "HTTP" as well as "http") for the sake of
      * robustness but should only produce lowercase scheme names for
      * consistency.
      *

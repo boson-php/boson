@@ -21,7 +21,7 @@ interface UserInfoInterface extends UriComponentInterface
      *    username
      * ```
      *
-     * Please note that an empty username may indicate its absence, but
+     * An empty username may indicate its absence, but
      * the presence of {@see UserInfoInterface}, for example:
      *
      * ```

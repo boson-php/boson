@@ -167,17 +167,6 @@ final readonly class Scheme implements
         'wss' => self::Wss,
     ];
 
-    /**
-     * Gets the (lowercase) name of the scheme.
-     *
-     * ```
-     * $scheme = new Scheme('MailTo');
-     *
-     * assert($scheme->name === 'mailto');
-     * ```
-     *
-     * @var non-empty-lowercase-string
-     */
     public string $name;
 
     /**
@@ -300,7 +289,7 @@ final readonly class Scheme implements
      *
      * @param non-empty-string $value
      *
-     * @throws InvalidSchemeException if there is no matching case defined
+     * @throws InvalidSchemeException in case of there is no matching case defined
      */
     public static function from(string $value): StandardScheme
     {
@@ -391,15 +380,6 @@ final readonly class Scheme implements
                 && $other->name === $this->name);
     }
 
-    /**
-     * Returns the (lowercase) name of the scheme.
-     *
-     * ```
-     * assert(new Scheme('MailTo')->toString() === 'mailto');
-     * ```
-     *
-     * @return non-empty-lowercase-string
-     */
     public function toString(): string
     {
         return $this->name;

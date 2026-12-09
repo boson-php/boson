@@ -17,23 +17,11 @@ use Boson\Contracts\Uri\Component\UserInfoInterface;
  * echo $info; // "user:pass"
  * ```
  *
- * The values are provided decoded, while the string representation
- * is encoded.
- *
- * ```
- * $info = new UserInfo('user:name', 'p@ss');
- *
- * assert($info->username === 'user:name');
- * assert((string) $info === 'user%3Aname:p%40ss');
- * ```
  */
 final readonly class UserInfo implements
     UserInfoInterface,
     \JsonSerializable
 {
-    /**
-     * @var non-empty-string|null
-     */
     public ?string $password;
 
     /**

@@ -11,10 +11,6 @@ use Boson\Contracts\Uri\Component\QueryInterface;
 /**
  * Implementation of the query component of the URI.
  *
- * The query is a map of (decoded) parameter names to their values, where
- * a value is a string, a nested map (list) or {@see null} for a parameter
- * without a value.
- *
  * ```
  * $query = new Query([
  *     'page' => '2',
@@ -23,16 +19,6 @@ use Boson\Contracts\Uri\Component\QueryInterface;
  * ]);
  *
  * echo $query; // "page=2&debug&tags%5B0%5D=a&tags%5B1%5D=b"
- * ```
- *
- * The values are provided decoded, while the string representation
- * is encoded.
- *
- * ```
- * $query = new Query(['q' => 'hello world']);
- *
- * assert($query->get('q') === 'hello world');
- * assert((string) $query === 'q=hello%20world');
  * ```
  *
  * @template-implements \IteratorAggregate<string, string|null|array<array-key, mixed>>
@@ -117,45 +103,11 @@ final readonly class Query implements
         return new self($query->toArray());
     }
 
-    /**
-     * Checks whether the query contains the parameter with the given
-     * (decoded) name, including a parameter without a value.
-     *
-     * ```
-     * $query = new Query(['page' => '2', 'debug' => null]);
-     *
-     * assert($query->has('page') === true);
-     * assert($query->has('debug') === true);
-     * assert($query->has('limit') === false);
-     * ```
-     */
     public function has(string $name): bool
     {
         return \array_key_exists($name, $this->parameters);
     }
 
-    /**
-     * Returns the (decoded) string value of the parameter.
-     *
-     * The default value is returned in case of the parameter is missing
-     * or its value is not a string (a nested map).
-     *
-     * ```
-     * $query = new Query(['page' => '2', 'debug' => null, 'tags' => ['a']]);
-     *
-     * assert($query->get('page') === '2');
-     * assert($query->get('limit') === null);
-     * assert($query->get('limit', '10') === '10');
-     * assert($query->get('tags', 'none') === 'none');
-     * ```
-     *
-     * Note: A parameter without a value (e.g. "?debug") is {@see null},
-     *       even if the default value is passed.
-     *
-     * ```
-     * assert($query->get('debug', 'none') === null);
-     * ```
-     */
     public function get(string $name, ?string $default = null): ?string
     {
         if (!\array_key_exists($name, $this->parameters)) {
@@ -229,20 +181,6 @@ final readonly class Query implements
         return \filter_var($value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE) ?? $default;
     }
 
-    /**
-     * Returns the value of the parameter as a (decoded) nested map.
-     *
-     * The default value is returned in case of the parameter is missing
-     * or its value is not a nested map.
-     *
-     * ```
-     * $query = new Query(['tags' => ['a', 'b'], 'page' => '2']);
-     *
-     * assert($query->getAsArray('tags') === ['a', 'b']);
-     * assert($query->getAsArray('page') === []);
-     * assert($query->getAsArray('limit', ['10']) === ['10']);
-     * ```
-     */
     public function getAsArray(string $name, array $default = []): array
     {
         $value = $this->parameters[$name] ?? null;
@@ -250,15 +188,6 @@ final readonly class Query implements
         return \is_array($value) ? $value : $default;
     }
 
-    /**
-     * Returns all the (decoded) parameters.
-     *
-     * ```
-     * $query = new Query(['page' => '2', 'debug' => null]);
-     *
-     * assert($query->toArray() === ['page' => '2', 'debug' => null]);
-     * ```
-     */
     public function toArray(): array
     {
         return $this->parameters;
@@ -342,16 +271,6 @@ final readonly class Query implements
         }
     }
 
-    /**
-     * Returns the number of (top-level) parameters.
-     *
-     * ```
-     * assert(count(new Query(['page' => '2', 'tags' => ['a', 'b']])) === 2);
-     * assert(count(new Query()) === 0);
-     * ```
-     *
-     * @return int<0, max>
-     */
     public function count(): int
     {
         return \count($this->parameters);

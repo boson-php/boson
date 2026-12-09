@@ -7,7 +7,7 @@ namespace Boson\Component\Uri\Component\Scheme;
 use Boson\Component\Uri\Component\Scheme;
 
 /**
- * A built-in (standard) scheme of a network protocol (e.g. `http` or `https`),
+ * A built-in (standard) scheme of a network protocol (e.g. "http" or "https"),
  * available through the {@see Scheme} constants.
  *
  * Unlike other schemes, a network one ALWAYS has a known default port,

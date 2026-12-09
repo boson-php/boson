@@ -29,15 +29,6 @@ readonly class StandardScheme implements
     SchemeInterface,
     \JsonSerializable
 {
-    /**
-     * Gets the (lowercase) name of the scheme.
-     *
-     * ```
-     * assert(Scheme::Data->name === 'data');
-     * ```
-     *
-     * @var non-empty-lowercase-string
-     */
     public string $name;
 
     /**
@@ -70,15 +61,6 @@ readonly class StandardScheme implements
                 && $other->name === $this->name);
     }
 
-    /**
-     * Returns the (lowercase) name of the scheme.
-     *
-     * ```
-     * assert(Scheme::Https->toString() === 'https');
-     * ```
-     *
-     * @return non-empty-lowercase-string
-     */
     final public function toString(): string
     {
         return $this->name;

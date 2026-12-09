@@ -18,23 +18,11 @@ use Boson\Contracts\Uri\Component\UserInfoInterface;
  * echo $authority; // "user:pass@example.com:8080"
  * ```
  *
- * The values are provided decoded, while the string representation
- * is encoded.
- *
- * ```
- * $authority = new Authority('my host');
- *
- * assert($authority->host === 'my host');
- * assert((string) $authority === 'my%20host');
- * ```
  */
 final readonly class Authority implements
     AuthorityInterface,
     \JsonSerializable
 {
-    /**
-     * @var int<0, 65535>|null
-     */
     public ?int $port;
 
     /**
@@ -113,6 +101,8 @@ final readonly class Authority implements
      *
      * echo $authority->withHost('example.org'); // "example.org:8080"
      * ```
+     *
+     * @api
      */
     public function withHost(string $host): self
     {
@@ -134,6 +124,8 @@ final readonly class Authority implements
      * echo $authority->withPort(8080);                // "example.com:8080"
      * echo $authority->withPort(8080)->withPort(null); // "example.com"
      * ```
+     *
+     * @api
      *
      * @param int<0, 65535>|null $port
      *
@@ -159,6 +151,8 @@ final readonly class Authority implements
      * echo $authority->withUserInfo(new UserInfo('user', 'pass')); // "user:pass@example.com"
      * echo $authority->withUserInfo(null);                         // "example.com"
      * ```
+     *
+     * @api
      *
      * @throws InvalidAuthorityException in case of the user info contains
      *         no credentials

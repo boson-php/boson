@@ -80,6 +80,8 @@ final class Url extends UriBase implements UrlInterface
      *
      * echo $url->withScheme(Scheme::Http); // "http://example.com"
      * ```
+     *
+     * @api
      */
     public function withScheme(SchemeInterface $scheme): static
     {

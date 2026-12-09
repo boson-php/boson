@@ -52,15 +52,15 @@ interface PathInterface extends
     /**
      * Indicates whether the path is absolute (starts with a leading slash).
      *
-     * An absolute path starts with `/` (e.g., "/users/profile"), while a
-     * relative path does not (e.g., "users/profile").
+     * An absolute path starts with a slash ("/") character (e.g. "/users/profile"),
+     * while a relative path does not (e.g. "users/profile").
      */
     public bool $isAbsolute {
         get;
     }
 
     /**
-     * Returns {@see true} if the path is empty (has no path segments).
+     * Indicates whether the path is empty (has no segments).
      *
      * Note: The root path ("/") is NOT empty, since it contains
      *       one (empty) segment.
@@ -72,7 +72,7 @@ interface PathInterface extends
     /**
      * Gets the absolute path as a string.
      *
-     * Please note that when retrieving an explicit absolute path, the
+     * When retrieving an explicit absolute path, the
      * leading and the trailing empty segments (the leading and the
      * trailing slashes) are ignored, while the empty segments between
      * others are kept. This means that the value ALWAYS starts with
@@ -113,9 +113,9 @@ interface PathInterface extends
      * header('Location: ' . $uri->path->absolute); // "/evil.com"
      * ```
      *
-     * NOTE: The resulting string MUST be escaped into URI format according
-     * to the specification (specification standard may be implementation
-     * dependent, for example WhatWG, RFC3986, etc.)
+     * Note: The resulting string MUST be escaped into URI format according
+     *       to the specification (specification standard may be implementation
+     *       dependent, e.g. WHATWG URL Standard, RFC 3986, etc.)
      *
      * @link https://nvd.nist.gov/vuln/detail/CVE-2018-14574
      * @link https://url.spec.whatwg.org/
@@ -130,7 +130,7 @@ interface PathInterface extends
     /**
      * Gets the relative path as a string.
      *
-     * Please note that when retrieving an explicit relative path, the
+     * When retrieving an explicit relative path, the
      * leading and the trailing empty segments (the leading and the
      * trailing slashes) are ignored, while the empty segments between
      * others are kept. This means that the value never starts and never
@@ -158,10 +158,12 @@ interface PathInterface extends
      * }
      * ```
      *
-     * NOTE: The resulting string MUST be escaped into URI format according
-     * to the specification (specification standard may be implementation
-     * dependent, for example {@link https://url.spec.whatwg.org/ WhatWG},
-     * {@link https://datatracker.ietf.org/doc/html/rfc3986 RFC-3986}, etc.)
+     * Note: The resulting string MUST be escaped into URI format according
+     *       to the specification (specification standard may be implementation
+     *       dependent, e.g. WHATWG URL Standard, RFC 3986, etc.)
+     *
+     * @link https://url.spec.whatwg.org/
+     * @link https://datatracker.ietf.org/doc/html/rfc3986
      */
     public string $relative {
         get;
@@ -178,7 +180,7 @@ interface PathInterface extends
      *
      * @param int<0, max> $index
      *
-     * @throws InvalidArgumentExceptionInterface if an invalid path index is provided
+     * @throws InvalidArgumentExceptionInterface in case of an invalid path index is provided
      */
     public function at(int $index): ?string;
 
@@ -187,9 +189,11 @@ interface PathInterface extends
      * Otherwise, returns {@see false}.
      *
      * The URI path component is generally CASE-SENSITIVE according to the
-     * RFC-3986 spec ({@link https://datatracker.ietf.org/doc/html/rfc3986}).
+     * RFC 3986.
      *
      * The path (segment) value is expected decoded (without percent-encoding).
+     *
+     * @link https://datatracker.ietf.org/doc/html/rfc3986
      */
     public function contains(string $segment): bool;
 

@@ -74,6 +74,8 @@ final class Uri extends UriBase
      * echo $uri->withScheme(Scheme::Http); // "http://example.com"
      * echo $uri->withScheme(null);         // "//example.com"
      * ```
+     *
+     * @api
      */
     public function withScheme(?SchemeInterface $scheme): static
     {

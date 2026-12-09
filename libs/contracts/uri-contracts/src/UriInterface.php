@@ -39,8 +39,8 @@ use Boson\Contracts\ValueObject\StringValueObjectInterface;
  * ```
  *
  * Note: An "undefined" component and an "empty" component are NOT the same:
- *       The `http://example.com/?` contains an empty query, while the
- *       `http://example.com/` does not contain a query at all.
+ *       The "http://example.com/?" contains an empty query, while the
+ *       "http://example.com/" does not contain a query at all.
  *
  * The values of the components (a path segment, a query parameter, a host,
  * a username, a password and a fragment) are provided decoded, i.e.
@@ -55,7 +55,7 @@ use Boson\Contracts\ValueObject\StringValueObjectInterface;
  * ```
  *
  * Note: The set of components and their types make it possible to describe
- *       a URI of the generic syntax (for example, the RFC 3986). However,
+ *       a URI of the generic syntax (e.g. the RFC 3986). However,
  *       the interface does NOT guarantee compliance with any specification:
  *       The rules of parsing, validation, normalization, comparison and
  *       encoding are defined by the implementation.

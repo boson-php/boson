@@ -11,24 +11,11 @@ use Boson\Contracts\Uri\Component\PathInterface;
 /**
  * Implementation of the path component of the URI.
  *
- * The path is a list of (decoded) segments, which is either absolute
- * (starts with a slash) or rootless.
- *
  * ```
  * echo new Path(['users', '42'], true); // "/users/42"
  * echo new Path(['users', '42']);       // "users/42"
  * echo new Path([''], true);            // "/"
  * echo new Path();                      // ""
- * ```
- *
- * The segments are provided decoded, while the string representation
- * is encoded.
- *
- * ```
- * $path = new Path(['hello world'], true);
- *
- * assert($path->at(0) === 'hello world');
- * assert((string) $path === '/hello%20world');
  * ```
  *
  * @template-implements \IteratorAggregate<int<0, max>, string>
@@ -42,49 +29,10 @@ final class Path implements
         get => $this->segments === [];
     }
 
-    /**
-     * Gets the (encoded) path, which ALWAYS starts with a single slash
-     * and never ends with a slash, e.g. for the routing.
-     *
-     * ```
-     * | path    | absolute |
-     * |---------|----------|
-     * |         | /        |
-     * | /       | /        |
-     * | /a/b/   | /a/b     |
-     * | /a/b//  | /a/b     |
-     * | //a/b   | /a/b     |
-     * | /a//b   | /a//b    |
-     * | a/b     | /a/b     |
-     * ```
-     *
-     * The leading empty segments are ignored too, since the "//a" is NOT
-     * a path when used as a URI reference (e.g. in the "Location" header),
-     * but the "a" authority (an open redirect, see the CVE-2018-14574).
-     *
-     * @link https://nvd.nist.gov/vuln/detail/CVE-2018-14574
-     */
     public string $absolute {
         get => '/' . $this->relative;
     }
 
-    /**
-     * Gets the (encoded) path, which never starts and never ends with
-     * a slash, i.e. the leading and the trailing empty segments are
-     * ignored. The empty segments between others are kept, since
-     * the "/users//edit" (an empty user ID) and "/users/edit" are
-     * different paths.
-     *
-     * ```
-     * | path    | relative |
-     * |---------|----------|
-     * |         |          |
-     * | /       |          |
-     * | /a/b/   | a/b      |
-     * | //a/b   | a/b      |
-     * | /a//b   | a//b     |
-     * ```
-     */
     public string $relative {
         get {
             $first = 0;
@@ -182,33 +130,11 @@ final class Path implements
         return new self(\iterator_to_array($path, false), $path->isAbsolute);
     }
 
-    /**
-     * Returns the (decoded) segment at the given index, or {@see null}
-     * in case of the segment is missing.
-     *
-     * ```
-     * $path = new Path(['users', 'hello world'], true);
-     *
-     * assert($path->at(0) === 'users');
-     * assert($path->at(1) === 'hello world');
-     * assert($path->at(2) === null);
-     * ```
-     */
     public function at(int $index): ?string
     {
         return $this->segments[$index] ?? null;
     }
 
-    /**
-     * Checks whether the path contains the given (decoded) segment.
-     *
-     * ```
-     * $path = new Path(['users', 'hello world'], true);
-     *
-     * assert($path->contains('hello world') === true);
-     * assert($path->contains('hello%20world') === false);
-     * ```
-     */
     public function contains(string $segment): bool
     {
         return \in_array($segment, $this->segments, true);
@@ -294,17 +220,6 @@ final class Path implements
         return new \ArrayIterator($this->segments);
     }
 
-    /**
-     * Returns the number of segments.
-     *
-     * ```
-     * assert(count(new Path(['users', '42'], true)) === 2);
-     * assert(count(new Path([''], true)) === 1);
-     * assert(count(new Path()) === 0);
-     * ```
-     *
-     * @return int<0, max>
-     */
     public function count(): int
     {
         return \count($this->segments);

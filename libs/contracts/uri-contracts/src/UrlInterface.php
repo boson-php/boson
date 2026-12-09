@@ -36,7 +36,7 @@ use Boson\Contracts\Uri\Component\SchemeInterface;
  *       the {@see UriInterface::$scheme} should be compared with {@see null}.
  *
  * Note: The set of components and their types make it possible to describe
- *       a URL record (for example, the WHATWG URL Standard). However,
+ *       a URL record (e.g. the WHATWG URL Standard). However,
  *       the interface does NOT guarantee compliance with any specification:
  *       The rules of parsing, validation, normalization, comparison and
  *       encoding are defined by the implementation.

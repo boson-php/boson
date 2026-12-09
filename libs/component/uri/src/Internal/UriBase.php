@@ -159,6 +159,8 @@ abstract class UriBase implements
      * $uri->withAuthority(new Authority('example.com')); // IncompatibleUriComponentsException
      * ```
      *
+     * @api
+     *
      * @throws IncompatibleUriComponentsException in case of the path cannot be
      *         combined with the authority
      */
@@ -187,6 +189,8 @@ abstract class UriBase implements
      * $uri->withPath(new Path(['users'])); // IncompatibleUriComponentsException
      * ```
      *
+     * @api
+     *
      * @throws IncompatibleUriComponentsException in case of the path cannot be
      *         combined with the authority
      */
@@ -211,6 +215,8 @@ abstract class UriBase implements
      * echo $uri->withQuery(new Query());                // "/users?"
      * echo $uri->withQuery(null);                       // "/users"
      * ```
+     *
+     * @api
      */
     final public function withQuery(?QueryInterface $query): static
     {
@@ -231,6 +237,8 @@ abstract class UriBase implements
      * echo $uri->withFragment('');         // "/users#"
      * echo $uri->withFragment(null);       // "/users"
      * ```
+     *
+     * @api
      */
     final public function withFragment(?string $fragment): static
     {
