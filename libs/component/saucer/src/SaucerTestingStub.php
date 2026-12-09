@@ -45,10 +45,8 @@ class SaucerTestingStub implements SaucerInterface
             ]));
         }
 
-        try {
-            return $callback(...$args);
-        } finally {
-            unset($this->methods[$method]);
-        }
+        unset($this->methods[$method]);
+
+        return $callback(...$args);
     }
 }
