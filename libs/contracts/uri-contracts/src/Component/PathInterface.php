@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Contracts\Uri\Component;
 
-use Boson\Contracts\Uri\Exception\InvalidArgumentExceptionInterface;
 use Boson\Contracts\Uri\UriInterface;
 
 /**
@@ -179,8 +178,6 @@ interface PathInterface extends
      *       index, while an empty string is an existing (empty) segment.
      *
      * @param int<0, max> $index
-     *
-     * @throws InvalidArgumentExceptionInterface in case of an invalid path index is provided
      */
     public function at(int $index): ?string;
 
