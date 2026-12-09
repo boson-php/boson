@@ -6,11 +6,9 @@ namespace Boson\Contracts\Uri\Factory\Tests;
 
 use Boson\Contracts\Uri\Component\PathInterface;
 use Boson\Contracts\Uri\Component\QueryInterface;
-use Boson\Contracts\Uri\Component\SchemeInterface;
 use Boson\Contracts\Uri\Exception\UriExceptionInterface;
 use Boson\Contracts\Uri\Factory\Component\UriPathFactoryInterface;
 use Boson\Contracts\Uri\Factory\Component\UriQueryFactoryInterface;
-use Boson\Contracts\Uri\Factory\Component\UriSchemeFactoryInterface;
 use Boson\Contracts\Uri\Factory\Exception\UriCreationExceptionInterface;
 use Boson\Contracts\Uri\Factory\UriFactoryInterface;
 use Boson\Contracts\Uri\Factory\UrlFactoryInterface;
@@ -52,14 +50,6 @@ final class CompatibilityTest
             UriCreationExceptionInterface::class,
             UriExceptionInterface::class,
         ));
-    }
-
-    #[ExpectNoAssertions]
-    public function testSchemeFactoryInterfaceCompatibility(): void
-    {
-        new class implements UriSchemeFactoryInterface {
-            public function createSchemeFromString(\Stringable|string $scheme): SchemeInterface {}
-        };
     }
 
     #[ExpectNoAssertions]
