@@ -19,7 +19,7 @@ jobs:
         uses: ./.github/actions/setup-php
         with:
           os: ubuntu-latest
-          php: 8.4
+          php: 8.5
 
       - name: Check Code Style
         run: composer phpcs:check

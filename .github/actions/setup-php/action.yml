@@ -8,7 +8,7 @@ inputs:
   php:
     description: 'PHP Version'
     required: false
-    default: '8.4'
+    default: '8.5'
   stability:
     description: 'Composer Dependencies Stability'
     required: false
