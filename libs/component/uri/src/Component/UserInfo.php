@@ -22,6 +22,11 @@ final readonly class UserInfo implements
     UserInfoInterface,
     \JsonSerializable
 {
+    /**
+     * @var non-empty-string
+     */
+    private const string PASSWORD_PLACEHOLDER = '*redacted*';
+
     public ?string $password;
 
     /**
@@ -112,9 +117,15 @@ final readonly class UserInfo implements
      */
     public function __debugInfo(): array
     {
+        $password = $this->password;
+
+        if ($password !== null) {
+            $password = self::PASSWORD_PLACEHOLDER;
+        }
+
         return [
             'username' => $this->username,
-            'password' => $this->password === null ? null : '********',
+            'password' => $password,
         ];
     }
 
