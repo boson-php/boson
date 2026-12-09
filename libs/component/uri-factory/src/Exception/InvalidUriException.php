@@ -65,6 +65,10 @@ final class InvalidUriException extends \InvalidArgumentException implements
             }
         }
 
-        return $types === [] ? '' : ' (' . \implode(', ', $types) . ')';
+        if ($types === []) {
+            return '';
+        }
+
+        return ' (' . \implode(', ', $types) . ')';
     }
 }

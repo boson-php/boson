@@ -114,16 +114,17 @@ final readonly class WhatWgUrlFactory extends UriFactoryBase implements UrlFacto
 
         try {
             return new Url(
-                Scheme::fromOrCreate($parsed->getScheme()),
-                ...$this->createComponents(
+                scheme: Scheme::of($parsed->getScheme()),
+                authority: $this->createAuthority(
                     host: $parsed->getAsciiHost(),
                     port: $parsed->getPort(),
                     username: $parsed->getUsername(),
                     password: $parsed->getPassword(),
-                    path: $parsed->getPath(),
-                    query: $parsed->getQuery(),
-                    fragment: $parsed->getFragment(),
                 ),
+                path: $this->paths->createPathFromString($parsed->getPath()),
+                query: $this->createQuery($parsed->getQuery()),
+                fragment: self::createFragment($parsed->getFragment()),
+                printer: $this->printer,
             );
         } catch (InvalidArgumentExceptionInterface $e) {
             throw InvalidUriException::becauseComponentsAreUnsupported($e);

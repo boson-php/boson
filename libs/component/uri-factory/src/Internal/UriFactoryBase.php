@@ -12,7 +12,6 @@ use Boson\Component\Uri\Exception\InvalidAuthorityException;
 use Boson\Component\Uri\Factory\Rfc3986UriFactory;
 use Boson\Component\Uri\Factory\WhatWgUrlFactory;
 use Boson\Component\Uri\UriPrinterInterface;
-use Boson\Contracts\Uri\Component\PathInterface;
 use Boson\Contracts\Uri\Component\QueryInterface;
 use Boson\Contracts\Uri\Factory\Component\UriPathFactoryInterface;
 use Boson\Contracts\Uri\Factory\Component\UriQueryFactoryInterface;
@@ -20,23 +19,12 @@ use Boson\Contracts\Uri\Factory\Exception\InvalidUriComponentExceptionInterface;
 
 /**
  * Shared implementation of the {@see Rfc3986UriFactory} and the
- * {@see WhatWgUrlFactory}: Creates the components from the (encoded)
- * parts returned by the native parser.
- *
- * The path and the query are created by their factories (which define
- * their printers), while the authority and the user info are created
- * with the given printers.
+ * {@see WhatWgUrlFactory}: Keeps the component factories and the printers,
+ * and creates the authority from the (encoded) parts returned by the
+ * native parser.
  *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Uri\Factory
- *
- * @phpstan-type UriComponentsType array{
- *     authority: Authority|null,
- *     path: PathInterface,
- *     query: QueryInterface|null,
- *     fragment: string|null,
- *     printer: UriPrinterInterface,
- * }
  *
  * @phpstan-sealed Rfc3986UriFactory|WhatWgUrlFactory
  */
@@ -46,7 +34,7 @@ abstract readonly class UriFactoryBase
         /**
          * Parses the path of the URI.
          */
-        private UriPathFactoryInterface $paths,
+        protected UriPathFactoryInterface $paths,
         /**
          * Parses the query of the URI.
          */
@@ -54,7 +42,7 @@ abstract readonly class UriFactoryBase
         /**
          * The printer of the created URIs.
          */
-        private UriPrinterInterface $printer,
+        protected UriPrinterInterface $printer,
         /**
          * The printer of the created authorities.
          */
@@ -66,40 +54,18 @@ abstract readonly class UriFactoryBase
     ) {}
 
     /**
-     * Creates the components shared by the URI and the URL, which are
-     * passed to their constructors as the named arguments.
+     * Creates the authority from the (encoded) parts, where the missing
+     * host means the missing authority (no double slash), e.g. the
+     * "mailto:a@b.c".
      *
-     * @return UriComponentsType
      * @throws InvalidAuthorityException in case of the port is out of range
-     * @throws InvalidUriComponentExceptionInterface in case of the path
-     *         or the query factory rejects the component
      */
-    final protected function createComponents(
+    final protected function createAuthority(
         ?string $host,
         ?int $port,
         ?string $username,
         ?string $password,
-        string $path,
-        ?string $query,
-        ?string $fragment,
-    ): array {
-        return [
-            'authority' => $this->createAuthority($host, $port, $this->createUserInfo($username, $password)),
-            'path' => $this->paths->createPathFromString($path),
-            'query' => $query === null ? null : $this->queries->createQueryFromString($query),
-            'fragment' => $fragment === null ? null : \rawurldecode($fragment),
-            'printer' => $this->printer,
-        ];
-    }
-
-    /**
-     * The authority (the double slash) is missing in case of the host
-     * is missing, e.g. "mailto:a@b.c".
-     *
-     * @throws InvalidAuthorityException in case of the port is out of range
-     */
-    private function createAuthority(?string $host, ?int $port, ?UserInfo $userInfo): ?Authority
-    {
+    ): ?Authority {
         if ($host === null) {
             return null;
         }
@@ -107,9 +73,38 @@ abstract readonly class UriFactoryBase
         return new Authority(
             host: \rawurldecode($host),
             port: $port,
-            userInfo: $userInfo,
+            userInfo: $this->createUserInfo($username, $password),
             printer: $this->authorityPrinter,
         );
+    }
+
+    /**
+     * Creates the query from the (encoded) string, where the missing
+     * string means the missing query (no question mark).
+     *
+     * @throws InvalidUriComponentExceptionInterface in case of the query
+     *         factory rejects the query
+     */
+    final protected function createQuery(?string $query): ?QueryInterface
+    {
+        if ($query === null) {
+            return null;
+        }
+
+        return $this->queries->createQueryFromString($query);
+    }
+
+    /**
+     * Decodes the (encoded) fragment, where the missing fragment
+     * (no number sign) is kept missing.
+     */
+    final protected static function createFragment(?string $fragment): ?string
+    {
+        if ($fragment === null) {
+            return null;
+        }
+
+        return \rawurldecode($fragment);
     }
 
     /**
@@ -125,6 +120,14 @@ abstract readonly class UriFactoryBase
             return null;
         }
 
-        return new UserInfo($username, $password === '' ? null : $password, $this->userInfoPrinter);
+        if ($password === '') {
+            $password = null;
+        }
+
+        return new UserInfo(
+            username: $username,
+            password: $password,
+            printer: $this->userInfoPrinter,
+        );
     }
 }

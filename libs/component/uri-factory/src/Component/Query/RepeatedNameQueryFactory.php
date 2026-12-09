@@ -65,8 +65,14 @@ abstract readonly class RepeatedNameQueryFactory implements UriQueryFactoryInter
             }
 
             $parts = \explode('=', $pair, 2);
+            $value = null;
 
-            yield $this->decode($parts[0]) => isset($parts[1]) ? $this->decode($parts[1]) : null;
+            // A parameter without the "=" has no value
+            if (isset($parts[1])) {
+                $value = $this->decode($parts[1]);
+            }
+
+            yield $this->decode($parts[0]) => $value;
         }
     }
 

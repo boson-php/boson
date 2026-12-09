@@ -64,8 +64,12 @@ final readonly class Rfc3986PathFactory implements UriPathFactoryInterface
 
         $isAbsolute = $path[0] === '/';
 
+        if ($isAbsolute) {
+            $path = \substr($path, 1);
+        }
+
         // Note: The root path ("/") is a single empty segment
-        $segments = \explode('/', $isAbsolute ? \substr($path, 1) : $path);
+        $segments = \explode('/', $path);
 
         return new Path(\array_map(\rawurldecode(...), $segments), $isAbsolute, $this->printer);
     }

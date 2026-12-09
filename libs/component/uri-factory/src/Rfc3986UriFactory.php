@@ -56,8 +56,6 @@ use Uri\Rfc3986\Uri as Rfc3986Uri;
  * @link https://datatracker.ietf.org/doc/html/rfc3986
  *
  * @api
- *
- * @phpstan-import-type UriComponentsType from UriFactoryBase
  */
 final readonly class Rfc3986UriFactory extends UriFactoryBase implements
     UriFactoryInterface,
@@ -91,12 +89,25 @@ final readonly class Rfc3986UriFactory extends UriFactoryBase implements
         $parsed = Rfc3986Uri::parse((string) $uri)
             ?? throw InvalidUriException::becauseUriIsInvalid();
 
-        $scheme = $parsed->getRawScheme();
-
         try {
+            $scheme = $parsed->getRawScheme();
+
+            if ($scheme !== null) {
+                $scheme = Scheme::of($scheme);
+            }
+
             return new Uri(
-                $scheme === null ? null : Scheme::fromOrCreate($scheme),
-                ...$this->createComponentsFrom($parsed),
+                scheme: $scheme,
+                authority: $this->createAuthority(
+                    host: $parsed->getRawHost(),
+                    port: $parsed->getPort(),
+                    username: $parsed->getRawUsername(),
+                    password: $parsed->getRawPassword(),
+                ),
+                path: $this->paths->createPathFromString($parsed->getRawPath()),
+                query: $this->createQuery($parsed->getRawQuery()),
+                fragment: self::createFragment($parsed->getRawFragment()),
+                printer: $this->printer,
             );
         } catch (InvalidArgumentExceptionInterface $e) {
             throw InvalidUriException::becauseComponentsAreUnsupported($e);
@@ -135,8 +146,17 @@ final readonly class Rfc3986UriFactory extends UriFactoryBase implements
 
         try {
             return new Url(
-                Scheme::fromOrCreate($scheme),
-                ...$this->createComponentsFrom($parsed),
+                scheme: Scheme::of($scheme),
+                authority: $this->createAuthority(
+                    host: $parsed->getRawHost(),
+                    port: $parsed->getPort(),
+                    username: $parsed->getRawUsername(),
+                    password: $parsed->getRawPassword(),
+                ),
+                path: $this->paths->createPathFromString($parsed->getRawPath()),
+                query: $this->createQuery($parsed->getRawQuery()),
+                fragment: self::createFragment($parsed->getRawFragment()),
+                printer: $this->printer,
             );
         } catch (InvalidArgumentExceptionInterface $e) {
             throw InvalidUriException::becauseComponentsAreUnsupported($e);
@@ -158,21 +178,5 @@ final readonly class Rfc3986UriFactory extends UriFactoryBase implements
         }
 
         return $parsed;
-    }
-
-    /**
-     * @return UriComponentsType
-     */
-    private function createComponentsFrom(Rfc3986Uri $uri): array
-    {
-        return $this->createComponents(
-            host: $uri->getRawHost(),
-            port: $uri->getPort(),
-            username: $uri->getRawUsername(),
-            password: $uri->getRawPassword(),
-            path: $uri->getRawPath(),
-            query: $uri->getRawQuery(),
-            fragment: $uri->getRawFragment(),
-        );
     }
 }
