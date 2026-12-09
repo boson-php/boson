@@ -140,7 +140,6 @@ interface PathInterface extends
      *
      * @param int<0, max> $index
      *
-     * @return string|null
      * @throws InvalidArgumentExceptionInterface if an invalid path index is provided
      */
     public function at(int $index): ?string;

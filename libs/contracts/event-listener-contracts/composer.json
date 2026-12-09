@@ -15,7 +15,7 @@
         }
     ],
     "require": {
-        "php": "^8.4",
+        "php": "^8.5",
         "psr/event-dispatcher": "^1.0"
     },
     "autoload": {

@@ -65,9 +65,9 @@ interface QueryInterface extends
      * Returns an {@see array} if the URL/URI query parameter value is an
      * {@see array}. Otherwise, returns the `$default` argument.
      *
-     * @param array<array-key, string|null|array<array-key, mixed>> $default
+     * @param array<array-key, string|array<array-key, mixed>|null> $default
      *
-     * @return array<array-key, string|null|array<array-key, mixed>>
+     * @return array<array-key, string|array<array-key, mixed>|null>
      */
     public function getAsArray(string $name, array $default = []): array;
 
@@ -78,7 +78,7 @@ interface QueryInterface extends
      *       PHP casts integer-like array keys (for example, the name of
      *       the `?42=value` parameter) to an {@see int}.
      *
-     * @return array<array-key, string|null|array<array-key, string|null|array<array-key, mixed>>>
+     * @return array<array-key, string|array<array-key, string|array<array-key, mixed>|null>|null>
      */
     public function toArray(): array;
 

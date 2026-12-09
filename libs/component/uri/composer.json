@@ -15,7 +15,7 @@
         }
     ],
     "require": {
-        "php": "^8.4",
+        "php": "^8.5",
         "boson-php/uri-contracts": "^0.20"
     },
     "autoload": {

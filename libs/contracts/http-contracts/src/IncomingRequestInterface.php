@@ -13,6 +13,7 @@ use Boson\Contracts\Uri\UrlInterface;
  * is already known, so it is ALWAYS a {@see UrlInterface URL}.
  *
  * @template-covariant TBody of mixed = mixed
+ *
  * @template-extends RequestInterface<TBody>
  */
 interface IncomingRequestInterface extends RequestInterface

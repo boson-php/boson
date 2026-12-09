@@ -56,7 +56,7 @@ interface HeadersInterface extends \Traversable, \Countable
      * @throws InvalidComponentArgumentExceptionInterface in case of
      *         the header name is not valid
      */
-    public function first(string $name, string|null $default = null): ?string;
+    public function first(string $name, ?string $default = null): ?string;
 
     /**
      * Returns all the values of the header by its name.
