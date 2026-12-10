@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace Boson\Component\Saucer;
 
+use Boson\Component\Saucer\Exception\Environment\UnsupportedArchitectureException;
+use Boson\Component\Saucer\Exception\Environment\UnsupportedOperatingSystemException;
+use Boson\Component\Saucer\Exception\Environment\UnsupportedVersionException;
 use Boson\Component\Saucer\Exception\InvalidLibraryException;
-use Boson\Component\Saucer\Loader\CpuArchitecture;
-use Boson\Component\Saucer\Loader\DesktopEnvironment;
 use Boson\Component\Saucer\Loader\LibraryDetector;
-use Boson\Component\Saucer\Loader\OperatingSystem;
 use Boson\Component\Saucer\Validator\VersionChecker;
+use FFI\CData;
+use FFI\CType;
+use FFI\Env\Exception\EnvironmentException;
 use FFI\Env\Runtime;
+use FFI\Exception as FFIException;
+use FFI\ParserException;
 
 final readonly class Saucer implements SaucerInterface
 {
@@ -18,6 +23,14 @@ final readonly class Saucer implements SaucerInterface
 
     /**
      * @param non-empty-string $library
+     *
+     * @throws EnvironmentException in case of the FFI extension
+     *         is not available
+     * @throws InvalidLibraryException in case of the library file does
+     *         not exist
+     * @throws FFIException in case of the library cannot be loaded
+     * @throws UnsupportedVersionException in case of the version of the
+     *         library is not supported
      */
     public function __construct(string $library, bool $validateVersion = true)
     {
@@ -37,48 +50,990 @@ final readonly class Saucer implements SaucerInterface
         }
     }
 
-    public static function createFromGlobals(): self
+    /**
+     * Loads the library bundled for the current environment. Pass a
+     * configured detector (like `new LibraryDetector(localDirectory: ...)`)
+     * to override any part of the detection.
+     *
+     * @throws UnsupportedOperatingSystemException in case of there is no
+     *         bundled library for the current operating system
+     * @throws UnsupportedArchitectureException in case of there is no
+     *         bundled library for the current CPU architecture
+     * @throws EnvironmentException in case of the FFI extension
+     *         is not available
+     * @throws InvalidLibraryException in case of the library file does
+     *         not exist
+     * @throws FFIException in case of the library cannot be loaded
+     * @throws UnsupportedVersionException in case of the version of the
+     *         library is not supported
+     */
+    public static function createFromGlobals(LibraryDetector $detector = new LibraryDetector()): self
     {
-        return self::createFromEnvironment();
-    }
-
-    public static function createFromEnvironment(
-        ?OperatingSystem $os = null,
-        ?CpuArchitecture $arch = null,
-        ?DesktopEnvironment $de = null,
-    ): self {
-        return self::createWithLibraryDetector(new LibraryDetector($os, $arch, $de));
-    }
-
-    public static function createWithLibraryDetector(LibraryDetector $detector): self
-    {
-        return new self((string) $detector);
+        return new self($detector->pathname);
     }
 
     /**
-     * @param non-empty-string $name
+     * @throws ParserException in case of the type declaration is invalid
      */
-    public function __get(string $name): mixed
+    public function new(CType|string $type, bool $owned = true, bool $persistent = false): CData
     {
-        return $this->ffi->$name;
+        return $this->ffi->new($type, $owned, $persistent);
     }
 
     /**
-     * @param non-empty-string $method
-     * @param array<non-empty-string|int<0, max>, mixed> $args
+     * @throws ParserException in case of the type declaration is invalid
      */
-    public function __call(string $method, array $args): mixed
+    public function cast(CType|string $type, CData|int|float|bool|null $ptr): CData
     {
-        assert($method !== '', 'Method name MUST not be empty');
-
-        return $this->ffi->$method(...$args);
+        return $this->ffi->cast($type, $ptr);
     }
 
+    public function boson_version(): string
+    {
+        return $this->ffi->boson_version();
+    }
+
+    public function boson_get_backend(): int
+    {
+        return $this->ffi->boson_get_backend();
+    }
+
+    public function boson_get_backend_str(): string
+    {
+        return $this->ffi->boson_get_backend_str();
+    }
+
+    public function boson_error_code_canceled(): int
+    {
+        return $this->ffi->boson_error_code_canceled();
+    }
+
+    public function saucer_loop_free(CData $loop): void
+    {
+        $this->ffi->saucer_loop_free($loop);
+    }
+
+    public function saucer_loop_new(CData $app): CData
+    {
+        return $this->ffi->saucer_loop_new($app);
+    }
+
+    public function saucer_loop_run(CData $loop): void
+    {
+        $this->ffi->saucer_loop_run($loop);
+    }
+
+    public function saucer_loop_iteration(CData $loop): void
+    {
+        $this->ffi->saucer_loop_iteration($loop);
+    }
+
+    public function saucer_loop_quit(CData $loop): void
+    {
+        $this->ffi->saucer_loop_quit($loop);
+    }
+
+    public function saucer_picker_options_new(): CData
+    {
+        return $this->ffi->saucer_picker_options_new();
+    }
+
+    public function saucer_picker_options_free(CData $options): void
+    {
+        $this->ffi->saucer_picker_options_free($options);
+    }
+
+    public function saucer_picker_options_set_initial(CData $options, string $initial): void
+    {
+        $this->ffi->saucer_picker_options_set_initial($options, $initial);
+    }
+
+    public function saucer_picker_options_set_filters(CData $options, string $filters, int $size): void
+    {
+        $this->ffi->saucer_picker_options_set_filters($options, $filters, $size);
+    }
+
+    public function saucer_desktop_free(CData $desktop): void
+    {
+        $this->ffi->saucer_desktop_free($desktop);
+    }
+
+    public function saucer_desktop_new(CData $app): CData
+    {
+        return $this->ffi->saucer_desktop_new($app);
+    }
+
+    public function saucer_desktop_mouse_position(CData $desktop, CData $x, CData $y): void
+    {
+        $this->ffi->saucer_desktop_mouse_position($desktop, $x, $y);
+    }
+
+    public function saucer_picker_pick_file(CData $desktop, CData $options, ?CData $file, ?CData $size, ?CData $error): void
+    {
+        $this->ffi->saucer_picker_pick_file($desktop, $options, $file, $size, $error);
+    }
+
+    public function saucer_picker_pick_folder(CData $desktop, CData $options, ?CData $folder, ?CData $size, ?CData $error): void
+    {
+        $this->ffi->saucer_picker_pick_folder($desktop, $options, $folder, $size, $error);
+    }
+
+    public function saucer_picker_pick_files(CData $desktop, CData $options, ?CData $files, ?CData $size, ?CData $error): void
+    {
+        $this->ffi->saucer_picker_pick_files($desktop, $options, $files, $size, $error);
+    }
+
+    public function saucer_picker_save(CData $desktop, CData $options, ?CData $location, ?CData $size, ?CData $error): void
+    {
+        $this->ffi->saucer_picker_save($desktop, $options, $location, $size, $error);
+    }
+
+    public function saucer_desktop_open(CData $desktop, string $path): void
+    {
+        $this->ffi->saucer_desktop_open($desktop, $path);
+    }
+
+    public function saucer_screen_free(CData $screen): void
+    {
+        $this->ffi->saucer_screen_free($screen);
+    }
+
+    public function saucer_screen_name(CData $screen): string
+    {
+        return $this->ffi->saucer_screen_name($screen);
+    }
+
+    public function saucer_screen_size(CData $screen, CData $w, CData $h): void
+    {
+        $this->ffi->saucer_screen_size($screen, $w, $h);
+    }
+
+    public function saucer_screen_position(CData $screen, CData $x, CData $y): void
+    {
+        $this->ffi->saucer_screen_position($screen, $x, $y);
+    }
+
+    public function saucer_application_options_free(CData $options): void
+    {
+        $this->ffi->saucer_application_options_free($options);
+    }
+
+    public function saucer_application_options_new(string $id): CData
+    {
+        return $this->ffi->saucer_application_options_new($id);
+    }
+
+    public function saucer_application_options_set_argc(CData $options, int $argc): void
+    {
+        $this->ffi->saucer_application_options_set_argc($options, $argc);
+    }
+
+    public function saucer_application_options_set_argv(CData $options, ?CData $argv): void
+    {
+        $this->ffi->saucer_application_options_set_argv($options, $argv);
+    }
+
+    public function saucer_application_options_set_quit_on_last_window_closed(CData $options, bool $enable): void
+    {
+        $this->ffi->saucer_application_options_set_quit_on_last_window_closed($options, $enable);
+    }
+
+    public function saucer_application_free(CData $app): void
+    {
+        $this->ffi->saucer_application_free($app);
+    }
+
+    public function saucer_application_new(CData $options, CData $error): ?CData
+    {
+        return $this->ffi->saucer_application_new($options, $error);
+    }
+
+    public function saucer_application_thread_safe(CData $app): bool
+    {
+        return $this->ffi->saucer_application_thread_safe($app);
+    }
+
+    public function saucer_application_screens(CData $app, ?CData $screens, ?CData $size): void
+    {
+        $this->ffi->saucer_application_screens($app, $screens, $size);
+    }
+
+    public function saucer_application_post(CData $app, CData|callable $onPost, ?CData $data): void
+    {
+        $this->ffi->saucer_application_post($app, $onPost, $data);
+    }
+
+    public function saucer_application_quit(CData $app): void
+    {
+        $this->ffi->saucer_application_quit($app);
+    }
+
+    public function saucer_application_run(CData $app, CData|callable $onRun, CData|callable $onFinish, ?CData $data): int
+    {
+        return $this->ffi->saucer_application_run($app, $onRun, $onFinish, $data);
+    }
+
+    public function saucer_application_on(CData $app, int $event, CData $callback, bool $clearable, ?CData $data): int
+    {
+        return $this->ffi->saucer_application_on($app, $event, $callback, $clearable, $data);
+    }
+
+    public function saucer_application_once(CData $app, int $event, CData $callback, ?CData $data): void
+    {
+        $this->ffi->saucer_application_once($app, $event, $callback, $data);
+    }
+
+    public function saucer_application_off(CData $app, int $event, int $id): void
+    {
+        $this->ffi->saucer_application_off($app, $event, $id);
+    }
+
+    public function saucer_application_off_all(CData $app, int $event): void
+    {
+        $this->ffi->saucer_application_off_all($app, $event);
+    }
+
+    public function saucer_application_native(CData $app, int $idx, ?CData $result, ?CData $size): void
+    {
+        $this->ffi->saucer_application_native($app, $idx, $result, $size);
+    }
+
+    public function saucer_version(): string
+    {
+        return $this->ffi->saucer_version();
+    }
+
+    public function saucer_stash_data(CData $stash): ?CData
+    {
+        return $this->ffi->saucer_stash_data($stash);
+    }
+
+    public function saucer_stash_size(CData $stash): int
+    {
+        return $this->ffi->saucer_stash_size($stash);
+    }
+
+    public function saucer_stash_free(CData $stash): void
+    {
+        $this->ffi->saucer_stash_free($stash);
+    }
+
+    public function saucer_stash_copy(CData $stash): CData
+    {
+        return $this->ffi->saucer_stash_copy($stash);
+    }
+
+    public function saucer_stash_new_from(?CData $data, int $size): CData
+    {
+        return $this->ffi->saucer_stash_new_from($data, $size);
+    }
+
+    public function saucer_stash_new_view(CData $data, int $size): CData
+    {
+        return $this->ffi->saucer_stash_new_view($data, $size);
+    }
+
+    public function saucer_stash_new_lazy(CData|callable $callback, ?CData $data): CData
+    {
+        return $this->ffi->saucer_stash_new_lazy($callback, $data);
+    }
+
+    public function saucer_stash_new_from_str(string $data): CData
+    {
+        return $this->ffi->saucer_stash_new_from_str($data);
+    }
+
+    public function saucer_stash_new_view_str(string $data): CData
+    {
+        return $this->ffi->saucer_stash_new_view_str($data);
+    }
+
+    public function saucer_stash_new_empty(): CData
+    {
+        return $this->ffi->saucer_stash_new_empty();
+    }
+
+    public function saucer_icon_empty(CData $icon): bool
+    {
+        return $this->ffi->saucer_icon_empty($icon);
+    }
+
+    public function saucer_icon_data(CData $icon): CData
+    {
+        return $this->ffi->saucer_icon_data($icon);
+    }
+
+    public function saucer_icon_save(CData $icon, string $path): void
+    {
+        $this->ffi->saucer_icon_save($icon, $path);
+    }
+
+    public function saucer_icon_free(CData $icon): void
+    {
+        $this->ffi->saucer_icon_free($icon);
+    }
+
+    public function saucer_icon_copy(CData $icon): CData
+    {
+        return $this->ffi->saucer_icon_copy($icon);
+    }
+
+    public function saucer_icon_new_from_file(string $path, CData $error): ?CData
+    {
+        return $this->ffi->saucer_icon_new_from_file($path, $error);
+    }
+
+    public function saucer_icon_new_from_stash(CData $stash, CData $error): ?CData
+    {
+        return $this->ffi->saucer_icon_new_from_stash($stash, $error);
+    }
+
+    public function saucer_icon_native(CData $icon, int $idx, ?CData $result, ?CData $size): void
+    {
+        $this->ffi->saucer_icon_native($icon, $idx, $result, $size);
+    }
+
+    public function saucer_window_free(CData $window): void
+    {
+        $this->ffi->saucer_window_free($window);
+    }
+
+    public function saucer_window_new(CData $app, CData $error): ?CData
+    {
+        return $this->ffi->saucer_window_new($app, $error);
+    }
+
+    public function saucer_window_visible(CData $window): bool
+    {
+        return $this->ffi->saucer_window_visible($window);
+    }
+
+    public function saucer_window_focused(CData $window): bool
+    {
+        return $this->ffi->saucer_window_focused($window);
+    }
+
+    public function saucer_window_minimized(CData $window): bool
+    {
+        return $this->ffi->saucer_window_minimized($window);
+    }
+
+    public function saucer_window_maximized(CData $window): bool
+    {
+        return $this->ffi->saucer_window_maximized($window);
+    }
+
+    public function saucer_window_resizable(CData $window): bool
+    {
+        return $this->ffi->saucer_window_resizable($window);
+    }
+
+    public function saucer_window_fullscreen(CData $window): bool
+    {
+        return $this->ffi->saucer_window_fullscreen($window);
+    }
+
+    public function saucer_window_always_on_top(CData $window): bool
+    {
+        return $this->ffi->saucer_window_always_on_top($window);
+    }
+
+    public function saucer_window_click_through(CData $window): bool
+    {
+        return $this->ffi->saucer_window_click_through($window);
+    }
+
+    public function saucer_window_title(CData $window, ?CData $title, ?CData $size): void
+    {
+        $this->ffi->saucer_window_title($window, $title, $size);
+    }
+
+    public function saucer_window_background(CData $window, CData $r, CData $g, CData $b, CData $a): void
+    {
+        $this->ffi->saucer_window_background($window, $r, $g, $b, $a);
+    }
+
+    public function saucer_window_decorations(CData $window): int
+    {
+        return $this->ffi->saucer_window_decorations($window);
+    }
+
+    public function saucer_window_size(CData $window, CData $w, CData $h): void
+    {
+        $this->ffi->saucer_window_size($window, $w, $h);
+    }
+
+    public function saucer_window_max_size(CData $window, CData $w, CData $h): void
+    {
+        $this->ffi->saucer_window_max_size($window, $w, $h);
+    }
+
+    public function saucer_window_min_size(CData $window, CData $w, CData $h): void
+    {
+        $this->ffi->saucer_window_min_size($window, $w, $h);
+    }
+
+    public function saucer_window_position(CData $window, CData $x, CData $y): void
+    {
+        $this->ffi->saucer_window_position($window, $x, $y);
+    }
+
+    public function saucer_window_screen(CData $window): CData
+    {
+        return $this->ffi->saucer_window_screen($window);
+    }
+
+    public function saucer_window_hide(CData $window): void
+    {
+        $this->ffi->saucer_window_hide($window);
+    }
+
+    public function saucer_window_show(CData $window): void
+    {
+        $this->ffi->saucer_window_show($window);
+    }
+
+    public function saucer_window_close(CData $window): void
+    {
+        $this->ffi->saucer_window_close($window);
+    }
+
+    public function saucer_window_focus(CData $window): void
+    {
+        $this->ffi->saucer_window_focus($window);
+    }
+
+    public function saucer_window_start_drag(CData $window): void
+    {
+        $this->ffi->saucer_window_start_drag($window);
+    }
+
+    public function saucer_window_start_resize(CData $window, int $edge): void
+    {
+        $this->ffi->saucer_window_start_resize($window, $edge);
+    }
+
+    public function saucer_window_set_minimized(CData $window, bool $state): void
+    {
+        $this->ffi->saucer_window_set_minimized($window, $state);
+    }
+
+    public function saucer_window_set_maximized(CData $window, bool $state): void
+    {
+        $this->ffi->saucer_window_set_maximized($window, $state);
+    }
+
+    public function saucer_window_set_resizable(CData $window, bool $state): void
+    {
+        $this->ffi->saucer_window_set_resizable($window, $state);
+    }
+
+    public function saucer_window_set_fullscreen(CData $window, bool $state): void
+    {
+        $this->ffi->saucer_window_set_fullscreen($window, $state);
+    }
+
+    public function saucer_window_set_always_on_top(CData $window, bool $state): void
+    {
+        $this->ffi->saucer_window_set_always_on_top($window, $state);
+    }
+
+    public function saucer_window_set_click_through(CData $window, bool $state): void
+    {
+        $this->ffi->saucer_window_set_click_through($window, $state);
+    }
+
+    public function saucer_window_set_icon(CData $window, CData $icon): void
+    {
+        $this->ffi->saucer_window_set_icon($window, $icon);
+    }
+
+    public function saucer_window_set_title(CData $window, string $title): void
+    {
+        $this->ffi->saucer_window_set_title($window, $title);
+    }
+
+    public function saucer_window_set_background(CData $window, int $r, int $g, int $b, int $a): void
+    {
+        $this->ffi->saucer_window_set_background($window, $r, $g, $b, $a);
+    }
+
+    public function saucer_window_set_decorations(CData $window, int $decorations): void
+    {
+        $this->ffi->saucer_window_set_decorations($window, $decorations);
+    }
+
+    public function saucer_window_set_size(CData $window, int $w, int $h): void
+    {
+        $this->ffi->saucer_window_set_size($window, $w, $h);
+    }
+
+    public function saucer_window_set_max_size(CData $window, int $w, int $h): void
+    {
+        $this->ffi->saucer_window_set_max_size($window, $w, $h);
+    }
+
+    public function saucer_window_set_min_size(CData $window, int $w, int $h): void
+    {
+        $this->ffi->saucer_window_set_min_size($window, $w, $h);
+    }
+
+    public function saucer_window_set_position(CData $window, int $x, int $y): void
+    {
+        $this->ffi->saucer_window_set_position($window, $x, $y);
+    }
+
+    public function saucer_window_on(CData $window, int $event, CData $callback, bool $clearable, ?CData $data): int
+    {
+        return $this->ffi->saucer_window_on($window, $event, $callback, $clearable, $data);
+    }
+
+    public function saucer_window_once(CData $window, int $event, CData $callback, ?CData $data): void
+    {
+        $this->ffi->saucer_window_once($window, $event, $callback, $data);
+    }
+
+    public function saucer_window_off(CData $window, int $event, int $id): void
+    {
+        $this->ffi->saucer_window_off($window, $event, $id);
+    }
+
+    public function saucer_window_off_all(CData $window, int $event): void
+    {
+        $this->ffi->saucer_window_off_all($window, $event);
+    }
+
+    public function saucer_window_native(CData $window, int $idx, ?CData $result, ?CData $size): void
+    {
+        $this->ffi->saucer_window_native($window, $idx, $result, $size);
+    }
+
+    public function saucer_url_free(CData $url): void
+    {
+        $this->ffi->saucer_url_free($url);
+    }
+
+    public function saucer_url_copy(CData $url): CData
+    {
+        return $this->ffi->saucer_url_copy($url);
+    }
+
+    public function saucer_url_new_parse(string $data, CData $error): ?CData
+    {
+        return $this->ffi->saucer_url_new_parse($data, $error);
+    }
+
+    public function saucer_url_new_from(string $path, CData $error): ?CData
+    {
+        return $this->ffi->saucer_url_new_from($path, $error);
+    }
+
+    public function saucer_url_new_opts(string $scheme, string $host, ?CData $port, string $path): CData
+    {
+        return $this->ffi->saucer_url_new_opts($scheme, $host, $port, $path);
+    }
+
+    public function saucer_url_string(CData $url, ?CData $string, ?CData $size): void
+    {
+        $this->ffi->saucer_url_string($url, $string, $size);
+    }
+
+    public function saucer_url_path(CData $url, ?CData $path, ?CData $size): void
+    {
+        $this->ffi->saucer_url_path($url, $path, $size);
+    }
+
+    public function saucer_url_scheme(CData $url, ?CData $scheme, ?CData $size): void
+    {
+        $this->ffi->saucer_url_scheme($url, $scheme, $size);
+    }
+
+    public function saucer_url_host(CData $url, ?CData $host, ?CData $size): void
+    {
+        $this->ffi->saucer_url_host($url, $host, $size);
+    }
+
+    public function saucer_url_port(CData $url, CData $port): bool
+    {
+        return $this->ffi->saucer_url_port($url, $port);
+    }
+
+    public function saucer_url_user(CData $url, ?CData $user, ?CData $size): void
+    {
+        $this->ffi->saucer_url_user($url, $user, $size);
+    }
+
+    public function saucer_url_password(CData $url, ?CData $password, ?CData $size): void
+    {
+        $this->ffi->saucer_url_password($url, $password, $size);
+    }
+
+    public function saucer_url_native(CData $url, int $idx, ?CData $result, ?CData $size): void
+    {
+        $this->ffi->saucer_url_native($url, $idx, $result, $size);
+    }
+
+    public function saucer_scheme_response_free(CData $response): void
+    {
+        $this->ffi->saucer_scheme_response_free($response);
+    }
+
+    public function saucer_scheme_response_new(CData $stash, string $mime): CData
+    {
+        return $this->ffi->saucer_scheme_response_new($stash, $mime);
+    }
+
+    public function saucer_scheme_response_append_header(CData $response, string $name, string $value): void
+    {
+        $this->ffi->saucer_scheme_response_append_header($response, $name, $value);
+    }
+
+    public function saucer_scheme_response_set_status(CData $response, int $status): void
+    {
+        $this->ffi->saucer_scheme_response_set_status($response, $status);
+    }
+
+    public function saucer_scheme_request_free(CData $request): void
+    {
+        $this->ffi->saucer_scheme_request_free($request);
+    }
+
+    public function saucer_scheme_request_copy(CData $request): CData
+    {
+        return $this->ffi->saucer_scheme_request_copy($request);
+    }
+
+    public function saucer_scheme_request_url(CData $request): CData
+    {
+        return $this->ffi->saucer_scheme_request_url($request);
+    }
+
+    public function saucer_scheme_request_method(CData $request, ?CData $method, ?CData $size): void
+    {
+        $this->ffi->saucer_scheme_request_method($request, $method, $size);
+    }
+
+    public function saucer_scheme_request_content(CData $request): CData
+    {
+        return $this->ffi->saucer_scheme_request_content($request);
+    }
+
+    public function saucer_scheme_request_headers(CData $request, ?CData $headers, ?CData $size): void
+    {
+        $this->ffi->saucer_scheme_request_headers($request, $headers, $size);
+    }
+
+    public function saucer_scheme_executor_free(CData $executor): void
+    {
+        $this->ffi->saucer_scheme_executor_free($executor);
+    }
+
+    public function saucer_scheme_executor_copy(CData $executor): CData
+    {
+        return $this->ffi->saucer_scheme_executor_copy($executor);
+    }
+
+    public function saucer_scheme_executor_reject(CData $executor, int $code): void
+    {
+        $this->ffi->saucer_scheme_executor_reject($executor, $code);
+    }
+
+    public function saucer_scheme_executor_accept(CData $executor, CData $response): void
+    {
+        $this->ffi->saucer_scheme_executor_accept($executor, $response);
+    }
+
+    public function saucer_permission_request_free(CData $request): void
+    {
+        $this->ffi->saucer_permission_request_free($request);
+    }
+
+    public function saucer_permission_request_copy(CData $request): CData
+    {
+        return $this->ffi->saucer_permission_request_copy($request);
+    }
+
+    public function saucer_permission_request_url(CData $request): CData
+    {
+        return $this->ffi->saucer_permission_request_url($request);
+    }
+
+    public function saucer_permission_request_type(CData $request): int
+    {
+        return $this->ffi->saucer_permission_request_type($request);
+    }
+
+    public function saucer_permission_request_accept(CData $request, bool $state): void
+    {
+        $this->ffi->saucer_permission_request_accept($request, $state);
+    }
+
+    public function saucer_permission_request_native(CData $request, int $idx, ?CData $result, ?CData $size): void
+    {
+        $this->ffi->saucer_permission_request_native($request, $idx, $result, $size);
+    }
+
+    public function saucer_navigation_url(CData $nav): CData
+    {
+        return $this->ffi->saucer_navigation_url($nav);
+    }
+
+    public function saucer_navigation_new_window(CData $nav): bool
+    {
+        return $this->ffi->saucer_navigation_new_window($nav);
+    }
+
+    public function saucer_navigation_redirection(CData $nav): bool
+    {
+        return $this->ffi->saucer_navigation_redirection($nav);
+    }
+
+    public function saucer_navigation_user_initiated(CData $nav): bool
+    {
+        return $this->ffi->saucer_navigation_user_initiated($nav);
+    }
+
+    public function saucer_webview_options_free(CData $options): void
+    {
+        $this->ffi->saucer_webview_options_free($options);
+    }
+
+    public function saucer_webview_options_new(CData $window): CData
+    {
+        return $this->ffi->saucer_webview_options_new($window);
+    }
+
+    public function saucer_webview_options_set_attributes(CData $options, bool $enabled): void
+    {
+        $this->ffi->saucer_webview_options_set_attributes($options, $enabled);
+    }
+
+    public function saucer_webview_options_set_persistent_cookies(CData $options, bool $enabled): void
+    {
+        $this->ffi->saucer_webview_options_set_persistent_cookies($options, $enabled);
+    }
+
+    public function saucer_webview_options_set_hardware_acceleration(CData $options, bool $enabled): void
+    {
+        $this->ffi->saucer_webview_options_set_hardware_acceleration($options, $enabled);
+    }
+
+    public function saucer_webview_options_set_storage_path(CData $options, string $value): void
+    {
+        $this->ffi->saucer_webview_options_set_storage_path($options, $value);
+    }
+
+    public function saucer_webview_options_set_user_agent(CData $options, string $value): void
+    {
+        $this->ffi->saucer_webview_options_set_user_agent($options, $value);
+    }
+
+    public function saucer_webview_options_append_browser_flag(CData $options, string $value): void
+    {
+        $this->ffi->saucer_webview_options_append_browser_flag($options, $value);
+    }
+
+    public function saucer_webview_free(CData $webview): void
+    {
+        $this->ffi->saucer_webview_free($webview);
+    }
+
+    public function saucer_webview_new(CData $options, CData $error): ?CData
+    {
+        return $this->ffi->saucer_webview_new($options, $error);
+    }
+
+    public function saucer_webview_url(CData $webview): CData
+    {
+        return $this->ffi->saucer_webview_url($webview);
+    }
+
+    public function saucer_webview_favicon(CData $webview): CData
+    {
+        return $this->ffi->saucer_webview_favicon($webview);
+    }
+
+    public function saucer_webview_page_title(CData $webview, ?CData $title, ?CData $size): void
+    {
+        $this->ffi->saucer_webview_page_title($webview, $title, $size);
+    }
+
+    public function saucer_webview_dev_tools(CData $webview): bool
+    {
+        return $this->ffi->saucer_webview_dev_tools($webview);
+    }
+
+    public function saucer_webview_context_menu(CData $webview): bool
+    {
+        return $this->ffi->saucer_webview_context_menu($webview);
+    }
+
+    public function saucer_webview_force_dark(CData $webview): bool
+    {
+        return $this->ffi->saucer_webview_force_dark($webview);
+    }
+
+    public function saucer_webview_background(CData $webview, CData $r, CData $g, CData $b, CData $a): void
+    {
+        $this->ffi->saucer_webview_background($webview, $r, $g, $b, $a);
+    }
+
+    public function saucer_webview_bounds(CData $webview, CData $x, CData $y, CData $w, CData $h): void
+    {
+        $this->ffi->saucer_webview_bounds($webview, $x, $y, $w, $h);
+    }
+
+    public function saucer_webview_set_url(CData $webview, CData $url): void
+    {
+        $this->ffi->saucer_webview_set_url($webview, $url);
+    }
+
+    public function saucer_webview_set_url_str(CData $webview, string $url): void
+    {
+        $this->ffi->saucer_webview_set_url_str($webview, $url);
+    }
+
+    public function saucer_webview_set_html(CData $webview, string $html): void
+    {
+        $this->ffi->saucer_webview_set_html($webview, $html);
+    }
+
+    public function saucer_webview_set_dev_tools(CData $webview, bool $enabled): void
+    {
+        $this->ffi->saucer_webview_set_dev_tools($webview, $enabled);
+    }
+
+    public function saucer_webview_set_context_menu(CData $webview, bool $enabled): void
+    {
+        $this->ffi->saucer_webview_set_context_menu($webview, $enabled);
+    }
+
+    public function saucer_webview_set_force_dark(CData $webview, bool $enabled): void
+    {
+        $this->ffi->saucer_webview_set_force_dark($webview, $enabled);
+    }
+
+    public function saucer_webview_set_background(CData $webview, int $r, int $g, int $b, int $a): void
+    {
+        $this->ffi->saucer_webview_set_background($webview, $r, $g, $b, $a);
+    }
+
+    public function saucer_webview_reset_bounds(CData $webview): void
+    {
+        $this->ffi->saucer_webview_reset_bounds($webview);
+    }
+
+    public function saucer_webview_set_bounds(CData $webview, int $x, int $y, int $w, int $h): void
+    {
+        $this->ffi->saucer_webview_set_bounds($webview, $x, $y, $w, $h);
+    }
+
+    public function saucer_webview_back(CData $webview): void
+    {
+        $this->ffi->saucer_webview_back($webview);
+    }
+
+    public function saucer_webview_forward(CData $webview): void
+    {
+        $this->ffi->saucer_webview_forward($webview);
+    }
+
+    public function saucer_webview_reload(CData $webview): void
+    {
+        $this->ffi->saucer_webview_reload($webview);
+    }
+
+    public function saucer_webview_serve(CData $webview, string $path): void
+    {
+        $this->ffi->saucer_webview_serve($webview, $path);
+    }
+
+    public function saucer_webview_embed(CData $webview, string $path, CData $content, string $mime): void
+    {
+        $this->ffi->saucer_webview_embed($webview, $path, $content, $mime);
+    }
+
+    public function saucer_webview_unembed_all(CData $webview): void
+    {
+        $this->ffi->saucer_webview_unembed_all($webview);
+    }
+
+    public function saucer_webview_unembed(CData $webview, string $path): void
+    {
+        $this->ffi->saucer_webview_unembed($webview, $path);
+    }
+
+    public function saucer_webview_execute(CData $webview, string $code): void
+    {
+        $this->ffi->saucer_webview_execute($webview, $code);
+    }
+
+    public function saucer_webview_inject(CData $webview, string $code, int $type, bool $noFrames, bool $clearable): int
+    {
+        return $this->ffi->saucer_webview_inject($webview, $code, $type, $noFrames, $clearable);
+    }
+
+    public function saucer_webview_uninject_all(CData $webview): void
+    {
+        $this->ffi->saucer_webview_uninject_all($webview);
+    }
+
+    public function saucer_webview_uninject(CData $webview, int $id): void
+    {
+        $this->ffi->saucer_webview_uninject($webview, $id);
+    }
+
+    public function saucer_webview_handle_scheme(CData $webview, string $scheme, CData|callable $handler, ?CData $data): void
+    {
+        $this->ffi->saucer_webview_handle_scheme($webview, $scheme, $handler, $data);
+    }
+
+    public function saucer_webview_remove_scheme(CData $webview, string $scheme): void
+    {
+        $this->ffi->saucer_webview_remove_scheme($webview, $scheme);
+    }
+
+    public function saucer_webview_on(CData $webview, int $event, CData $callback, bool $clearable, ?CData $data): int
+    {
+        return $this->ffi->saucer_webview_on($webview, $event, $callback, $clearable, $data);
+    }
+
+    public function saucer_webview_once(CData $webview, int $event, CData $callback, ?CData $data): void
+    {
+        $this->ffi->saucer_webview_once($webview, $event, $callback, $data);
+    }
+
+    public function saucer_webview_off(CData $webview, int $event, int $id): void
+    {
+        $this->ffi->saucer_webview_off($webview, $event, $id);
+    }
+
+    public function saucer_webview_off_all(CData $webview, int $event): void
+    {
+        $this->ffi->saucer_webview_off_all($webview, $event);
+    }
+
+    public function saucer_webview_register_scheme(string $scheme): void
+    {
+        $this->ffi->saucer_webview_register_scheme($scheme);
+    }
+
+    public function saucer_webview_native(CData $webview, int $idx, ?CData $result, ?CData $size): void
+    {
+        $this->ffi->saucer_webview_native($webview, $idx, $result, $size);
+    }
+
+    /**
+     * @throws \LogicException always, the library cannot be serialized
+     */
     public function __serialize(): array
     {
         throw new \LogicException('Cannot serialize library');
     }
 
+    /**
+     * @throws \LogicException always, the library cannot be cloned
+     */
     public function __clone()
     {
         throw new \LogicException('Cannot clone library');

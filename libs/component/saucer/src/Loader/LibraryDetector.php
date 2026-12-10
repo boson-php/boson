@@ -15,41 +15,14 @@ final class LibraryDetector implements \Stringable
 
     /**
      * @var non-empty-string
+     *
+     * @throws UnsupportedOperatingSystemException in case of there is no
+     *         bundled library for the current operating system
+     * @throws UnsupportedArchitectureException in case of there is no
+     *         bundled library for the current CPU architecture
      */
     public string $name {
-        get {
-            $os = $this->os ?? OperatingSystem::createFromGlobals();
-            $arch = $this->arch ?? CpuArchitecture::createFromGlobals();
-            $de = $this->de ?? DesktopEnvironment::createFromGlobals($os);
-
-            return match ($os) {
-                OperatingSystem::Windows => match ($arch) {
-                    CpuArchitecture::Amd64 => 'libboson-windows-x86_64.dll',
-                    default => throw UnsupportedArchitectureException::becauseArchitectureIsInvalid(
-                        architecture: $this->arch->name ?? \php_uname('m'),
-                    ),
-                },
-                OperatingSystem::Linux => match ($arch) {
-                    CpuArchitecture::Amd64 => match ($de) {
-                        DesktopEnvironment::QT => 'libboson-linux-qt-x86_64.so',
-                        default => 'libboson-linux-gtk-x86_64.so',
-                    },
-                    default => throw UnsupportedArchitectureException::becauseArchitectureIsInvalid(
-                        architecture: $this->arch->name ?? \php_uname('m'),
-                    ),
-                },
-                OperatingSystem::MacOS => match ($arch) {
-                    CpuArchitecture::Amd64,
-                    CpuArchitecture::Arm64 => 'libboson-darwin-universal.dylib',
-                    default => throw UnsupportedArchitectureException::becauseArchitectureIsInvalid(
-                        architecture: $this->arch->name ?? \php_uname('m'),
-                    ),
-                },
-                default => null,
-            } ?? throw UnsupportedOperatingSystemException::becauseOperatingSystemIsInvalid(
-                os: $this->os->name ?? \PHP_OS_FAMILY,
-            );
-        }
+        get => ($this->library ?? Library::createFromGlobals())->value;
     }
 
     /**
@@ -73,111 +46,47 @@ final class LibraryDetector implements \Stringable
     }
 
     /**
-     * @phpstan-pure
+     * @var non-empty-string
+     *
+     * @throws UnsupportedOperatingSystemException in case of there is no
+     *         bundled library for the current operating system
+     * @throws UnsupportedArchitectureException in case of there is no
+     *         bundled library for the current CPU architecture
      */
+    public string $pathname {
+        get => $this->directory . '/' . $this->name;
+    }
+
     public function __construct(
-        private readonly ?OperatingSystem $os = null,
-        private readonly ?CpuArchitecture $arch = null,
-        private readonly ?DesktopEnvironment $de = null,
         /**
+         * Build of the library, detected from the globals
+         * on access if {@see null}.
+         */
+        private readonly ?Library $library = null,
+        /**
+         * Directory of the bundled libraries, used outside a phar archive.
+         *
          * @var non-empty-string
          */
         private readonly string $localDirectory = self::DEFAULT_BIN_DIR,
         /**
+         * Directory relative to the directory of the running phar archive,
+         * or {@see null} to use the archive directory itself.
+         *
          * @var non-empty-string|null
          */
         private readonly ?string $pharDirectory = self::DEFAULT_PHAR_DIR,
     ) {}
 
     /**
-     * @api
-     *
-     * @phpstan-pure
-     */
-    public function withOperatingSystem(?OperatingSystem $os): self
-    {
-        return new self(
-            os: $os,
-            arch: $this->arch,
-            de: $this->de,
-            localDirectory: $this->localDirectory,
-            pharDirectory: $this->pharDirectory,
-        );
-    }
-
-    /**
-     * @api
-     *
-     * @phpstan-pure
-     */
-    public function withCpuArchitecture(?CpuArchitecture $arch): self
-    {
-        return new self(
-            os: $this->os,
-            arch: $arch,
-            de: $this->de,
-            localDirectory: $this->localDirectory,
-            pharDirectory: $this->pharDirectory,
-        );
-    }
-
-    /**
-     * @api
-     *
-     * @phpstan-pure
-     */
-    public function withDesktopEnvironment(?DesktopEnvironment $de): self
-    {
-        return new self(
-            os: $this->os,
-            arch: $this->arch,
-            de: $de,
-            localDirectory: $this->localDirectory,
-            pharDirectory: $this->pharDirectory,
-        );
-    }
-
-    /**
-     * @api
-     *
-     * @phpstan-pure
-     *
-     * @param non-empty-string $directory
-     */
-    public function withLocalDirectory(string $directory): self
-    {
-        return new self(
-            os: $this->os,
-            arch: $this->arch,
-            de: $this->de,
-            localDirectory: $directory,
-            pharDirectory: $this->pharDirectory,
-        );
-    }
-
-    /**
-     * @api
-     *
-     * @phpstan-pure
-     *
-     * @param non-empty-string $directory
-     */
-    public function withPharDirectory(string $directory): self
-    {
-        return new self(
-            os: $this->os,
-            arch: $this->arch,
-            de: $this->de,
-            localDirectory: $this->localDirectory,
-            pharDirectory: $directory,
-        );
-    }
-
-    /**
      * @return non-empty-string
+     * @throws UnsupportedOperatingSystemException in case of there is no
+     *         bundled library for the current operating system
+     * @throws UnsupportedArchitectureException in case of there is no
+     *         bundled library for the current CPU architecture
      */
     public function __toString(): string
     {
-        return $this->directory . '/' . $this->name;
+        return $this->pathname;
     }
 }

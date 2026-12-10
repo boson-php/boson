@@ -8,7 +8,7 @@ class InvalidLibraryException extends SaucerException
 {
     public static function becauseFileNotFound(string $library, ?\Throwable $previous = null): self
     {
-        $message = \sprintf('Library at path "%s" does not exists', $library);
+        $message = \sprintf('Library at path "%s" does not exist', $library);
 
         return new self($message, 0, $previous);
     }
