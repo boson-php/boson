@@ -1,11 +1,5 @@
 parameters:
   level: max
-  scanFiles:
-    - resources/stubs/kernel32.stub.php
-    - resources/stubs/libc.stub.php
-  excludePaths:
-    - src/Driver/Win32/Kernel32.php
-    - src/Driver/Nix/Libc.php
   strictRules:
     allRules: true
   fileExtensions:
@@ -13,3 +7,29 @@ parameters:
   paths:
     - src
   tmpDir: vendor/.cache.phpstan
+  ignoreErrors:
+    # FFI is opaque to static analysis: the C functions it provides are
+    # declared by the binding methods, which forward the calls to FFI.
+    -
+      identifier: method.notFound
+      message: '#^Call to an undefined method FFI::\w+\(\)\.$#'
+      paths:
+        - src/Driver/Nix/Libc.php
+        - src/Driver/Win32/Kernel32.php
+    -
+      identifier: return.type
+      message: '#^Method Boson\\Component\\Pasm\\Driver\\(Nix\\Libc|Win32\\Kernel32)::\w+\(\) should return .+ but returns mixed\.$#'
+      paths:
+        - src/Driver/Nix/Libc.php
+        - src/Driver/Win32/Kernel32.php
+    # A CData of the function pointer is callable, which is
+    # unknown to static analysis.
+    -
+      identifier: return.type
+      message: '#^Method Boson\\Component\\Pasm\\Driver\\MemoryDriver::compile\(\) should return callable\(mixed \.\.\.\): mixed but returns FFI\\CData\.$#'
+      path: src/Driver/MemoryDriver.php
+    # The value of the scalar CData is unknown to static analysis.
+    -
+      identifier: property.notFound
+      message: '#^Access to an undefined property FFI\\CData::\$cdata\.$#'
+      path: src/Driver/Memory/UnixMemory.php
