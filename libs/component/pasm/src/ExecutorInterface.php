@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Boson\Component\Pasm;
 
+use Boson\Component\Pasm\Exception\InternalErrorException;
 use Boson\Component\Pasm\Exception\NoAvailableDriverException;
+use FFI\Env\Exception\EnvironmentException;
+use FFI\ParserException;
 
 /**
  * Interface for components capable of compiling assembly (machine) code
@@ -33,7 +36,12 @@ interface ExecutorInterface
      *
      * @return callable(mixed...):mixed
      * @throws NoAvailableDriverException in case of no available driver found
-     * @throws \Throwable in case of internal error occurs
+     * @throws InternalErrorException in case of the memory for the code
+     *         cannot be allocated or made executable
+     * @throws EnvironmentException in case of the FFI extension
+     *         is not available
+     * @throws ParserException in case of the signature is not a valid
+     *         C function pointer type
      */
     public function compile(string $signature, string $code): callable;
 }

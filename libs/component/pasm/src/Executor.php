@@ -50,13 +50,7 @@ final readonly class Executor implements ExecutorInterface
      */
     private function select(): ?DriverInterface
     {
-        foreach ($this->drivers as $driver) {
-            if ($driver->isSupported) {
-                return $driver;
-            }
-        }
-
-        return null;
+        return \array_find($this->drivers, static fn(DriverInterface $driver): bool => $driver->isSupported);
     }
 
     public function compile(string $signature, string $code): callable

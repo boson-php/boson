@@ -8,6 +8,8 @@ class NoAvailableDriverException extends PasmException
 {
     public static function becauseNoDriverSupported(?\Throwable $prev = null): self
     {
-        return new self('No suitable driver found', previous: $prev);
+        $message = \sprintf('No suitable driver found for the "%s" operating system', \PHP_OS_FAMILY);
+
+        return new self($message, previous: $prev);
     }
 }
