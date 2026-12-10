@@ -23,12 +23,11 @@ final class SaucerTest
 
     public function testMissingLibraryOfDetectorIsRejected(): never
     {
-        $detector = new LibraryDetector()
-            ->withLocalDirectory(__DIR__ . '/missing-directory');
+        $detector = new LibraryDetector(localDirectory: __DIR__ . '/missing-directory');
 
         Expect::exception(InvalidLibraryException::class)
             ->withMessageContaining('missing-directory');
 
-        Saucer::createWithLibraryDetector($detector);
+        Saucer::createFromGlobals($detector);
     }
 }

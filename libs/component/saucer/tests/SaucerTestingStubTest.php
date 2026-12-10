@@ -5,13 +5,24 @@ declare(strict_types=1);
 namespace Boson\Component\Saucer\Tests;
 
 use Boson\Component\Saucer\SaucerTestingStub;
+use FFI\CData;
 use Testo\Assert;
 use Testo\Expect;
+use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
 
 #[Test]
 final class SaucerTestingStubTest
 {
+    private CData $window;
+
+    #[BeforeTest]
+    public function createWindow(): void
+    {
+        /** @var CData */
+        $this->window = \FFI::cdef()->new('int');
+    }
+
     public function testNotHandledMethodFails(): never
     {
         $stub = new SaucerTestingStub();
@@ -19,25 +30,59 @@ final class SaucerTestingStubTest
         Expect::exception(\BadMethodCallException::class)
             ->withMessageContaining('saucer_window_show');
 
-        $stub->saucer_window_show();
+        $stub->saucer_window_show($this->window);
     }
 
-    public function testDefaultMethodReceivesArgumentsAndReturnsResult(): void
+    public function testDefaultMethodReceivesArguments(): void
+    {
+        $stub = new SaucerTestingStub();
+        $received = [];
+
+        $stub->addDefaultMethod('saucer_window_set_title', static function (mixed ...$args) use (&$received): void {
+            $received = $args;
+        });
+
+        $stub->saucer_window_set_title($this->window, 'Boson');
+
+        Assert::same($received, [$this->window, 'Boson']);
+    }
+
+    public function testDefaultMethodReturnsResult(): void
     {
         $stub = new SaucerTestingStub();
 
-        $stub->addDefaultMethod('saucer_window_set_title', static fn(string $title): string => 'title: ' . $title);
+        $stub->addDefaultMethod('saucer_window_decorations', static fn(): int => 2);
 
-        Assert::same($stub->saucer_window_set_title('Boson'), 'title: Boson');
+        Assert::same($stub->saucer_window_decorations($this->window), 2);
     }
 
-    public function testDefaultMethodWithoutCallbackReturnsNull(): void
+    public function testDefaultMethodWithoutCallbackHandlesVoidMethod(): void
     {
         $stub = new SaucerTestingStub();
-
         $stub->addDefaultMethod('saucer_window_show');
 
-        Assert::null($stub->saucer_window_show());
+        $stub->saucer_window_show($this->window);
+
+        Assert::true(true);
+    }
+
+    public function testDefaultMethodWithoutCallbackHandlesNullableMethod(): void
+    {
+        $stub = new SaucerTestingStub();
+        $stub->addDefaultMethod('saucer_window_new');
+
+        Assert::null($stub->saucer_window_new($this->window, $this->window));
+    }
+
+    public function testInvalidResultIsRejected(): never
+    {
+        $stub = new SaucerTestingStub();
+        $stub->addDefaultMethod('saucer_window_visible');
+
+        Expect::exception(\UnexpectedValueException::class)
+            ->withMessageContaining('saucer_window_visible() must return bool, null returned');
+
+        $stub->saucer_window_visible($this->window);
     }
 
     public function testDefaultMethodIsCalledRepeatedly(): void
@@ -49,8 +94,8 @@ final class SaucerTestingStubTest
             ++$calls;
         });
 
-        $stub->saucer_window_show();
-        $stub->saucer_window_show();
+        $stub->saucer_window_show($this->window);
+        $stub->saucer_window_show($this->window);
 
         Assert::same($calls, 2);
     }
@@ -59,13 +104,13 @@ final class SaucerTestingStubTest
     {
         $stub = new SaucerTestingStub();
 
-        $stub->onMethodCall('saucer_window_show', static fn(): int => 42);
+        $stub->onMethodCall('saucer_window_decorations', static fn(): int => 42);
 
-        Assert::same($stub->saucer_window_show(), 42);
+        Assert::same($stub->saucer_window_decorations($this->window), 42);
 
         Expect::exception(\BadMethodCallException::class);
 
-        $stub->saucer_window_show();
+        $stub->saucer_window_decorations($this->window);
     }
 
     public function testMethodCallOverridesDefaultMethodOnce(): void
@@ -75,8 +120,8 @@ final class SaucerTestingStubTest
         $stub->addDefaultMethod('saucer_window_visible', static fn(): bool => false);
         $stub->onMethodCall('saucer_window_visible', static fn(): bool => true);
 
-        Assert::true($stub->saucer_window_visible());
-        Assert::false($stub->saucer_window_visible());
+        Assert::true($stub->saucer_window_visible($this->window));
+        Assert::false($stub->saucer_window_visible($this->window));
     }
 
     public function testFailedMethodCallIsHandledOnce(): void
@@ -89,24 +134,24 @@ final class SaucerTestingStubTest
         });
 
         try {
-            $stub->saucer_window_visible();
+            $stub->saucer_window_visible($this->window);
         } catch (\RuntimeException) {
         }
 
-        Assert::false($stub->saucer_window_visible());
+        Assert::false($stub->saucer_window_visible($this->window));
     }
 
     public function testMethodCallRegisteredFromHandlerIsKept(): void
     {
         $stub = new SaucerTestingStub();
 
-        $stub->onMethodCall('saucer_window_show', static function () use ($stub): int {
-            $stub->onMethodCall('saucer_window_show', static fn(): int => 2);
+        $stub->onMethodCall('saucer_window_decorations', static function () use ($stub): int {
+            $stub->onMethodCall('saucer_window_decorations', static fn(): int => 2);
 
             return 1;
         });
 
-        Assert::same($stub->saucer_window_show(), 1);
-        Assert::same($stub->saucer_window_show(), 2);
+        Assert::same($stub->saucer_window_decorations($this->window), 1);
+        Assert::same($stub->saucer_window_decorations($this->window), 2);
     }
 }

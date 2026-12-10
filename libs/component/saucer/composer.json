@@ -16,6 +16,7 @@
     ],
     "require": {
         "php": "^8.5",
+        "ext-ffi": "*",
         "ffi/env": "^1.0"
     },
     "autoload": {
