@@ -19,9 +19,11 @@ interface ExecutorInterface
      *
      * ```
      * $cpuid = $executor->compile('int32_t(*)()',
-     *      code: "\xB8\x01\x00\x00\x00" // mov eax, 0x1
+     *      code: "\x53"                 // push rbx (callee-saved, cpuid overwrites it)
+     *          . "\xB8\x01\x00\x00\x00" // mov eax, 0x1
      *          . "\x0F\xA2"             // cpuid
-     *          . "\xc3"                 // ret
+     *          . "\x5B"                 // pop rbx
+     *          . "\xC3"                 // ret
      * );
      *
      * $eax = $cpuid();
