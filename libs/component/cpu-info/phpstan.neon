@@ -1,12 +1,8 @@
 parameters:
   level: max
   scanFiles:
-    - resources/stubs/advapi32.stub.php
+    # The enum-like constants are declared by the define() calls
     - resources/stubs/constants.stub
-    - resources/stubs/kernel32.stub.php
-  excludePaths:
-    - src/Factory/Driver/WindowsRegistry/Advapi32.php
-    - src/Factory/Driver/WindowsSysInfo/Kernel32.php
   strictRules:
     allRules: true
   fileExtensions:
@@ -14,3 +10,31 @@ parameters:
   paths:
     - src
   tmpDir: vendor/.cache.phpstan
+  ignoreErrors:
+    # FFI is opaque to static analysis: the C functions it provides are
+    # declared by the binding methods, which forward the calls to FFI.
+    -
+      identifier: method.notFound
+      message: '#^Call to an undefined method FFI::\w+\(\)\.$#'
+      paths:
+        - src/Factory/Driver/Sysctl/Libc.php
+        - src/Factory/Driver/WindowsRegistry/Advapi32.php
+        - src/Factory/Driver/WindowsSysInfo/Kernel32.php
+    -
+      identifier: return.type
+      message: '#^Method Boson\\Component\\CpuInfo\\Factory\\Driver\\(WindowsRegistry\\Advapi32|WindowsSysInfo\\Kernel32)::\w+\(\) should return .+ but returns mixed\.$#'
+      paths:
+        - src/Factory/Driver/WindowsRegistry/Advapi32.php
+        - src/Factory/Driver/WindowsSysInfo/Kernel32.php
+    # The fields of the C values are unknown to static analysis.
+    -
+      identifier: property.notFound
+      message: '#^Access to an undefined property FFI\\CData::\$(cdata|Size)\.$#'
+      paths:
+        - src/Factory/Driver/SysctlDriver.php
+        - src/Factory/Driver/WindowsRegistryDriver.php
+        - src/Factory/Driver/WindowsSysInfoDriver.php
+    -
+      identifier: argument.type
+      message: '#^Parameter \#1 \$ptr of static method FFI::addr\(\) expects FFI\\CData, mixed given\.$#'
+      path: src/Factory/Driver/WindowsSysInfoDriver.php

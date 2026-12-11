@@ -11,20 +11,19 @@ use Boson\Component\CpuInfo\Factory\CentralProcessorFactoryInterface;
 use Boson\Component\CpuInfo\Factory\Driver\CpuId\DetectorInterface;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 use Boson\Component\Pasm\ExecutorInterface;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
 /**
  * Note: Changing the behavior of these tests is allowed ONLY when updating
  *       a MAJOR version of the package.
  */
-#[Group('boson-php/cpu-info')]
-final class CompatibilityTest extends TestCase
+#[Test]
+final class CompatibilityTest
 {
-    #[DoesNotPerformAssertions]
     public function testArchitectureInterfaceCompatibility(): void
     {
-        new class implements ArchitectureInterface {
+        $architecture = new class implements ArchitectureInterface {
             public string $name {
                 get {}
             }
@@ -40,12 +39,13 @@ final class CompatibilityTest extends TestCase
 
             public function __toString(): string {}
         };
+
+        Assert::instanceOf($architecture, ArchitectureInterface::class);
     }
 
-    #[DoesNotPerformAssertions]
     public function testInstructionSetInterfaceCompatibility(): void
     {
-        new class implements InstructionSetInterface {
+        $instructionSet = new class implements InstructionSetInterface {
             public string $name {
                 get {}
             }
@@ -56,31 +56,36 @@ final class CompatibilityTest extends TestCase
 
             public function __toString(): string {}
         };
+
+        Assert::instanceOf($instructionSet, InstructionSetInterface::class);
     }
 
-    #[DoesNotPerformAssertions]
     public function testDetectorInterfaceCompatibility(): void
     {
-        new class implements DetectorInterface {
+        $detector = new class implements DetectorInterface {
             public function isSupported(ArchitectureInterface $arch): bool {}
 
             public function detect(ExecutorInterface $executor): ?InstructionSetInterface {}
         };
+
+        Assert::instanceOf($detector, DetectorInterface::class);
     }
 
-    #[DoesNotPerformAssertions]
     public function testArchitectureFactoryInterfaceCompatibility(): void
     {
-        new class implements ArchitectureFactoryInterface {
+        $factory = new class implements ArchitectureFactoryInterface {
             public function createArchitecture(): ArchitectureInterface {}
         };
+
+        Assert::instanceOf($factory, ArchitectureFactoryInterface::class);
     }
 
-    #[DoesNotPerformAssertions]
     public function testCentralProcessorFactoryInterfaceCompatibility(): void
     {
-        new class implements CentralProcessorFactoryInterface {
+        $factory = new class implements CentralProcessorFactoryInterface {
             public function createCentralProcessor(): CentralProcessor {}
         };
+
+        Assert::instanceOf($factory, CentralProcessorFactoryInterface::class);
     }
 }

@@ -6,14 +6,30 @@ on:
 
 jobs:
   tests:
-    name: Tests (${{matrix.php}}, ${{ matrix.os }}, ${{ matrix.stability }})
+    name: Tests (${{ matrix.php }}, ${{ matrix.os }}, ${{ matrix.stability }})
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
-        php: [ '8.4', '8.5' ]
-        os: [ ubuntu-latest, macos-latest, windows-latest ]
+        php: [ '8.5', '8.6' ]
+        os:
+          - ubuntu-latest     # Linux, x86-64
+          - ubuntu-24.04-arm  # Linux, AArch64
+          - macos-latest      # MacOS, AArch64 (Apple Silicon)
+          - macos-15-intel    # MacOS, x86-64
+          - windows-latest    # Windows, x86-64
         stability: [ prefer-lowest, prefer-stable ]
+        experimental: [ false ]
+        exclude:
+          - php: '8.6'
+            stability: prefer-lowest
+        include:
+          # Windows, AArch64: the PHP builds may be unavailable
+          - php: '8.5'
+            os: windows-11-arm
+            stability: prefer-stable
+            experimental: true
     steps:
       - name: Set Git To Use LF
         run: |
@@ -28,17 +44,23 @@ jobs:
           extensions: ffi
           tools: pecl
           ini-values: "memory_limit=-1"
+      - name: Show Environment
+        run: php -r "echo PHP_OS_FAMILY, ' ', php_uname('m'), ' ', PHP_INT_SIZE * 8, '-bit', PHP_EOL;"
+      - name: Show CPU (sysctl)
+        if: runner.os == 'macOS'
+        run: sysctl machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu; sysctl machdep.cpu.vendor || true
       - name: Validate Composer
         run: composer validate
       - name: Get Composer Cache Directory
         id: composer-cache
-        run: echo "::set-output name=dir::$(composer config cache-files-dir)"
+        shell: bash
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
       - name: Restore Composer Cache
         uses: actions/cache@v3
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-${{ matrix.php }}-composer-${{ hashFiles('**/composer.json') }}
-          restore-keys: ${{ runner.os }}-${{ matrix.php }}-composer-
+          key: ${{ runner.os }}-${{ runner.arch }}-${{ matrix.php }}-composer-${{ hashFiles('**/composer.json') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-${{ matrix.php }}-composer-
       - name: Install Dependencies
         uses: nick-invision/retry@v2
         with:
@@ -46,4 +68,44 @@ jobs:
           max_attempts: 5
           command: composer update --${{ matrix.stability }} --ignore-platform-reqs --prefer-dist --no-interaction --no-progress
       - name: Execute Tests
-        run: php vendor/bin/phpunit
+        run: php vendor/bin/testo
+
+  # Linux with the musl libc
+  alpine:
+    name: Tests (8.5, alpine, musl)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Execute Tests
+        run: |
+          docker run --rm -v "$PWD:/app" -w /app php:8.5-cli-alpine sh -ec '
+            apk add --no-cache libffi-dev git unzip $PHPIZE_DEPS
+            docker-php-ext-install ffi
+            curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+            php -r "echo PHP_OS_FAMILY, \" \", php_uname(\"m\"), PHP_EOL;"
+            composer update --prefer-dist --no-interaction --no-progress
+            php vendor/bin/testo
+          '
+
+  # The package names may differ
+  freebsd:
+    name: Tests (8.5, freebsd)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Execute Tests
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: |
+            pkg install -y php85 php85-ffi php85-phar php85-filter php85-mbstring php85-tokenizer \
+              php85-ctype php85-iconv php85-openssl php85-zlib php85-zip php85-curl php85-composer
+          run: |
+            php -r "echo PHP_OS_FAMILY, ' ', php_uname('m'), PHP_EOL;"
+            sysctl hw.model hw.ncpu kern.smp.cores
+            composer update --prefer-dist --no-interaction --no-progress
+            php vendor/bin/testo
