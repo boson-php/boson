@@ -34,6 +34,7 @@ jobs:
         run: composer validate
       - name: Get Composer Cache Directory
         id: composer-cache
+        shell: bash
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
       - name: Restore Composer Cache
         uses: actions/cache@v3
