@@ -35,5 +35,9 @@ namespace Boson\Component\CpuInfo\InstructionSet {
     const EM64T = new BuiltinInstructionSet('em64t');
     const POPCNT = new BuiltinInstructionSet('popcnt');
     const F16C = new BuiltinInstructionSet('f16c');
+    const NEON = new BuiltinInstructionSet('neon');
+    const SVE = new BuiltinInstructionSet('sve');
+    const SVE2 = new BuiltinInstructionSet('sve2');
+    const CRC32 = new BuiltinInstructionSet('crc32');
 
 }
