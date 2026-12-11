@@ -9,7 +9,6 @@ use Boson\Component\OsInfo\Factory\Driver\GenericDriver;
 use Boson\Component\OsInfo\Factory\Driver\LinuxOsReleaseDriver;
 use Boson\Component\OsInfo\Factory\Driver\MacLicenseAwareDriver;
 use Boson\Component\OsInfo\Factory\Driver\MacSysVersionDriver;
-use Boson\Component\OsInfo\Factory\Driver\UnixGenericDriver;
 use Boson\Component\OsInfo\Factory\Driver\WindowsGenericDriver;
 use Boson\Component\OsInfo\Factory\Driver\WindowsRegistryDriver;
 use Boson\Component\OsInfo\Family\Factory\DefaultFamilyFactory;
@@ -29,10 +28,10 @@ final readonly class DefaultOperatingSystemFactory implements OperatingSystemFac
                 EnvDriver::createForOverrideEnvVariables(),
                 new WindowsRegistryDriver(),
                 new WindowsGenericDriver(),
-                new MacLicenseAwareDriver(),
                 new MacSysVersionDriver(),
+                // The codename of the macOS released after the library
+                new MacLicenseAwareDriver(),
                 new LinuxOsReleaseDriver(),
-                new UnixGenericDriver(),
                 new GenericDriver(),
             ]
         );

@@ -9,6 +9,10 @@ use Boson\Component\OsInfo\FamilyInterface;
 use Boson\Component\OsInfo\Standard;
 use Boson\Component\OsInfo\StandardInterface;
 
+/**
+ * Reads the information provided by PHP, the fallback
+ * of the systems without the specific drivers.
+ */
 final readonly class GenericDriver implements
     NameDriverInterface,
     VersionDriverInterface,
@@ -24,12 +28,30 @@ final readonly class GenericDriver implements
     }
 
     /**
-     * @return non-empty-string
+     * Returns the release of the kernel (like "13.2" of the FreeBSD
+     * "13.2-RELEASE"), which is the version of the system, except for
+     * Linux and Darwin, which kernels are versioned separately.
+     *
+     * @return non-empty-string|null
      */
-    public function tryGetVersion(FamilyInterface $family): string
+    public function tryGetVersion(FamilyInterface $family): ?string
     {
-        /** @var non-empty-string */
-        return \php_uname('r');
+        if ($family->is(Family::Linux) || $family->is(Family::Darwin)) {
+            return null;
+        }
+
+        $release = \php_uname('r');
+
+        // The numeric part (like "13.2" of the "13.2-RELEASE")
+        \preg_match('/^\d+(?:\.\d+){0,3}/', $release, $matches);
+
+        $version = $matches[0] ?? $release;
+
+        if ($version === '') {
+            return null;
+        }
+
+        return $version;
     }
 
     /**

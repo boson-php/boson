@@ -7,15 +7,28 @@ namespace Boson\Component\OsInfo\Factory\Driver;
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
+/**
+ * Reads the "os-release" file of Linux and BSD systems.
+ *
+ * @link https://www.freedesktop.org/software/systemd/man/latest/os-release.html
+ */
 final class LinuxOsReleaseDriver implements
     NameDriverInterface,
     VersionDriverInterface,
-    CodenameDriverInterface
+    CodenameDriverInterface,
+    EditionDriverInterface
 {
     /**
      * @var non-empty-string
      */
     private const string OS_RELEASE_PATHNAME = '/etc/os-release';
+
+    /**
+     * The file is read if the default one does not exist.
+     *
+     * @var non-empty-string
+     */
+    private const string OS_RELEASE_FALLBACK_PATHNAME = '/usr/lib/os-release';
 
     /**
      * @var non-empty-string
@@ -38,21 +51,15 @@ final class LinuxOsReleaseDriver implements
     private const string OS_RELEASE_CODENAME_FROM_VERSION = 'VERSION';
 
     /**
+     * @var non-empty-string
+     */
+    private const string OS_RELEASE_EDITION = 'VARIANT';
+
+    /**
      * @var array<non-empty-string, string>
      */
     private array $info {
-        get {
-            if (!isset($this->info)) {
-                if (!\is_readable($this->osReleasePathname)) {
-                    return $this->info = [];
-                }
-
-                /** @phpstan-ignore-next-line : INI file contains array<non-empty-string, string> */
-                $this->info = (array) @\parse_ini_file($this->osReleasePathname);
-            }
-
-            return $this->info;
-        }
+        get => $this->info ??= self::parse($this->read());
     }
 
     public function __construct(
@@ -68,7 +75,7 @@ final class LinuxOsReleaseDriver implements
             return null;
         }
 
-        return $this->tryReadName($this->info);
+        return $this->tryReadValue(self::OS_RELEASE_NAME);
     }
 
     public function tryGetVersion(FamilyInterface $family): ?string
@@ -77,7 +84,16 @@ final class LinuxOsReleaseDriver implements
             return null;
         }
 
-        return $this->tryReadVersion($this->info);
+        $version = $this->tryReadValue(self::OS_RELEASE_VERSION);
+
+        if ($version === null) {
+            return null;
+        }
+
+        // The numeric part (like "22.04" of the "22.04-lts")
+        \preg_match('/^\d+(?:\.\d+){0,3}/', $version, $matches);
+
+        return $matches[0] ?? $version;
     }
 
     public function tryGetCodename(FamilyInterface $family): ?string
@@ -86,97 +102,103 @@ final class LinuxOsReleaseDriver implements
             return null;
         }
 
-        return $this->tryReadCodename($this->info);
+        // The human-readable codename (like "Jammy Jellyfish"
+        // of the "22.04.3 LTS (Jammy Jellyfish)")
+        \preg_match('/\((.+?)\)$/u', $this->tryReadValue(self::OS_RELEASE_CODENAME_FROM_VERSION) ?? '', $matches);
+
+        $codename = $matches[1] ?? '';
+
+        // Some distributions put the variant into the parentheses
+        // instead (like "39 (Workstation Edition)" of Fedora)
+        if ($codename !== '' && $codename !== $this->tryReadValue(self::OS_RELEASE_EDITION)) {
+            return $codename;
+        }
+
+        return $this->tryReadValue(self::OS_RELEASE_CODENAME);
     }
 
-    /**
-     * @param array<non-empty-string, string> $info
-     *
-     * @return non-empty-string|null
-     */
-    private function tryReadCodename(array $info): ?string
+    public function tryGetEdition(FamilyInterface $family): ?string
     {
-        return $this->tryReadCodenameFromVersion($info)
-            ?? $this->tryReadRawCodename($info)
-            ?? null;
-    }
-
-    /**
-     * @param array<non-empty-string, string> $info
-     *
-     * @return non-empty-string|null
-     */
-    private function tryReadRawCodename(array $info): ?string
-    {
-        $rawCodename = $info[self::OS_RELEASE_CODENAME] ?? '';
-
-        return $rawCodename === '' ? null : $rawCodename;
-    }
-
-    /**
-     * @param array<non-empty-string, string> $info
-     *
-     * @return non-empty-string|null
-     */
-    private function tryReadCodenameFromVersion(array $info): ?string
-    {
-        $version = $info[self::OS_RELEASE_CODENAME_FROM_VERSION] ?? '';
-
-        if ($version === '') {
+        if (!$family->is(Family::Unix)) {
             return null;
         }
 
-        \preg_match('/\((.+?)\)$/u', $version, $matches);
-
-        return $matches[1] ?? null;
+        return $this->tryReadValue(self::OS_RELEASE_EDITION);
     }
 
     /**
-     * @param array<non-empty-string, string> $info
+     * @param non-empty-string $key
      *
      * @return non-empty-string|null
      */
-    private function tryReadVersion(array $info): ?string
+    private function tryReadValue(string $key): ?string
     {
-        return $this->tryReadParsedVersion($info)
-            ?? $this->tryReadRawVersion($info)
-            ?? null;
+        $value = $this->info[$key] ?? '';
+
+        if ($value === '') {
+            return null;
+        }
+
+        return $value;
+    }
+
+    private function read(): string
+    {
+        $pathnames = [$this->osReleasePathname];
+
+        if ($this->osReleasePathname === self::OS_RELEASE_PATHNAME) {
+            $pathnames[] = self::OS_RELEASE_FALLBACK_PATHNAME;
+        }
+
+        foreach ($pathnames as $pathname) {
+            // The "open_basedir" restriction emits the warning, while
+            // the file is optional (like on any OS except Linux and BSD)
+            if (@\is_readable($pathname)) {
+                return (string) @\file_get_contents($pathname);
+            }
+        }
+
+        return '';
     }
 
     /**
-     * @param array<non-empty-string, string> $info
+     * Parses the "KEY=value" lines, the value may be enclosed in the
+     * single or double quotes, the double-quoted one supports the
+     * shell escapes of the "$", the quote, the backslash and the backtick.
      *
-     * @return non-empty-string|null
+     * @return array<non-empty-string, string>
      */
-    private function tryReadRawVersion(array $info): ?string
+    private static function parse(string $contents): array
     {
-        $rawVersion = $info[self::OS_RELEASE_VERSION] ?? '';
+        $info = [];
+        $lines = \preg_split('/\R/', $contents);
 
-        return $rawVersion === '' ? null : $rawVersion;
+        if ($lines === false) {
+            return [];
+        }
+
+        foreach ($lines as $line) {
+            // Skips the comments and empty lines
+            if (\preg_match('/^\h*([A-Z0-9_]+)=(.*?)\h*$/', $line, $matches) !== 1) {
+                continue;
+            }
+
+            $info[$matches[1]] = self::unquote($matches[2]);
+        }
+
+        return $info;
     }
 
-    /**
-     * @param array<non-empty-string, string> $info
-     *
-     * @return non-empty-string|null
-     */
-    private function tryReadParsedVersion(array $info): ?string
+    private static function unquote(string $value): string
     {
-        \preg_match('/^\d+(?:\.\d+){0,3}/', $info[self::OS_RELEASE_VERSION] ?? '', $matches);
+        if (\preg_match('/^"(.*)"$/', $value, $matches) === 1) {
+            return (string) \preg_replace('/\\\\([$"\\\\`])/', '$1', $matches[1]);
+        }
 
-        /** @var non-empty-string|null */
-        return $matches[0] ?? null;
-    }
+        if (\preg_match('/^\'(.*)\'$/', $value, $matches) === 1) {
+            return $matches[1];
+        }
 
-    /**
-     * @param array<non-empty-string, string> $info
-     *
-     * @return non-empty-string|null
-     */
-    private function tryReadName(array $info): ?string
-    {
-        $name = $info[self::OS_RELEASE_NAME] ?? '';
-
-        return $name === '' ? null : $name;
+        return $value;
     }
 }

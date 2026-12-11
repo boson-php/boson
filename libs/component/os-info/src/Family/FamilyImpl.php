@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\OsInfo\Family;
 
+use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
 /**
@@ -21,14 +22,25 @@ trait FamilyImpl
 
     public function is(FamilyInterface $family): bool
     {
-        return $this === $family || $this->parent?->is($family) === true;
+        if ($this->equals($family)) {
+            return true;
+        }
+
+        // The custom family with the name of the built-in
+        // one (like "Linux") has the parent of the built-in one
+        $parent = $this->parent ?? Family::tryFrom($this->name)?->parent;
+
+        return $parent?->is($family) === true;
     }
 
+    /**
+     * The name is case-insensitive like in the {@see Family::tryFrom()}.
+     */
     public function equals(mixed $other): bool
     {
         return $other === $this
             || ($other instanceof FamilyInterface
-                && $other->name === $this->name);
+                && \strcasecmp($other->name, $this->name) === 0);
     }
 
     public function toString(): string
@@ -38,6 +50,14 @@ trait FamilyImpl
 
     public function __toString(): string
     {
-        return $this->toString();
+        return $this->name;
+    }
+
+    public function __debugInfo(): array
+    {
+        return [
+            'name' => $this->name,
+            'parent' => $this->parent,
+        ];
     }
 }

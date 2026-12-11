@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace Boson\Component\OsInfo\Factory\Driver\WindowsRegistry;
 
+use FFI\CData;
+use FFI\CType;
+use FFI\Env\Exception\EnvironmentException;
 use FFI\Env\Runtime;
+use FFI\Exception as FFIException;
+use FFI\ParserException;
 
 /**
- * @mixin \FFI
+ * Bindings of the advapi32 registry functions.
  *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\OsInfo\Factory\Driver
@@ -16,41 +21,75 @@ final readonly class Advapi32
 {
     private \FFI $ffi;
 
+    /**
+     * @throws EnvironmentException in case of the FFI extension
+     *         is not available
+     * @throws FFIException in case of the library cannot be loaded
+     */
     public function __construct()
     {
         Runtime::assertAvailable();
 
-        $this->ffi = \FFI::cdef((string) @\file_get_contents(
-            filename: __FILE__,
-            offset: __COMPILER_HALT_OFFSET__,
-        ), 'advapi32.dll');
+        $this->ffi = \FFI::cdef(
+            code: (string) \file_get_contents(__FILE__, offset: __COMPILER_HALT_OFFSET__),
+            lib: 'advapi32.dll',
+        );
     }
 
     /**
-     * @param non-empty-string $name
-     * @param array<array-key, mixed> $arguments
+     * @param CType|non-empty-string $type
+     *
+     * @throws ParserException in case of the type declaration is invalid
      */
-    public function __call(string $name, array $arguments = []): mixed
+    public function new(CType|string $type): CData
     {
-        try {
-            return $this->ffi->$name(...$arguments);
-        } catch (\Throwable $e) {
-            throw new \BadMethodCallException($e->getMessage(), previous: $e);
-        }
+        return $this->ffi->new($type);
+    }
+
+    /**
+     * @param CType|non-empty-string $type
+     *
+     * @throws ParserException in case of the type declaration is invalid
+     */
+    public function cast(CType|string $type, CData|int|float|bool|null $ptr): CData
+    {
+        return $this->ffi->cast($type, $ptr);
+    }
+
+    /**
+     * Retrieves the type and data for the specified registry value.
+     *
+     * @link https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-reggetvaluea
+     *
+     * @param int<0, 4294967295> $dwFlags
+     * @param CData|null $pdwType Pointer to the `DWORD`, which receives
+     *        the type of the value
+     * @param CData|null $pcbData Pointer to the `DWORD` with the size of
+     *        the buffer, which receives the size of the data
+     *
+     * @return int<-2147483648, 2147483647> Zero on success or the error code
+     */
+    public function RegGetValueA(
+        CData $hKey,
+        string $lpSubKey,
+        string $lpValue,
+        int $dwFlags,
+        ?CData $pdwType,
+        ?CData $pvData,
+        ?CData $pcbData,
+    ): int {
+        return $this->ffi->RegGetValueA($hKey, $lpSubKey, $lpValue, $dwFlags, $pdwType, $pvData, $pcbData);
     }
 }
 
 __halt_compiler();
 
-typedef unsigned short wchar_t;
 typedef intptr_t LONG_PTR;
-typedef wchar_t WCHAR;
 typedef char CHAR;
 typedef long LONG;
 typedef unsigned long DWORD;
 typedef void *PVOID;
 typedef const CHAR *LPCSTR;
-typedef const WCHAR *LPCWSTR;
 typedef PVOID HANDLE;
 typedef HANDLE HKEY;
 typedef LONG LSTATUS;

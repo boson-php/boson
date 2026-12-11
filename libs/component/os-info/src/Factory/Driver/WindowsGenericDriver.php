@@ -4,26 +4,33 @@ declare(strict_types=1);
 
 namespace Boson\Component\OsInfo\Factory\Driver;
 
+use Boson\Component\OsInfo\Factory\Driver\Windows\ProductName;
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
+/**
+ * Reads the Windows information provided by PHP, the fallback
+ * of the {@see WindowsRegistryDriver}.
+ */
 final readonly class WindowsGenericDriver implements
     NameDriverInterface,
-    VersionDriverInterface
+    VersionDriverInterface,
+    EditionDriverInterface
 {
     /**
      * @return non-empty-string|null
      */
     public function tryGetName(FamilyInterface $family): ?string
     {
-        if (!$family->is(Family::Windows)) {
-            return null;
-        }
+        return self::tryGetProductName($family)?->name;
+    }
 
-        \preg_match('/.+\((.+?)\)/', \php_uname('v'), $matches);
-
-        /** @var non-empty-string */
-        return $matches[1];
+    /**
+     * @return non-empty-string|null
+     */
+    public function tryGetEdition(FamilyInterface $family): ?string
+    {
+        return self::tryGetProductName($family)?->edition;
     }
 
     /**
@@ -31,7 +38,8 @@ final readonly class WindowsGenericDriver implements
      */
     public function tryGetVersion(FamilyInterface $family): ?string
     {
-        if (!\defined('PHP_WINDOWS_VERSION_MAJOR')
+        if (!$family->is(Family::Windows)
+            || !\defined('PHP_WINDOWS_VERSION_MAJOR')
             || !\defined('PHP_WINDOWS_VERSION_MINOR')
             || !\defined('PHP_WINDOWS_VERSION_BUILD')
         ) {
@@ -43,5 +51,17 @@ final readonly class WindowsGenericDriver implements
             \PHP_WINDOWS_VERSION_MINOR,
             \PHP_WINDOWS_VERSION_BUILD,
         ]);
+    }
+
+    private static function tryGetProductName(FamilyInterface $family): ?ProductName
+    {
+        if (!$family->is(Family::Windows)) {
+            return null;
+        }
+
+        // The product name of the "build 22631 (Windows 11 Pro)"
+        \preg_match('/\((.+?)\)$/', \php_uname('v'), $matches);
+
+        return ProductName::tryParse($matches[1] ?? '');
     }
 }

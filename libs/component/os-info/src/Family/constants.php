@@ -16,7 +16,7 @@ define($name = 'Boson\Component\OsInfo\Family\LINUX', new BuiltinFamily('Linux',
 
 define($name = 'Boson\Component\OsInfo\Family\BSD', new BuiltinFamily('BSD', UNIX));
 
-define($name = 'Boson\Component\OsInfo\Family\SOLARIS', new BuiltinFamily('Solaris', BSD));
+define($name = 'Boson\Component\OsInfo\Family\SOLARIS', new BuiltinFamily('Solaris', UNIX));
 
 define($name = 'Boson\Component\OsInfo\Family\DARWIN', new BuiltinFamily('Darwin', BSD));
 

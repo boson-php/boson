@@ -13,7 +13,7 @@ final readonly class MacLicenseAwareDriver implements
     /**
      * @var non-empty-string
      */
-    private const string SYS_LICENSE_PATHNAME = '/System/Library/CoreServices/Setup\ Assistant.app/Contents/Resources/en.lproj/OSXSoftwareLicense.rtf';
+    private const string SYS_LICENSE_PATHNAME = '/System/Library/CoreServices/Setup Assistant.app/Contents/Resources/en.lproj/OSXSoftwareLicense.rtf';
 
     public function __construct(
         /**
@@ -38,7 +38,8 @@ final readonly class MacLicenseAwareDriver implements
      */
     private function fetchCodenameFromLicense(): ?string
     {
-        if (!\is_readable($this->osxLicensePathname)) {
+        // The "open_basedir" restriction emits the warning
+        if (!@\is_readable($this->osxLicensePathname)) {
             return null;
         }
 

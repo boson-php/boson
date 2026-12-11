@@ -63,7 +63,8 @@ final readonly class EnvFamilyFactory implements FamilyFactoryInterface
             return $this->delegate->createFamily();
         }
 
-        return Family::tryFrom($name)
-            ?? $this->delegate->createFamily();
+        // A family unknown to the library (like "Haiku")
+        // is a valid family of the system
+        return Family::tryFrom($name) ?? new Family($name);
     }
 }

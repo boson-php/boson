@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Boson\Component\OsInfo;
 
 use Boson\Component\OsInfo\Family\Factory\DefaultFamilyFactory;
-use Boson\Component\OsInfo\Family\Factory\FamilyFactoryInterface;
-use Boson\Component\OsInfo\Family\Factory\InMemoryFamilyFactory;
 use Boson\Component\OsInfo\Family\FamilyImpl;
 
 require_once __DIR__ . '/Family/constants.php';
@@ -77,16 +75,21 @@ final readonly class Family implements FamilyInterface
     ];
 
     /**
+     * Detects the family of the current operating system, the unknown
+     * family is returned as the custom {@see Family}.
+     *
+     * The result is detected once and cached for the lifetime of the
+     * process, so the "BOSON_OS_FAMILY" environment variable must be set
+     * before the first call.
+     *
      * @api
      */
     public static function createFromGlobals(): FamilyInterface
     {
-        static $factory = new InMemoryFamilyFactory(
-            delegate: new DefaultFamilyFactory(),
-        );
+        static $family = new DefaultFamilyFactory()
+            ->createFamily();
 
-        /** @var FamilyFactoryInterface $factory */
-        return $factory->createFamily();
+        return $family;
     }
 
     /**

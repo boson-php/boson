@@ -101,25 +101,36 @@ final readonly class EnvDriver implements
     /**
      * @return iterable<array-key, StandardInterface>|null
      */
-    public function tryGetStandards(FamilyInterface $family): ?iterable
+    /**
+     * The list is separated by the ";" (like the Windows "PATH")
+     * or the ":" (like the *nix "PATH"), a standard unknown to the
+     * library is a valid standard of the system.
+     *
+     * @return non-empty-list<StandardInterface>|null
+     */
+    public function tryGetStandards(FamilyInterface $family): ?array
     {
-        $standardStrings = $this->tryGetStandardsFromEnvironmentAsStringArray();
+        $value = $this->tryGetEnvironmentAsString($this->standardsEnvVariableNames);
 
-        if ($standardStrings === null) {
+        if ($value === null) {
             return null;
         }
 
-        $standardInstances = [];
+        $standards = [];
 
-        foreach ($standardStrings as $standardStringValue) {
-            $standardInstance = Standard::tryFrom($standardStringValue);
+        foreach (\explode(';', \str_replace(':', ';', $value)) as $name) {
+            $name = \trim($name);
 
-            if ($standardInstance instanceof StandardInterface) {
-                $standardInstances[] = $standardInstance;
+            if ($name !== '') {
+                $standards[] = Standard::tryFrom($name) ?? new Standard($name);
             }
         }
 
-        return $standardInstances === [] ? null : $standardInstances;
+        if ($standards === []) {
+            return null;
+        }
+
+        return $standards;
     }
 
     /**
@@ -138,53 +149,5 @@ final readonly class EnvDriver implements
         }
 
         return null;
-    }
-
-    /**
-     * @return non-empty-string|null
-     */
-    public function tryGetStandardsFromEnvironmentAsString(): ?string
-    {
-        foreach ($this->standardsEnvVariableNames as $name) {
-            $server = $_SERVER[$name] ?? null;
-
-            if (\is_string($server) && $server !== '') {
-                return $server;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @return non-empty-list<non-empty-string>|null
-     */
-    private function tryGetStandardsFromEnvironmentAsStringArray(): ?array
-    {
-        $standardsStringValue = $this->tryGetStandardsFromEnvironmentAsString();
-
-        if ($standardsStringValue === null) {
-            return null;
-        }
-
-        $standardStringValues = [];
-
-        // The ";" is a Windows separator
-        foreach (\explode(';', $standardsStringValue) as $segment) {
-            // The ":" is a *nix (macOS/Linux) separator
-            foreach (\explode(':', $segment) as $standardStringValue) {
-                $standardStringValue = \trim($standardStringValue);
-
-                if ($standardStringValue !== '') {
-                    $standardStringValues[] = $standardStringValue;
-                }
-            }
-        }
-
-        if ($standardStringValues === []) {
-            return null;
-        }
-
-        return $standardStringValues;
     }
 }

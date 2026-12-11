@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Boson\Component\OsInfo;
 
 use Boson\Component\OsInfo\Factory\DefaultOperatingSystemFactory;
-use Boson\Component\OsInfo\Factory\InMemoryOperatingSystemFactory;
-use Boson\Component\OsInfo\Factory\OperatingSystemFactoryInterface;
+use Boson\Component\OsInfo\Family\Factory\GlobalsFamilyFactory;
 
 final readonly class OperatingSystem
 {
@@ -26,20 +25,23 @@ final readonly class OperatingSystem
          */
         public FamilyInterface $family,
         /**
-         * Gets the name of the operating system.
-         *
-         * The name should be a non-empty string that uniquely identifies this
-         * operating system. For example, "Ubuntu 22.04 LTS" or "Windows 11".
+         * Gets the product name of the operating system without
+         * the version and edition details. For example, "Ubuntu",
+         * "Windows 11" or "macOS".
          *
          * @var non-empty-string
          */
         public string $name,
         /**
-         * Gets the version of the operating system.
+         * Gets the version of the operating system (like "22.04" of
+         * Ubuntu or "10.0.22631" of Windows 11).
          *
-         * @var non-empty-string
+         * Returns {@see null} if the system has no version (like the
+         * rolling release of Arch Linux) or it cannot be detected.
+         *
+         * @var non-empty-string|null
          */
-        public string $version,
+        public ?string $version = null,
         /**
          * Gets the codename of the operating system.
          *
@@ -58,16 +60,21 @@ final readonly class OperatingSystem
     }
 
     /**
+     * Detects the current operating system using the default drivers,
+     * the unavailable information is replaced with the defaults.
+     *
+     * The result is detected once and cached for the lifetime of the
+     * process, so the "BOSON_OS_*" environment variables must be set
+     * before the first call.
+     *
      * @api
      */
     public static function createFromGlobals(): self
     {
-        static $factory = new InMemoryOperatingSystemFactory(
-            delegate: new DefaultOperatingSystemFactory(),
-        );
+        static $os = new DefaultOperatingSystemFactory(new GlobalsFamilyFactory())
+            ->createOperatingSystem();
 
-        /** @var OperatingSystemFactoryInterface $factory */
-        return $factory->createOperatingSystem();
+        return $os;
     }
 
     /**
