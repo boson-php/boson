@@ -1,10 +1,8 @@
 parameters:
   level: max
   scanFiles:
-    - resources/stubs/advapi32.stub.php
+    # The enum-like constants are declared by the define() calls
     - resources/stubs/constants.stub
-  excludePaths:
-    - src/Factory/Driver/WindowsRegistry/Advapi32.php
   strictRules:
     allRules: true
   fileExtensions:
@@ -13,5 +11,18 @@ parameters:
     - src
   tmpDir: vendor/.cache.phpstan
   ignoreErrors:
-    # PHPStan does not support DbC invariants
-    - '#will always evaluate to true#'
+    # FFI is opaque to static analysis: the C functions it provides are
+    # declared by the binding methods, which forward the calls to FFI.
+    -
+      identifier: method.notFound
+      message: '#^Call to an undefined method FFI::\w+\(\)\.$#'
+      path: src/Factory/Driver/WindowsRegistry/Advapi32.php
+    -
+      identifier: return.type
+      message: '#^Method Boson\\Component\\OsInfo\\Factory\\Driver\\WindowsRegistry\\Advapi32::\w+\(\) should return .+ but returns mixed\.$#'
+      path: src/Factory/Driver/WindowsRegistry/Advapi32.php
+    # The value of the scalar CData is unknown to static analysis.
+    -
+      identifier: property.notFound
+      message: '#^Access to an undefined property FFI\\CData::\$cdata\.$#'
+      path: src/Factory/Driver/WindowsRegistryDriver.php
