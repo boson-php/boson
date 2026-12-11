@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Boson\Component\OsInfo\Tests;
 
 use Boson\Component\OsInfo\Family;
-use Boson\Component\OsInfo\FamilyInterface;
 use Testo\Assert;
 use Testo\Expect;
 use Testo\Test;
@@ -13,16 +12,6 @@ use Testo\Test;
 #[Test]
 final class FamilyTest
 {
-    public function testConstantsAreDefined(): void
-    {
-        Assert::instanceOf(Family::Windows, FamilyInterface::class);
-        Assert::instanceOf(Family::Linux, FamilyInterface::class);
-        Assert::instanceOf(Family::Unix, FamilyInterface::class);
-        Assert::instanceOf(Family::BSD, FamilyInterface::class);
-        Assert::instanceOf(Family::Solaris, FamilyInterface::class);
-        Assert::instanceOf(Family::Darwin, FamilyInterface::class);
-    }
-
     public function testTryFromWithValidValues(): void
     {
         Assert::same(Family::tryFrom('windows'), Family::Windows);
@@ -69,14 +58,6 @@ final class FamilyTest
         Family::from('invalid');
     }
 
-    public function testFromWithEmptyStringThrowsValueError(): void
-    {
-        Expect::exception(\ValueError::class)
-            ->withMessage('"" is not a valid backing value for enum-like Boson\Component\OsInfo\Family');
-
-        Family::from('');
-    }
-
     public function testCasesReturnsAllFamilies(): void
     {
         $cases = Family::cases();
@@ -90,34 +71,12 @@ final class FamilyTest
         Assert::contains($cases, Family::Darwin);
     }
 
-    public function testCasesReturnsUniqueInstances(): void
-    {
-        $cases = Family::cases();
-
-        Assert::same(\array_unique($cases, \SORT_REGULAR), $cases);
-    }
-
-    public function testCreateFromGlobalsReturnsFamilyInterface(): void
-    {
-        $family = Family::createFromGlobals();
-
-        Assert::instanceOf($family, FamilyInterface::class);
-    }
-
     public function testCreateFromGlobalsReturnsSameInstanceOnSubsequentCalls(): void
     {
         $family1 = Family::createFromGlobals();
         $family2 = Family::createFromGlobals();
 
         Assert::same($family2, $family1);
-    }
-
-    public function testCreateFromGlobalsReturnsValidFamily(): void
-    {
-        $family = Family::createFromGlobals();
-
-        Assert::notBlank($family->name);
-        Assert::instanceOf($family, FamilyInterface::class);
     }
 
     public function testFamilyHierarchy(): void

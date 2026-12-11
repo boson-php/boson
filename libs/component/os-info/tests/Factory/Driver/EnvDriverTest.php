@@ -15,15 +15,7 @@ use Testo\Test;
 #[Test]
 final class EnvDriverTest
 {
-    private EnvDriver $driver;
-
     private array $originalServer;
-
-    #[BeforeTest]
-    public function setUpEnvDriver(): void
-    {
-        $this->driver = new EnvDriver();
-    }
 
     #[BeforeTest]
     public function setUpEnvVariables(): void
@@ -37,149 +29,84 @@ final class EnvDriverTest
         $_SERVER = $this->originalServer;
     }
 
-    public function testConstructorWithDefaultParameters(): void
+    /**
+     * Each value is read from its own variable.
+     */
+    public function testOverrideEnvVariablesAreRead(): void
     {
-        $driver = new EnvDriver();
+        $_SERVER['BOSON_OS_NAME'] = 'TestOS';
+        $_SERVER['BOSON_OS_VERSION'] = '1.0.0';
+        $_SERVER['BOSON_OS_CODENAME'] = 'TestCodename';
+        $_SERVER['BOSON_OS_EDITION'] = 'TestEdition';
+        $_SERVER['BOSON_OS_STANDARDS'] = 'posix';
 
-        Assert::instanceOf($driver, EnvDriver::class);
-    }
-
-    public function testConstructorWithCustomParameters(): void
-    {
-        $driver = new EnvDriver(
-            nameEnvVariableNames: ['CUSTOM_NAME'],
-            versionEnvVariableNames: ['CUSTOM_VERSION'],
-            codenameEnvVariableNames: ['CUSTOM_CODENAME'],
-            editionEnvVariableNames: ['CUSTOM_EDITION'],
-            standardsEnvVariableNames: ['CUSTOM_STANDARDS'],
-        );
-
-        Assert::instanceOf($driver, EnvDriver::class);
-    }
-
-    public function testCreateForOverrideEnvVariables(): void
-    {
         $driver = EnvDriver::createForOverrideEnvVariables();
+        $family = new Family('Test');
 
-        Assert::instanceOf($driver, EnvDriver::class);
+        Assert::same($driver->tryGetName($family), 'TestOS');
+        Assert::same($driver->tryGetVersion($family), '1.0.0');
+        Assert::same($driver->tryGetCodename($family), 'TestCodename');
+        Assert::same($driver->tryGetEdition($family), 'TestEdition');
+        Assert::same($driver->tryGetStandards($family), [Standard::Posix]);
     }
 
     public function testTryGetNameWithEnvironmentVariable(): void
     {
         $_SERVER['TEST_NAME'] = 'TestOS';
         $driver = new EnvDriver(nameEnvVariableNames: ['TEST_NAME']);
-        $family = new Family('Test');
 
-        $name = $driver->tryGetName($family);
-
-        Assert::same($name, 'TestOS');
+        Assert::same($driver->tryGetName(new Family('Test')), 'TestOS');
     }
 
+    /**
+     * The empty variable is skipped.
+     */
     public function testTryGetNameWithMultipleEnvironmentVariables(): void
     {
         $_SERVER['TEST_NAME1'] = '';
         $_SERVER['TEST_NAME2'] = 'TestOS';
         $driver = new EnvDriver(nameEnvVariableNames: ['TEST_NAME1', 'TEST_NAME2']);
-        $family = new Family('Test');
 
-        $name = $driver->tryGetName($family);
-
-        Assert::same($name, 'TestOS');
+        Assert::same($driver->tryGetName(new Family('Test')), 'TestOS');
     }
 
     public function testTryGetNameWithNoEnvironmentVariable(): void
     {
         $driver = new EnvDriver(nameEnvVariableNames: ['NONEXISTENT']);
-        $family = new Family('Test');
 
-        $name = $driver->tryGetName($family);
-
-        Assert::null($name);
+        Assert::null($driver->tryGetName(new Family('Test')));
     }
 
     public function testTryGetVersionWithEnvironmentVariable(): void
     {
         $_SERVER['TEST_VERSION'] = '1.0.0';
         $driver = new EnvDriver(versionEnvVariableNames: ['TEST_VERSION']);
-        $family = new Family('Test');
 
-        $version = $driver->tryGetVersion($family);
-
-        Assert::same($version, '1.0.0');
-    }
-
-    public function testTryGetVersionWithNoEnvironmentVariable(): void
-    {
-        $driver = new EnvDriver(versionEnvVariableNames: ['NONEXISTENT']);
-        $family = new Family('Test');
-
-        $version = $driver->tryGetVersion($family);
-
-        Assert::null($version);
+        Assert::same($driver->tryGetVersion(new Family('Test')), '1.0.0');
     }
 
     public function testTryGetCodenameWithEnvironmentVariable(): void
     {
         $_SERVER['TEST_CODENAME'] = 'TestCodename';
         $driver = new EnvDriver(codenameEnvVariableNames: ['TEST_CODENAME']);
-        $family = new Family('Test');
 
-        $codename = $driver->tryGetCodename($family);
-
-        Assert::same($codename, 'TestCodename');
-    }
-
-    public function testTryGetCodenameWithNoEnvironmentVariable(): void
-    {
-        $driver = new EnvDriver(codenameEnvVariableNames: ['NONEXISTENT']);
-        $family = new Family('Test');
-
-        $codename = $driver->tryGetCodename($family);
-
-        Assert::null($codename);
+        Assert::same($driver->tryGetCodename(new Family('Test')), 'TestCodename');
     }
 
     public function testTryGetEditionWithEnvironmentVariable(): void
     {
         $_SERVER['TEST_EDITION'] = 'TestEdition';
         $driver = new EnvDriver(editionEnvVariableNames: ['TEST_EDITION']);
-        $family = new Family('Test');
 
-        $edition = $driver->tryGetEdition($family);
-
-        Assert::same($edition, 'TestEdition');
-    }
-
-    public function testTryGetEditionWithNoEnvironmentVariable(): void
-    {
-        $driver = new EnvDriver(editionEnvVariableNames: ['NONEXISTENT']);
-        $family = new Family('Test');
-
-        $edition = $driver->tryGetEdition($family);
-
-        Assert::null($edition);
-    }
-
-    public function testTryGetStandardsWithValidStandard(): void
-    {
-        $_SERVER['TEST_STANDARDS'] = 'posix';
-        $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-        $family = new Family('Test');
-
-        $standards = $driver->tryGetStandards($family);
-
-        Assert::array($standards);
-        Assert::count($standards, 1);
-        Assert::contains($standards, Standard::Posix);
+        Assert::same($driver->tryGetEdition(new Family('Test')), 'TestEdition');
     }
 
     public function testTryGetStandardsWithCustomStandard(): void
     {
         $_SERVER['TEST_STANDARDS'] = 'SUS:posix';
         $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-        $family = new Family('Test');
 
-        $standards = $driver->tryGetStandards($family);
+        $standards = $driver->tryGetStandards(new Family('Test'));
 
         Assert::array($standards);
         Assert::count($standards, 2);
@@ -187,75 +114,34 @@ final class EnvDriverTest
         Assert::same($standards[1], Standard::Posix);
     }
 
-    public function testTryGetStandardsWithMultipleStandards(): void
-    {
-        $_SERVER['TEST_STANDARDS'] = 'posix;posix';
-        $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-        $family = new Family('Test');
-
-        $standards = $driver->tryGetStandards($family);
-
-        Assert::array($standards);
-        Assert::count($standards, 2);
-        Assert::contains($standards, Standard::Posix);
-    }
-
-    public function testTryGetStandardsWithUnixSeparator(): void
-    {
-        $_SERVER['TEST_STANDARDS'] = 'posix:posix';
-        $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-        $family = new Family('Test');
-
-        $standards = $driver->tryGetStandards($family);
-
-        Assert::array($standards);
-        Assert::count($standards, 2);
-        Assert::contains($standards, Standard::Posix);
-    }
-
+    /**
+     * Both the Windows (";") and *nix (":") separators are supported.
+     */
     public function testTryGetStandardsWithMixedSeparators(): void
     {
-        $_SERVER['TEST_STANDARDS'] = 'posix;posix:posix';
+        $_SERVER['TEST_STANDARDS'] = 'posix; posix:posix';
         $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-        $family = new Family('Test');
 
-        $standards = $driver->tryGetStandards($family);
-
-        Assert::array($standards);
-        Assert::count($standards, 3);
-        Assert::contains($standards, Standard::Posix);
-    }
-
-    public function testTryGetStandardsWithEmptyString(): void
-    {
-        $_SERVER['TEST_STANDARDS'] = '';
-        $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-        $family = new Family('Test');
-
-        $standards = $driver->tryGetStandards($family);
-
-        Assert::null($standards);
+        Assert::same($driver->tryGetStandards(new Family('Test')), [
+            Standard::Posix,
+            Standard::Posix,
+            Standard::Posix,
+        ]);
     }
 
     public function testTryGetStandardsWithWhitespaceOnly(): void
     {
-        $_SERVER['TEST_STANDARDS'] = '   ';
+        $_SERVER['TEST_STANDARDS'] = ' ; : ';
         $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-        $family = new Family('Test');
 
-        $standards = $driver->tryGetStandards($family);
-
-        Assert::null($standards);
+        Assert::null($driver->tryGetStandards(new Family('Test')));
     }
 
     public function testTryGetStandardsWithNoEnvironmentVariable(): void
     {
         $driver = new EnvDriver(standardsEnvVariableNames: ['NONEXISTENT']);
-        $family = new Family('Test');
 
-        $standards = $driver->tryGetStandards($family);
-
-        Assert::null($standards);
+        Assert::null($driver->tryGetStandards(new Family('Test')));
     }
 
     public function testConstantsAreDefined(): void

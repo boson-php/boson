@@ -7,119 +7,55 @@ namespace Boson\Component\OsInfo\Tests\Factory\Driver;
 use Boson\Component\OsInfo\Factory\Driver\WindowsGenericDriver;
 use Boson\Component\OsInfo\Family;
 use Testo\Assert;
-use Testo\Lifecycle\BeforeTest;
+use Testo\Core\Exception\SkipTest;
 use Testo\Test;
 
+/**
+ * Reads the real information of Windows provided by PHP.
+ */
 #[Test]
 final class WindowsGenericDriverTest
 {
-    private WindowsGenericDriver $driver;
-
-    #[BeforeTest]
-    public function setUpWindowsGenericDriver(): void
+    /**
+     * The name is the product name of the "build 22631 (Windows 11 Pro)".
+     */
+    public function testNameIsRead(): void
     {
-        $this->driver = new WindowsGenericDriver();
+        self::requireWindows();
+
+        $name = new WindowsGenericDriver()->tryGetName(Family::Windows);
+
+        Assert::notNull($name);
+        Assert::string($name)->startsWith('Windows');
+        Assert::string(\php_uname('v'))->contains($name);
     }
 
-    public function testTryGetNameWithWindowsFamily(): void
+    public function testVersionMatchesPhp(): void
     {
-        $family = Family::Windows;
+        self::requireWindows();
 
-        $name = $this->driver->tryGetName($family);
+        $expected = \sprintf('%d.%d.%d', \PHP_WINDOWS_VERSION_MAJOR, \PHP_WINDOWS_VERSION_MINOR, \PHP_WINDOWS_VERSION_BUILD);
 
-        // On Windows, should return a non-empty string
-        if (\str_contains(\strtolower(\php_uname('s')), 'windows')) {
-            Assert::string($name);
-            Assert::notBlank($name);
-        } else {
-            // On non-Windows systems, might return null or empty string
-            Assert::true($name === null || $name === '');
+        Assert::same(new WindowsGenericDriver()->tryGetVersion(Family::Windows), $expected);
+    }
+
+    /**
+     * The information of the host Windows is not the information
+     * of the "BOSON_OS_FAMILY" override.
+     */
+    public function testOtherFamiliesAreIgnored(): void
+    {
+        $driver = new WindowsGenericDriver();
+
+        Assert::null($driver->tryGetName(Family::Linux));
+        Assert::null($driver->tryGetVersion(Family::Linux));
+        Assert::null($driver->tryGetEdition(Family::Linux));
+    }
+
+    private static function requireWindows(): void
+    {
+        if (\PHP_OS_FAMILY !== 'Windows') {
+            throw new SkipTest('The test requires Windows');
         }
-    }
-
-    public function testTryGetEditionWithNonWindowsFamily(): void
-    {
-        Assert::null($this->driver->tryGetEdition(Family::Linux));
-    }
-
-    public function testTryGetNameWithNonWindowsFamily(): void
-    {
-        $family = Family::Linux;
-
-        $name = $this->driver->tryGetName($family);
-
-        Assert::null($name);
-    }
-
-    public function testTryGetNameExtractsFromVersionString(): void
-    {
-        $family = Family::Windows;
-
-        $name = $this->driver->tryGetName($family);
-
-        if ($name !== null) {
-            // Should be extracted from php_uname('v') using regex
-            $versionString = \php_uname('v');
-            Assert::string($versionString)->contains($name);
-        }
-    }
-
-    public function testTryGetVersionWithWindowsFamily(): void
-    {
-        $family = Family::Windows;
-
-        $version = $this->driver->tryGetVersion($family);
-
-        if (\defined('PHP_WINDOWS_VERSION_MAJOR')
-            && \defined('PHP_WINDOWS_VERSION_MINOR')
-            && \defined('PHP_WINDOWS_VERSION_BUILD')
-        ) {
-            // Should return a version string in format major.minor.build
-            Assert::string($version);
-            Assert::notBlank($version);
-            Assert::string($version)->matchesRegex('/^\d+\.\d+\.\d+$/');
-        } else {
-            // If constants are not defined, should return null
-            Assert::null($version);
-        }
-    }
-
-    public function testTryGetVersionWithNonWindowsFamily(): void
-    {
-        $family = Family::Linux;
-
-        $version = $this->driver->tryGetVersion($family);
-
-        // The version of the host Windows is not the version
-        // of the "BOSON_OS_FAMILY" override
-        Assert::null($version);
-    }
-
-    public function testTryGetVersionFormat(): void
-    {
-        $family = Family::Windows;
-
-        $version = $this->driver->tryGetVersion($family);
-
-        if ($version !== null) {
-            $parts = \explode('.', $version);
-            Assert::count($parts, 3);
-
-            foreach ($parts as $part) {
-                Assert::numeric($part);
-                Assert::true((int) $part >= 0);
-            }
-        }
-    }
-
-    public function testTryGetVersionConsistency(): void
-    {
-        $family = Family::Windows;
-
-        $version1 = $this->driver->tryGetVersion($family);
-        $version2 = $this->driver->tryGetVersion($family);
-
-        // Should return the same result on subsequent calls
-        Assert::same($version2, $version1);
     }
 }

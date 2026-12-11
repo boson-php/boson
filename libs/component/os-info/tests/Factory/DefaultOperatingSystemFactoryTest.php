@@ -5,20 +5,30 @@ declare(strict_types=1);
 namespace Boson\Component\OsInfo\Tests\Factory;
 
 use Boson\Component\OsInfo\Factory\DefaultOperatingSystemFactory;
+use Boson\Component\OsInfo\Factory\Driver\EnvDriver;
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\Family\Factory\FamilyFactoryInterface;
 use Boson\Component\OsInfo\FamilyInterface;
 use Testo\Assert;
+use Testo\Lifecycle\AfterTest;
+use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
 
 #[Test]
 final class DefaultOperatingSystemFactoryTest
 {
-    public function testConstructorWithDefaultFamilyFactory(): void
-    {
-        $factory = new DefaultOperatingSystemFactory();
+    private array $originalServer;
 
-        Assert::instanceOf($factory, DefaultOperatingSystemFactory::class);
+    #[BeforeTest]
+    public function setUpEnvVariables(): void
+    {
+        $this->originalServer = $_SERVER;
+    }
+
+    #[AfterTest]
+    public function rollbackEnvVariables(): void
+    {
+        $_SERVER = $this->originalServer;
     }
 
     public function testCustomFamilyFactoryIsUsed(): void
@@ -41,13 +51,20 @@ final class DefaultOperatingSystemFactoryTest
         Assert::same($os->family, $family);
     }
 
-    public function testCreateOperatingSystemFromGlobalsReturnsValidOperatingSystem(): void
+    /**
+     * The "BOSON_OS_*" overrides take precedence over the detection.
+     */
+    public function testEnvironmentOverridesDetection(): void
     {
-        $factory = new DefaultOperatingSystemFactory();
-        $os = $factory->createOperatingSystem();
+        $_SERVER[EnvDriver::DEFAULT_OVERRIDE_ENV_NAME] = 'Test OS';
+        $_SERVER[EnvDriver::DEFAULT_OVERRIDE_ENV_VERSION] = '42.0';
+        $_SERVER[EnvDriver::DEFAULT_OVERRIDE_ENV_STANDARDS] = 'Custom';
 
-        Assert::notBlank($os->name);
-        Assert::notBlank($os->version);
-        Assert::instanceOf($os->family, FamilyInterface::class);
+        $os = new DefaultOperatingSystemFactory()->createOperatingSystem();
+
+        Assert::same($os->name, 'Test OS');
+        Assert::same($os->version, '42.0');
+        Assert::count($os->standards, 1);
+        Assert::same($os->standards[0]->name, 'Custom');
     }
 }

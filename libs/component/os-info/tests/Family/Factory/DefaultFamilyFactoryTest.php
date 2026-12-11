@@ -4,35 +4,42 @@ declare(strict_types=1);
 
 namespace Boson\Component\OsInfo\Tests\Family\Factory;
 
+use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\Family\Factory\DefaultFamilyFactory;
-use Boson\Component\OsInfo\FamilyInterface;
+use Boson\Component\OsInfo\Family\Factory\EnvFamilyFactory;
 use Testo\Assert;
+use Testo\Lifecycle\AfterTest;
 use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
 
 #[Test]
 final class DefaultFamilyFactoryTest
 {
-    private DefaultFamilyFactory $factory;
+    private array $originalServer;
 
     #[BeforeTest]
-    public function setUpFactory(): void
+    public function setUpEnvVariables(): void
     {
-        $this->factory = new DefaultFamilyFactory();
+        $this->originalServer = $_SERVER;
+
+        unset($_SERVER[EnvFamilyFactory::DEFAULT_OVERRIDE_ENV_FAMILY]);
     }
 
-    public function testCreateFamilyFromGlobalsReturnsFamilyInterface(): void
+    #[AfterTest]
+    public function rollbackEnvVariables(): void
     {
-        $family = $this->factory->createFamily();
-
-        Assert::instanceOf($family, FamilyInterface::class);
+        $_SERVER = $this->originalServer;
     }
 
-    public function testCreateFamilyFromGlobalsReturnsValidFamily(): void
+    public function testFamilyOfCurrentSystemIsDetected(): void
     {
-        $family = $this->factory->createFamily();
+        Assert::same(new DefaultFamilyFactory()->createFamily()->name, \PHP_OS_FAMILY);
+    }
 
-        Assert::notBlank($family->name);
-        Assert::instanceOf($family, FamilyInterface::class);
+    public function testFamilyIsOverriddenByEnvironment(): void
+    {
+        $_SERVER[EnvFamilyFactory::DEFAULT_OVERRIDE_ENV_FAMILY] = 'solaris';
+
+        Assert::same(new DefaultFamilyFactory()->createFamily(), Family::Solaris);
     }
 }
