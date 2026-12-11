@@ -60,7 +60,9 @@ final class LinuxProcCpuInfoDriver implements
             return;
         }
 
-        // We read only the FIRST available physical CPU
+        // The name, the vendor and the instructions are taken from the first
+        // processor, the cores and the threads are counted on all sockets
+        // (the virtual machines often have one core per socket).
         foreach (new LinuxProcCpuInfoReader($this->pathname) as $processors) {
             foreach ($processors as $cores) {
                 foreach ($cores as $thread) {
@@ -73,8 +75,6 @@ final class LinuxProcCpuInfoDriver implements
 
                 ++$this->cores;
             }
-
-            break;
         }
 
         $this->booted = true;
@@ -185,6 +185,7 @@ final class LinuxProcCpuInfoDriver implements
                 'ssse3' => InstructionSet::SSSE3,
                 'sse4_1' => InstructionSet::SSE4_1,
                 'sse4_2' => InstructionSet::SSE4_2,
+                'fma' => InstructionSet::FMA3,
                 'avx' => InstructionSet::AVX,
                 'avx2' => InstructionSet::AVX2,
                 'avx512f' => InstructionSet::AVX512F,

@@ -21,14 +21,26 @@ final readonly class LinuxProcCpuInfoReader implements \IteratorAggregate
     ) {}
 
     /**
-     * @return \Generator<mixed, ProcessorInfoType>
+     * @return \Generator<int, ProcessorInfoType>
      */
     public function getIterator(): \Generator
     {
         $result = [];
 
         foreach ($this->readSegments() as $segment) {
-            $result[(int) $segment['physical id']][(int) $segment['core id']][] = $segment;
+            // Skips the system-wide segments (like the "Hardware"
+            // and "Serial" of the ARM boards)
+            if (!isset($segment['processor'])) {
+                continue;
+            }
+
+            // Some CPUs (like ARM) do not provide the topology, so each
+            // logical processor is treated as a separate core of
+            // the single physical processor.
+            $physical = (int) ($segment['physical id'] ?? 0);
+            $core = (int) ($segment['core id'] ?? $segment['processor']);
+
+            $result[$physical][$core][] = $segment;
         }
 
         yield from $result;
@@ -74,7 +86,9 @@ final readonly class LinuxProcCpuInfoReader implements \IteratorAggregate
      */
     private function readLines(): iterable
     {
-        if (!\is_readable($this->pathname)) {
+        // The "open_basedir" restriction emits the warning, while
+        // the file is optional (like on any OS except Linux)
+        if (!@\is_readable($this->pathname)) {
             return [];
         }
 
