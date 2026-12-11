@@ -42,8 +42,17 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
     {
         $arch = $this->architectureFactory->createArchitecture();
 
-        $cores = $this->getCores($arch);
-        $threads = \max($cores, $this->getThreads($arch));
+        [$cores, $coresPriority] = $this->getCores($arch) ?? [1, \PHP_INT_MAX];
+        [$threads, $threadsPriority] = $this->getThreads($arch) ?? [$cores, \PHP_INT_MAX];
+
+        // Each core runs at least one thread: if the values come from
+        // different drivers and conflict, the value of the driver with
+        // the higher priority (like the "BOSON_CPU_*" override) wins.
+        if ($threads < $cores && $coresPriority < $threadsPriority) {
+            $threads = $cores;
+        }
+
+        $cores = \min($cores, $threads);
 
         return new CentralProcessor(
             arch: $arch,
@@ -56,25 +65,37 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
     }
 
     /**
-     * @template TArg of object
+     * Returns the first non-null result of the drivers in the order
+     * of their priority, a driver of another kind returns {@see null}.
+     *
      * @template TResult of mixed
      *
-     * @param class-string<TArg> $type
-     * @param \Closure(TArg):(TResult|null) $then
+     * @param \Closure(object):(TResult|null) $detect
      *
      * @return TResult|null
      */
-    private function filter(string $type, \Closure $then): mixed
+    private function first(\Closure $detect): mixed
     {
-        foreach ($this->drivers as $driver) {
-            if (!$driver instanceof $type) {
-                continue;
-            }
+        return $this->firstWithPriority($detect)[0] ?? null;
+    }
 
-            $result = $then($driver);
+    /**
+     * Returns the first non-null result along with the priority
+     * of its driver (the lower value is the higher priority).
+     *
+     * @template TResult of mixed
+     *
+     * @param \Closure(object):(TResult|null) $detect
+     *
+     * @return array{TResult, int<0, max>}|null
+     */
+    private function firstWithPriority(\Closure $detect): ?array
+    {
+        foreach ($this->drivers as $priority => $driver) {
+            $result = $detect($driver);
 
             if ($result !== null) {
-                return $result;
+                return [$result, $priority];
             }
         }
 
@@ -86,10 +107,9 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
      */
     private function getVendor(ArchitectureInterface $arch): string
     {
-        return $this->filter(
-            type: VendorDriverInterface::class,
-            then: fn(VendorDriverInterface $driver): ?string => $driver->tryGetVendor($arch),
-        ) ?? $this->unknownVendor;
+        return $this->first(static fn(object $driver): ?string => $driver instanceof VendorDriverInterface
+            ? $driver->tryGetVendor($arch)
+            : null) ?? $this->unknownVendor;
     }
 
     /**
@@ -97,32 +117,29 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
      */
     private function getName(ArchitectureInterface $arch): ?string
     {
-        return $this->filter(
-            type: NameDriverInterface::class,
-            then: fn(NameDriverInterface $driver): ?string => $driver->tryGetName($arch),
-        );
+        return $this->first(static fn(object $driver): ?string => $driver instanceof NameDriverInterface
+            ? $driver->tryGetName($arch)
+            : null);
     }
 
     /**
-     * @return int<1, max>
+     * @return array{int<1, max>, int<0, max>}|null
      */
-    private function getCores(ArchitectureInterface $arch): int
+    private function getCores(ArchitectureInterface $arch): ?array
     {
-        return $this->filter(
-            type: CoresDriverInterface::class,
-            then: fn(CoresDriverInterface $driver): ?int => $driver->tryGetCores($arch),
-        ) ?? 1;
+        return $this->firstWithPriority(static fn(object $driver): ?int => $driver instanceof CoresDriverInterface
+            ? $driver->tryGetCores($arch)
+            : null);
     }
 
     /**
-     * @return int<1, max>
+     * @return array{int<1, max>, int<0, max>}|null
      */
-    private function getThreads(ArchitectureInterface $arch): int
+    private function getThreads(ArchitectureInterface $arch): ?array
     {
-        return $this->filter(
-            type: ThreadsDriverInterface::class,
-            then: fn(ThreadsDriverInterface $driver): ?int => $driver->tryGetThreads($arch),
-        ) ?? 1;
+        return $this->firstWithPriority(static fn(object $driver): ?int => $driver instanceof ThreadsDriverInterface
+            ? $driver->tryGetThreads($arch)
+            : null);
     }
 
     /**
@@ -130,9 +147,8 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
      */
     private function getInstructionSets(ArchitectureInterface $arch): iterable
     {
-        return $this->filter(
-            type: InstructionSetsDriverInterface::class,
-            then: fn(InstructionSetsDriverInterface $driver): ?iterable => $driver->tryGetInstructionSets($arch),
-        ) ?? [];
+        return $this->first(static fn(object $driver): ?iterable => $driver instanceof InstructionSetsDriverInterface
+            ? $driver->tryGetInstructionSets($arch)
+            : null) ?? [];
     }
 }

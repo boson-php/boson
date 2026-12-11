@@ -9,8 +9,8 @@ use Boson\Component\CpuInfo\Architecture\Factory\DefaultArchitectureFactory;
 use Boson\Component\CpuInfo\CentralProcessor;
 use Boson\Component\CpuInfo\Factory\Driver\CpuIdDriver;
 use Boson\Component\CpuInfo\Factory\Driver\EnvDriver;
-use Boson\Component\CpuInfo\Factory\Driver\GenericDriver;
 use Boson\Component\CpuInfo\Factory\Driver\LinuxProcCpuInfoDriver;
+use Boson\Component\CpuInfo\Factory\Driver\SysctlDriver;
 use Boson\Component\CpuInfo\Factory\Driver\WindowsRegistryDriver;
 use Boson\Component\CpuInfo\Factory\Driver\WindowsSysInfoDriver;
 
@@ -28,10 +28,12 @@ final readonly class DefaultCentralProcessorFactory implements CentralProcessorF
                 new LinuxProcCpuInfoDriver(),
                 new WindowsRegistryDriver(),
                 new WindowsSysInfoDriver(),
+                new SysctlDriver(),
                 new CpuIdDriver(),
-                new EnvDriver([], ['PROCESSOR_IDENTIFIER'], ['NUMBER_OF_PROCESSORS'], ['NUMBER_OF_PROCESSORS']),
-                new GenericDriver(),
-            ]
+                // The Windows variable contains the number of the logical
+                // processors (threads) of the processor group
+                new EnvDriver(threadsEnvVariableNames: ['NUMBER_OF_PROCESSORS']),
+            ],
         );
     }
 
