@@ -60,6 +60,23 @@ final class EnvFamilyFactoryTest
         Assert::same($family, Family::Windows);
     }
 
+    /**
+     * The "putenv()" at runtime does not change the "$_SERVER".
+     */
+    public function testProcessEnvironmentIsRead(): void
+    {
+        \putenv('BOSON_TEST_PUTENV_FAMILY=bsd');
+
+        try {
+            $family = new EnvFamilyFactory(new GenericFamilyFactory('Windows'), ['BOSON_TEST_PUTENV_FAMILY'])
+                ->createFamily();
+        } finally {
+            \putenv('BOSON_TEST_PUTENV_FAMILY');
+        }
+
+        Assert::same($family, Family::BSD);
+    }
+
     public function testDefaultVariableIsUsed(): void
     {
         $_SERVER[EnvFamilyFactory::DEFAULT_OVERRIDE_ENV_FAMILY] = 'Solaris';

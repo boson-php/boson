@@ -9,6 +9,7 @@ use Boson\Component\OsInfo\Factory\Driver\MacSysVersionDriver;
 use Boson\Component\OsInfo\Family;
 use Testo\Assert;
 use Testo\Core\Exception\SkipTest;
+use Testo\Data\DataSet;
 use Testo\Test;
 
 #[Test]
@@ -43,6 +44,74 @@ final class MacDriversTest
 
         try {
             Assert::same(new MacSysVersionDriver($pathname)->tryGetCodename(Family::Darwin), 'Puma');
+        } finally {
+            \unlink($pathname);
+        }
+    }
+
+    /**
+     * The codename is matched by the version prefix only.
+     */
+    public function testCodenameOfNonNumericVersionIsUnknown(): void
+    {
+        $pathname = self::temporary('beta14.0');
+
+        try {
+            Assert::null(new MacSysVersionDriver($pathname)->tryGetCodename(Family::Darwin));
+        } finally {
+            \unlink($pathname);
+        }
+    }
+
+    public function testMissingKeyProvidesNothing(): void
+    {
+        $pathname = \tempnam(\sys_get_temp_dir(), 'plist');
+
+        if ($pathname === false || $pathname === '') {
+            Assert::fail('Could not create the temporary file');
+        }
+
+        \file_put_contents($pathname, "<?xml version=\"1.0\"?>\n<plist><dict>\n<key>ProductName</key>\n<string></string>\n</dict></plist>\n");
+
+        try {
+            $driver = new MacSysVersionDriver($pathname);
+
+            Assert::null($driver->tryGetName(Family::Darwin));
+            Assert::null($driver->tryGetVersion(Family::Darwin));
+            Assert::null($driver->tryGetCodename(Family::Darwin));
+        } finally {
+            \unlink($pathname);
+        }
+    }
+
+    /**
+     * The license of the older systems is not uppercased.
+     */
+    public function testLicenseIsCaseInsensitive(): void
+    {
+        $pathname = self::license('{\\rtf1 Software License Agreement for OS X Yosemite\\par}');
+
+        try {
+            Assert::same(new MacLicenseAwareDriver($pathname)->tryGetCodename(Family::Darwin), 'Yosemite');
+        } finally {
+            \unlink($pathname);
+        }
+    }
+
+    /**
+     * The codename ends before the RTF control word or the line break.
+     */
+    #[DataSet(['{\\rtf1 SOFTWARE LICENSE AGREEMENT FOR macOS Sonoma\\par}', 'Sonoma'], 'control word')]
+    #[DataSet(["SOFTWARE LICENSE AGREEMENT FOR macOS Big Sur\\\nmacOS\\par", 'Big Sur'], 'line break after')]
+    #[DataSet(["SOFTWARE LICENSE AGREEMENT FOR macOS\nSonoma\\par", null], 'line break before')]
+    #[DataSet(['{\\rtf1 SOFTWARE LICENSE AGREEMENT\\par}', null], 'no codename')]
+    #[DataSet(['', null], 'empty')]
+    public function testCodenameIsReadFromLicenseText(string $license, ?string $expected): void
+    {
+        $pathname = self::license($license);
+
+        try {
+            Assert::same(new MacLicenseAwareDriver($pathname)->tryGetCodename(Family::Darwin), $expected);
         } finally {
             \unlink($pathname);
         }
@@ -137,6 +206,22 @@ final class MacDriversTest
             </dict>
             </plist>
             XML);
+
+        return $pathname;
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private static function license(string $contents): string
+    {
+        $pathname = \tempnam(\sys_get_temp_dir(), 'license');
+
+        if ($pathname === false || $pathname === '') {
+            Assert::fail('Could not create the temporary file');
+        }
+
+        \file_put_contents($pathname, $contents);
 
         return $pathname;
     }

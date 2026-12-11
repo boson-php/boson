@@ -60,15 +60,26 @@ final class FamilyTest
 
     public function testCasesReturnsAllFamilies(): void
     {
-        $cases = Family::cases();
+        Assert::same(Family::cases(), [
+            Family::Windows,
+            Family::Unix,
+            Family::Linux,
+            Family::BSD,
+            Family::Solaris,
+            Family::Darwin,
+        ]);
+    }
 
-        Assert::count($cases, 6);
-        Assert::contains($cases, Family::Windows);
-        Assert::contains($cases, Family::Linux);
-        Assert::contains($cases, Family::Unix);
-        Assert::contains($cases, Family::BSD);
-        Assert::contains($cases, Family::Solaris);
-        Assert::contains($cases, Family::Darwin);
+    /**
+     * The explicit parent wins over the parent of the built-in family.
+     */
+    public function testExplicitParentOverridesBuiltinParent(): void
+    {
+        $parent = new Family('Custom');
+        $custom = new Family('Darwin', $parent);
+
+        Assert::true($custom->is($parent));
+        Assert::false($custom->is(Family::BSD));
     }
 
     public function testCreateFromGlobalsReturnsSameInstanceOnSubsequentCalls(): void

@@ -70,6 +70,30 @@ final class EnvDriverTest
         Assert::same($driver->tryGetName(new Family('Test')), 'TestOS');
     }
 
+    /**
+     * The "putenv()" at runtime does not change the "$_SERVER",
+     * and the "$_SERVER" wins the process environment.
+     */
+    public function testProcessEnvironmentIsRead(): void
+    {
+        \putenv('BOSON_TEST_PUTENV_NAME=from putenv');
+        \putenv('BOSON_TEST_PUTENV_VERSION=from putenv');
+        $_SERVER['BOSON_TEST_PUTENV_VERSION'] = 'from server';
+
+        try {
+            $driver = new EnvDriver(
+                nameEnvVariableNames: ['BOSON_TEST_PUTENV_NAME'],
+                versionEnvVariableNames: ['BOSON_TEST_PUTENV_VERSION'],
+            );
+
+            Assert::same($driver->tryGetName(new Family('Test')), 'from putenv');
+            Assert::same($driver->tryGetVersion(new Family('Test')), 'from server');
+        } finally {
+            \putenv('BOSON_TEST_PUTENV_NAME');
+            \putenv('BOSON_TEST_PUTENV_VERSION');
+        }
+    }
+
     public function testTryGetNameWithNoEnvironmentVariable(): void
     {
         $driver = new EnvDriver(nameEnvVariableNames: ['NONEXISTENT']);
