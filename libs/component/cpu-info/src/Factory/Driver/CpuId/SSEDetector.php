@@ -14,15 +14,20 @@ final readonly class SSEDetector extends AMD64Detector
     {
         $detector = $executor->compile(
             signature: 'int32_t(*)()',
-            code: "\xB8\x01\x00\x00\x00"     // mov eax, 0x1
+            code: "\x53"                     // push rbx
+                . "\xB8\x01\x00\x00\x00"     // mov eax, 0x1
                 . "\x0F\xA2"                 // cpuid
-                . "\xF7\xC2\x00\x00\x00\x02" // test edx, 0x02000000 (1 << 25)
-                . "\x0F\x94\xC0"             // setz al
-                . "\x34\x01"                 // xor al, 1
-                . "\xC3"                     // ret
+                . "\x31\xC0"                 // xor eax, eax
+                . "\x0F\xBA\xE2\x19"         // bt edx, 25 (SSE)
+                . "\x0F\x92\xC0"             // setc al
+                . "\x5B"                     // pop rbx
+                . "\xC3",                    // ret
         );
 
-        /** @phpstan-ignore-next-line : Known ignored issue */
-        return $detector() ? InstructionSet::SSE : null;
+        if ($detector() === 1) {
+            return InstructionSet::SSE;
+        }
+
+        return null;
     }
 }
