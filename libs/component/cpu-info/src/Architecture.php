@@ -132,6 +132,7 @@ final readonly class Architecture implements ArchitectureInterface
         'arm64' => Architecture::Arm64,
         'aarch64' => Architecture::Arm64,
         'arm64ilp32' => Architecture::Arm64,
+        'aarch64_be' => Architecture::Arm64,
         'arm' => Architecture::Arm,
         'armel' => Architecture::Arm,
         'armhf' => Architecture::Arm,
@@ -184,7 +185,16 @@ final readonly class Architecture implements ArchitectureInterface
      */
     public static function tryFrom(string $value): ?ArchitectureInterface
     {
-        return self::CASES[\strtolower($value)] ?? null;
+        $value = \strtolower($value);
+        $case = self::CASES[$value] ?? null;
+
+        // The Linux name of the 32-bit ARM is the version, the profile
+        // and the byte order (like "armv5tel", "armv7l" or "armv8b")
+        if ($case === null && \preg_match('/^armv\d+[a-z]*$/', $value) === 1) {
+            return self::Arm;
+        }
+
+        return $case;
     }
 
     /**
