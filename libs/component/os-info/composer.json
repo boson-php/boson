@@ -16,10 +16,12 @@
     ],
     "require": {
         "php": "^8.5",
-        "ext-ffi": "*",
         "ext-pcre": "*",
         "boson-php/value-object-contracts": "^0.20",
         "ffi/env": "^1.0"
+    },
+    "suggest": {
+        "ext-ffi": "Required to read the Windows version, codename and edition from the registry"
     },
     "autoload": {
         "psr-4": {
@@ -27,6 +29,7 @@
         }
     },
     "require-dev": {
+        "testo/error-handler": "^0.1.2",
         "testo/testo": "^0.10.62"
     },
     "autoload-dev": {

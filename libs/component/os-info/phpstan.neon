@@ -25,4 +25,4 @@ parameters:
     -
       identifier: property.notFound
       message: '#^Access to an undefined property FFI\\CData::\$cdata\.$#'
-      path: src/Factory/Driver/WindowsRegistryDriver.php
+      path: src/Factory/Driver/WindowsRegistry/Advapi32Registry.php

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Testo\Application\Config\ApplicationConfig;
 use Testo\Application\Config\SuiteConfig;
+use Testo\ErrorHandler\ErrorHandlerPlugin;
 
 return new ApplicationConfig(
     src: [__DIR__ . '/src'],
@@ -11,6 +12,9 @@ return new ApplicationConfig(
         new SuiteConfig(
             name: 'os-info',
             location: [__DIR__ . '/tests'],
+            plugins: [
+                new ErrorHandlerPlugin(failOnError: true),
+            ],
         ),
     ],
 );
