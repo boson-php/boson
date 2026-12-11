@@ -29,6 +29,8 @@ final readonly class GenericArchitectureFactory implements ArchitectureFactoryIn
             $name = $this->default;
         }
 
-        return Architecture::from($name);
+        // An architecture unknown to the library (like "s390x")
+        // is a valid architecture of the machine
+        return Architecture::tryFrom($name) ?? new Architecture(\strtolower($name));
     }
 }

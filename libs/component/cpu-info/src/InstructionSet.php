@@ -138,6 +138,7 @@ final class InstructionSet implements InstructionSetInterface
         'sse4.1' => self::SSE4_1,
         'sse4_2' => self::SSE4_2,
         'sse4.2' => self::SSE4_2,
+        'fma' => self::FMA3,
         'fma3' => self::FMA3,
         'avx' => self::AVX,
         'avx2' => self::AVX2,
@@ -193,6 +194,6 @@ final class InstructionSet implements InstructionSetInterface
      */
     public static function cases(): array
     {
-        return \array_values(self::CASES);
+        return \array_values(\array_unique(self::CASES));
     }
 }

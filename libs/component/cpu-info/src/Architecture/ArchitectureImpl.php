@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\CpuInfo\Architecture;
 
+use Boson\Component\CpuInfo\Architecture;
 use Boson\Component\CpuInfo\ArchitectureInterface;
 
 /**
@@ -21,8 +22,15 @@ trait ArchitectureImpl
 
     public function is(ArchitectureInterface $architecture): bool
     {
-        return $this === $architecture
-            || $this->parent?->is($architecture) === true;
+        if ($this->equals($architecture)) {
+            return true;
+        }
+
+        // The custom architecture with the name of the built-in
+        // one (like "amd64") has the parent of the built-in one
+        $parent = $this->parent ?? Architecture::tryFrom($this->name)?->parent;
+
+        return $parent?->is($architecture) === true;
     }
 
     public function equals(mixed $other): bool

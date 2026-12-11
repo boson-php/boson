@@ -57,6 +57,8 @@ final readonly class EnvArchitectureFactory implements ArchitectureFactoryInterf
             return $this->delegate->createArchitecture();
         }
 
-        return Architecture::from($name);
+        // An architecture unknown to the library (like "s390x")
+        // is a valid architecture of the machine
+        return Architecture::tryFrom($name) ?? new Architecture(\strtolower($name));
     }
 }

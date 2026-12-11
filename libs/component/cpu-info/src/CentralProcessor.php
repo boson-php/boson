@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Boson\Component\CpuInfo;
 
+use Boson\Component\CpuInfo\Architecture\Factory\GlobalsArchitectureFactory;
 use Boson\Component\CpuInfo\Factory\DefaultCentralProcessorFactory;
-use Boson\Component\CpuInfo\Factory\InMemoryCentralProcessorFactory;
 
 final readonly class CentralProcessor
 {
@@ -57,16 +57,21 @@ final readonly class CentralProcessor
     }
 
     /**
+     * Detects the CPU of the current machine using the default drivers,
+     * the unavailable information is replaced with the defaults.
+     *
+     * The result is detected once and cached for the lifetime of the
+     * process, so the "BOSON_CPU_*" environment variables must be set
+     * before the first call.
+     *
      * @api
      */
     public static function createFromGlobals(): CentralProcessor
     {
-        /** @phpstan-var InMemoryCentralProcessorFactory $factory */
-        static $factory = new InMemoryCentralProcessorFactory(
-            delegate: new DefaultCentralProcessorFactory(),
-        );
+        static $cpu = new DefaultCentralProcessorFactory(new GlobalsArchitectureFactory())
+            ->createCentralProcessor();
 
-        return $factory->createCentralProcessor();
+        return $cpu;
     }
 
     /**
@@ -76,6 +81,9 @@ final readonly class CentralProcessor
      */
     public function isSupports(InstructionSetInterface $instructionSet): bool
     {
-        return \in_array($instructionSet, $this->instructionSets, true);
+        return \array_any(
+            $this->instructionSets,
+            static fn(InstructionSetInterface $supported): bool => $supported->equals($instructionSet),
+        );
     }
 }

@@ -6,7 +6,6 @@ namespace Boson\Component\CpuInfo;
 
 use Boson\Component\CpuInfo\Architecture\ArchitectureImpl;
 use Boson\Component\CpuInfo\Architecture\Factory\DefaultArchitectureFactory;
-use Boson\Component\CpuInfo\Architecture\Factory\InMemoryArchitectureFactory;
 
 require_once __DIR__ . '/Architecture/constants.php';
 
@@ -123,6 +122,9 @@ final readonly class Architecture implements ArchitectureInterface
     private const array CASES = [
         'x86' => Architecture::x86,
         'i386' => Architecture::x86,
+        'i486' => Architecture::x86,
+        'i586' => Architecture::x86,
+        'i686' => Architecture::x86,
         'ia32' => Architecture::x86,
         'amd64' => Architecture::Amd64,
         'x64' => Architecture::Amd64,
@@ -133,6 +135,9 @@ final readonly class Architecture implements ArchitectureInterface
         'arm' => Architecture::Arm,
         'armel' => Architecture::Arm,
         'armhf' => Architecture::Arm,
+        'armv6l' => Architecture::Arm,
+        'armv7l' => Architecture::Arm,
+        'armv8l' => Architecture::Arm,
         'mips' => Architecture::Mips,
         'mipsel' => Architecture::Mips,
         'mips64' => Architecture::Mips64,
@@ -142,6 +147,8 @@ final readonly class Architecture implements ArchitectureInterface
         'powerpcspe' => Architecture::PowerPc,
         'ppc64' => Architecture::PowerPc64,
         'ppc64el' => Architecture::PowerPc64,
+        'ppc64le' => Architecture::PowerPc64,
+        'riscv32' => Architecture::RiscV32,
         'riscv64' => Architecture::RiscV64,
         'sparc' => Architecture::Sparc,
         'sparc64' => Architecture::Sparc64,
@@ -149,20 +156,21 @@ final readonly class Architecture implements ArchitectureInterface
     ];
 
     /**
-     * Creates a new architecture instance based on the current system.
+     * Detects the architecture of the current machine, the unknown
+     * architecture is returned as the custom {@see Architecture}.
      *
-     * Note: The result is cached in memory for subsequent calls.
+     * The result is detected once and cached for the lifetime of the
+     * process, so the "BOSON_CPU_ARCH" environment variable must be set
+     * before the first call.
      *
      * @api
      */
     public static function createFromGlobals(): ArchitectureInterface
     {
-        /** @phpstan-var InMemoryArchitectureFactory $factory */
-        static $factory = new InMemoryArchitectureFactory(
-            delegate: new DefaultArchitectureFactory(),
-        );
+        static $arch = new DefaultArchitectureFactory()
+            ->createArchitecture();
 
-        return $factory->createArchitecture();
+        return $arch;
     }
 
     /**
