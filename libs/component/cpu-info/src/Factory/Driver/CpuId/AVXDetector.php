@@ -14,22 +14,29 @@ final readonly class AVXDetector extends AMD64Detector
     {
         $detector = $executor->compile(
             signature: 'int32_t(*)()',
-            code: "\xB8\x01\x00\x00\x00"     // mov eax, 0x1
-                . "\x0F\xA2"                 // cpuid
-                . "\xF7\xC1\x00\x00\x00\x18" // test ecx, 0x18000000 (XSAVE|OSXSAVE)
-                . "\x74\x13"                 // jz no_avx
-                . "\xB9\x00\x00\x00\x00"     // mov ecx, 0
-                . "\x0F\x01\xD0"             // xgetbv
-                . "\x83\xE0\x06"             // and eax, 0x6
-                . "\x83\xF8\x06"             // cmp eax, 0x6
-                . "\x75\x06"                 // jne no_avx
-                . "\xB0\x01"                 // mov al, 0x1
-                . "\xC3"                     // ret
-                . "\x30\xC0"                 // xor al, al
-                . "\xC3"                     // ret
+            code: "\x53"                         // push rbx
+                . "\xB8\x01\x00\x00\x00"         // mov eax, 0x1
+                . "\x0F\xA2"                     // cpuid
+                . "\x81\xE1\x00\x00\x00\x18"     // and ecx, 0x18000000 (AVX | OSXSAVE)
+                . "\x81\xF9\x00\x00\x00\x18"     // cmp ecx, 0x18000000
+                . "\x75\x14"                     // jne fail
+                . "\x31\xC9"                     // xor ecx, ecx
+                . "\x0F\x01\xD0"                 // xgetbv (XCR0)
+                . "\x83\xE0\x06"                 // and eax, 0x6 (XMM | YMM state)
+                . "\x83\xF8\x06"                 // cmp eax, 0x6
+                . "\x75\x07"                     // jne fail
+                . "\xB8\x01\x00\x00\x00"         // mov eax, 0x1
+                . "\x5B"                         // pop rbx
+                . "\xC3"                         // ret
+                . "\x31\xC0"                     // fail: xor eax, eax
+                . "\x5B"                         // pop rbx
+                . "\xC3",                        // ret
         );
 
-        /** @phpstan-ignore-next-line : Known ignored issue */
-        return $detector() ? InstructionSet::AVX : null;
+        if ($detector() === 1) {
+            return InstructionSet::AVX;
+        }
+
+        return null;
     }
 }
