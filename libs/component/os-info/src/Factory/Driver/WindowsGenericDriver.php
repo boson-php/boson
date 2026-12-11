@@ -17,12 +17,20 @@ final readonly class WindowsGenericDriver implements
     VersionDriverInterface,
     EditionDriverInterface
 {
+    public function __construct(
+        /**
+         * The version of the system, like the {@see php_uname()}
+         * "v" mode ("build 22631 (Windows 11 Pro)").
+         */
+        private ?string $systemVersion = null,
+    ) {}
+
     /**
      * @return non-empty-string|null
      */
     public function tryGetName(FamilyInterface $family): ?string
     {
-        return self::tryGetProductName($family)?->name;
+        return $this->tryGetProductName($family)?->name;
     }
 
     /**
@@ -30,7 +38,7 @@ final readonly class WindowsGenericDriver implements
      */
     public function tryGetEdition(FamilyInterface $family): ?string
     {
-        return self::tryGetProductName($family)?->edition;
+        return $this->tryGetProductName($family)?->edition;
     }
 
     /**
@@ -38,11 +46,8 @@ final readonly class WindowsGenericDriver implements
      */
     public function tryGetVersion(FamilyInterface $family): ?string
     {
-        if (!$family->is(Family::Windows)
-            || !\defined('PHP_WINDOWS_VERSION_MAJOR')
-            || !\defined('PHP_WINDOWS_VERSION_MINOR')
-            || !\defined('PHP_WINDOWS_VERSION_BUILD')
-        ) {
+        // PHP defines all "PHP_WINDOWS_VERSION_*" constants on Windows
+        if (!$family->is(Family::Windows) || !\defined('PHP_WINDOWS_VERSION_BUILD')) {
             return null;
         }
 
@@ -53,14 +58,14 @@ final readonly class WindowsGenericDriver implements
         ]);
     }
 
-    private static function tryGetProductName(FamilyInterface $family): ?ProductName
+    private function tryGetProductName(FamilyInterface $family): ?ProductName
     {
         if (!$family->is(Family::Windows)) {
             return null;
         }
 
         // The product name of the "build 22631 (Windows 11 Pro)"
-        \preg_match('/\((.+?)\)$/', \php_uname('v'), $matches);
+        \preg_match('/\(([^()]+)\)$/', $this->systemVersion ?? \php_uname('v'), $matches);
 
         return ProductName::tryParse($matches[1] ?? '');
     }

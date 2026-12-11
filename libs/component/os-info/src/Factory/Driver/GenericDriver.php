@@ -18,6 +18,13 @@ final readonly class GenericDriver implements
     VersionDriverInterface,
     StandardsDriverInterface
 {
+    public function __construct(
+        /**
+         * The release of the kernel, like the {@see php_uname()} "r" mode.
+         */
+        private ?string $release = null,
+    ) {}
+
     /**
      * @return non-empty-string
      */
@@ -40,7 +47,7 @@ final readonly class GenericDriver implements
             return null;
         }
 
-        $release = \php_uname('r');
+        $release = $this->release ?? \php_uname('r');
 
         // The numeric part (like "13.2" of the "13.2-RELEASE")
         \preg_match('/^\d+(?:\.\d+){0,3}/', $release, $matches);

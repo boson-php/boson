@@ -45,7 +45,8 @@ final readonly class EnvFamilyFactory implements FamilyFactoryInterface
     private function tryGetFamilyFromEnvironmentAsString(): ?string
     {
         foreach ($this->envVariableNames as $name) {
-            $server = $_SERVER[$name] ?? null;
+            // The "putenv()" at runtime does not change the "$_SERVER"
+            $server = $_SERVER[$name] ?? \getenv($name);
 
             if (\is_string($server) && $server !== '') {
                 return $server;

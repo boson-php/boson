@@ -19,16 +19,15 @@ final class LinuxOsReleaseDriver implements
     EditionDriverInterface
 {
     /**
-     * @var non-empty-string
-     */
-    private const string OS_RELEASE_PATHNAME = '/etc/os-release';
-
-    /**
-     * The file is read if the default one does not exist.
+     * The "/usr/lib/os-release" is read if the "/etc/os-release"
+     * does not exist.
      *
-     * @var non-empty-string
+     * @var non-empty-list<non-empty-string>
      */
-    private const string OS_RELEASE_FALLBACK_PATHNAME = '/usr/lib/os-release';
+    private const array OS_RELEASE_PATHNAMES = [
+        '/etc/os-release',
+        '/usr/lib/os-release',
+    ];
 
     /**
      * @var non-empty-string
@@ -64,9 +63,11 @@ final class LinuxOsReleaseDriver implements
 
     public function __construct(
         /**
-         * @var non-empty-string
+         * The first readable file of the list is read.
+         *
+         * @var list<non-empty-string>
          */
-        private readonly string $osReleasePathname = self::OS_RELEASE_PATHNAME,
+        private readonly array $pathnames = self::OS_RELEASE_PATHNAMES,
     ) {}
 
     public function tryGetName(FamilyInterface $family): ?string
@@ -104,7 +105,7 @@ final class LinuxOsReleaseDriver implements
 
         // The human-readable codename (like "Jammy Jellyfish"
         // of the "22.04.3 LTS (Jammy Jellyfish)")
-        \preg_match('/\((.+?)\)$/u', $this->tryReadValue(self::OS_RELEASE_CODENAME_FROM_VERSION) ?? '', $matches);
+        \preg_match('/\(([^()]+)\)$/u', $this->tryReadValue(self::OS_RELEASE_CODENAME_FROM_VERSION) ?? '', $matches);
 
         $codename = $matches[1] ?? '';
 
@@ -144,13 +145,7 @@ final class LinuxOsReleaseDriver implements
 
     private function read(): string
     {
-        $pathnames = [$this->osReleasePathname];
-
-        if ($this->osReleasePathname === self::OS_RELEASE_PATHNAME) {
-            $pathnames[] = self::OS_RELEASE_FALLBACK_PATHNAME;
-        }
-
-        foreach ($pathnames as $pathname) {
+        foreach ($this->pathnames as $pathname) {
             // The "open_basedir" restriction emits the warning, while
             // the file is optional (like on any OS except Linux and BSD)
             if (@\is_readable($pathname)) {
@@ -171,13 +166,9 @@ final class LinuxOsReleaseDriver implements
     private static function parse(string $contents): array
     {
         $info = [];
-        $lines = \preg_split('/\R/', $contents);
 
-        if ($lines === false) {
-            return [];
-        }
-
-        foreach ($lines as $line) {
+        // The "\r\n" line ending is split into the empty lines
+        foreach (\explode("\n", \str_replace("\r", "\n", $contents)) as $line) {
             // Skips the comments and empty lines
             if (\preg_match('/^\h*([A-Z0-9_]+)=(.*?)\h*$/', $line, $matches) !== 1) {
                 continue;

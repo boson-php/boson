@@ -47,12 +47,6 @@ final readonly class ProductName
             return new self($product, null);
         }
 
-        $edition = \trim($matches[2] ?? '');
-
-        if ($edition === '') {
-            return new self($matches[1], null);
-        }
-
-        return new self($matches[1], $edition);
+        return new self($matches[1], $matches[2] ?? null);
     }
 }

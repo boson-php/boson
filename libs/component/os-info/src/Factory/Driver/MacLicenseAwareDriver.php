@@ -38,19 +38,14 @@ final readonly class MacLicenseAwareDriver implements
      */
     private function fetchCodenameFromLicense(): ?string
     {
-        // The "open_basedir" restriction emits the warning
-        if (!@\is_readable($this->osxLicensePathname)) {
-            return null;
-        }
-
+        // The "open_basedir" restriction emits the warning, while
+        // the file is optional (like on any OS except macOS)
         $license = (string) @\file_get_contents($this->osxLicensePathname);
 
-        \preg_match('/SOFTWARE LICENSE AGREEMENT FOR (?:OS X|macOS)\h+(.+?)\\\/isum', $license, $matches);
+        // The codename is followed by the RTF control word,
+        // like the "SOFTWARE LICENSE AGREEMENT FOR macOS Sequoia\"
+        \preg_match('/SOFTWARE LICENSE AGREEMENT FOR (?:OS X|macOS)\h+([^\\\\\r\n]+)\\\\/i', $license, $matches);
 
-        if (isset($matches[1]) && $matches[1] !== '') {
-            return $matches[1];
-        }
-
-        return null;
+        return $matches[1] ?? null;
     }
 }

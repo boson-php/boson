@@ -105,42 +105,37 @@ final class MacSysVersionDriver implements
         }
 
         // The "10.15" of the "10.15.7", or the "14" of the "14.2.1"
-        \preg_match('/^(10\.\d+|\d+)/', $version, $matches);
+        \preg_match('/^(?:10\.\d+|\d+)/', $version, $matches);
 
-        return self::CODENAMES[$matches[1] ?? ''] ?? null;
+        return self::CODENAMES[$matches[0] ?? ''] ?? null;
     }
 
     /**
+     * The XML plist is supported only.
+     *
      * @param non-empty-string $key
      *
      * @return non-empty-string|null
      */
     private function tryReadValue(string $key): ?string
     {
-        // The binary plist is not supported
-        if (!\str_starts_with($this->systemVersionContents, '<?xml')) {
-            return null;
-        }
-
-        $pattern = \sprintf('/<key>%s<\/key>\s*<string>(.+?)<\/string>/', \preg_quote($key, '/'));
+        $pattern = \sprintf('/<key>%s<\/key>\s*<string>([^<]+)<\/string>/', $key);
 
         \preg_match($pattern, $this->systemVersionContents, $matches);
 
-        if (isset($matches[1]) && $matches[1] !== '') {
-            return $matches[1];
+        $value = $matches[1] ?? '';
+
+        if ($value === '') {
+            return null;
         }
 
-        return null;
+        return $value;
     }
 
     private function read(): string
     {
         // The "open_basedir" restriction emits the warning, while
         // the file is optional (like on any OS except macOS)
-        if (!@\is_readable($this->systemVersionPathname)) {
-            return '';
-        }
-
         return (string) @\file_get_contents($this->systemVersionPathname);
     }
 }

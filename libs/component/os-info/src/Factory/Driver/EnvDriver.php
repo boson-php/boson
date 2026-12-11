@@ -99,9 +99,6 @@ final readonly class EnvDriver implements
     }
 
     /**
-     * @return iterable<array-key, StandardInterface>|null
-     */
-    /**
      * The list is separated by the ";" (like the Windows "PATH")
      * or the ":" (like the *nix "PATH"), a standard unknown to the
      * library is a valid standard of the system.
@@ -141,7 +138,8 @@ final readonly class EnvDriver implements
     private function tryGetEnvironmentAsString(iterable $envVariables): ?string
     {
         foreach ($envVariables as $name) {
-            $server = $_SERVER[$name] ?? null;
+            // The "putenv()" at runtime does not change the "$_SERVER"
+            $server = $_SERVER[$name] ?? \getenv($name);
 
             if (\is_string($server) && $server !== '') {
                 return $server;
