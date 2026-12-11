@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Boson\Component\CpuInfo\Factory\Driver;
 
 use Boson\Component\CpuInfo\ArchitectureInterface;
-use Boson\Component\CpuInfo\Exception\InternalErrorException;
 use Boson\Component\CpuInfo\Factory\Driver\WindowsSysInfo\Kernel32;
 use FFI\CData;
 use FFI\Env\Runtime;
@@ -61,7 +60,7 @@ final class WindowsSysInfoDriver implements
 
         try {
             return $this->readCores();
-        } catch (FFIException|InternalErrorException) {
+        } catch (FFIException) {
             return null;
         }
     }
@@ -69,8 +68,6 @@ final class WindowsSysInfoDriver implements
     /**
      * @return int<1, max>|null
      * @throws FFIException in case of the library cannot be loaded
-     * @throws InternalErrorException in case of the system returns
-     *         an invalid value
      */
     private function readCores(): ?int
     {
@@ -79,7 +76,7 @@ final class WindowsSysInfoDriver implements
         // The first call returns the required buffer size
         $this->kernel32->GetLogicalProcessorInformationEx(self::RELATION_PROCESSOR_CORE, null, \FFI::addr($length));
 
-        $size = self::toInt($length->cdata);
+        $size = self::toSize($length->cdata);
 
         if ($size === 0) {
             return null;
@@ -91,7 +88,7 @@ final class WindowsSysInfoDriver implements
             return null;
         }
 
-        return $this->countRecords($buffer, self::toInt($length->cdata));
+        return $this->countRecords($buffer, self::toSize($length->cdata));
     }
 
     /**
@@ -106,7 +103,7 @@ final class WindowsSysInfoDriver implements
         for ($offset = 0; $offset < $length; $offset += $recordSize) {
             $header = $this->kernel32->cast('RECORD_HEADER*', \FFI::addr($buffer[$offset]));
 
-            $recordSize = self::toInt($header->Size);
+            $recordSize = self::toSize($header->Size);
 
             // Protects from the infinite loop on the broken data
             if ($recordSize === 0) {
@@ -129,12 +126,15 @@ final class WindowsSysInfoDriver implements
     }
 
     /**
-     * @throws InternalErrorException in case of the value is not an integer
+     * The value is written by the system function, so it is unknown
+     * to the static analysis.
+     *
+     * @return int<0, max>
      */
-    private static function toInt(mixed $value): int
+    private static function toSize(mixed $value): int
     {
-        if (!\is_int($value)) {
-            throw InternalErrorException::becauseNativeValueIsNotInteger('the DWORD', $value);
+        if (!\is_int($value) || $value < 0) {
+            return 0;
         }
 
         return $value;

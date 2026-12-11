@@ -84,7 +84,6 @@ final readonly class Advapi32
 
 __halt_compiler();
 
-typedef intptr_t LONG_PTR;
 typedef char CHAR;
 typedef long LONG;
 typedef unsigned long DWORD;
