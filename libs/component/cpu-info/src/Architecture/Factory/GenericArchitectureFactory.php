@@ -19,11 +19,15 @@ final readonly class GenericArchitectureFactory implements ArchitectureFactoryIn
          * @var non-empty-string
          */
         private string $default = self::DEFAULT_ARCH_NAME,
+        /**
+         * The machine type, like the {@see php_uname()} "m" mode.
+         */
+        private ?string $machine = null,
     ) {}
 
     public function createArchitecture(): ArchitectureInterface
     {
-        $name = \php_uname('m');
+        $name = $this->machine ?? \php_uname('m');
 
         if ($name === '') {
             $name = $this->default;

@@ -33,11 +33,26 @@ trait ArchitectureImpl
         return $parent?->is($architecture) === true;
     }
 
+    /**
+     * The aliases of the built-in architecture (like "x86_64" of the
+     * "amd64") are equal, and the name is case-insensitive like in the
+     * {@see Architecture::tryFrom()}.
+     */
     public function equals(mixed $other): bool
     {
         return $other === $this
             || ($other instanceof ArchitectureInterface
-                && $other->name === $this->name);
+                && \strcasecmp(self::canonical($other->name), self::canonical($this->name)) === 0);
+    }
+
+    /**
+     * @param non-empty-string $name
+     *
+     * @return non-empty-string
+     */
+    private static function canonical(string $name): string
+    {
+        return Architecture::tryFrom($name)->name ?? $name;
     }
 
     public function toString(): string
