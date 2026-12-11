@@ -10,6 +10,7 @@ use Boson\Component\CpuInfo\ArchitectureInterface;
 use Boson\Component\CpuInfo\CentralProcessor;
 use Boson\Component\CpuInfo\Factory\CentralProcessorFactory;
 use Boson\Component\CpuInfo\Factory\CentralProcessorFactoryInterface;
+use Boson\Component\CpuInfo\Factory\DefaultCentralProcessorFactory;
 use Boson\Component\CpuInfo\Factory\Driver\EnvDriver;
 use Boson\Component\CpuInfo\Factory\Driver\InstructionSetsDriverInterface;
 use Boson\Component\CpuInfo\Factory\Driver\VendorDriverInterface;
@@ -44,6 +45,54 @@ final class CentralProcessorFactoryTest
         ])->createCentralProcessor();
 
         Assert::same($cpu->vendor, 'first');
+    }
+
+    /**
+     * The keys of the drivers (like the keys of a generator)
+     * do not affect the drivers and their order.
+     */
+    public function testDriverKeysAreIgnored(): void
+    {
+        $drivers = (static function (): \Generator {
+            yield 'driver' => self::vendor('first');
+            yield 'driver' => self::vendor('second');
+        })();
+
+        Assert::same(self::factory($drivers)->createCentralProcessor()->vendor, 'first');
+    }
+
+    /**
+     * The instruction sets may be keyed (like by the kernel flags).
+     */
+    public function testInstructionSetsAreList(): void
+    {
+        $cpu = new CentralProcessor(
+            arch: Architecture::Amd64,
+            vendor: 'vendor',
+            instructionSets: ['mmx' => InstructionSet::MMX, 'sse' => InstructionSet::SSE],
+        );
+
+        Assert::same($cpu->instructionSets, [InstructionSet::MMX, InstructionSet::SSE]);
+    }
+
+    /**
+     * The "BOSON_CPU_*" overrides take precedence over the detection.
+     */
+    public function testDefaultFactoryIsOverriddenByEnvironment(): void
+    {
+        $backup = $_SERVER;
+
+        $_SERVER[EnvDriver::DEFAULT_OVERRIDE_ENV_NAME] = 'Test CPU';
+        $_SERVER[EnvDriver::DEFAULT_OVERRIDE_ENV_VENDOR] = 'Test Vendor';
+
+        try {
+            $cpu = new DefaultCentralProcessorFactory()->createCentralProcessor();
+        } finally {
+            $_SERVER = $backup;
+        }
+
+        Assert::same($cpu->name, 'Test CPU');
+        Assert::same($cpu->vendor, 'Test Vendor');
     }
 
     public function testDriversOfOtherKindsAndForeignObjectsAreSkipped(): void
@@ -115,11 +164,15 @@ final class CentralProcessorFactoryTest
         Assert::same($cpu->threads, 8);
     }
 
-    public function testUnknownCoresAreOne(): void
+    /**
+     * Only the threads are known on Windows without FFI
+     * (the "NUMBER_OF_PROCESSORS" variable).
+     */
+    public function testUnknownCoresAreEqualToThreads(): void
     {
         $cpu = self::withCounts(cores: '', threads: '16');
 
-        Assert::same($cpu->cores, 1);
+        Assert::same($cpu->cores, 16);
         Assert::same($cpu->threads, 16);
     }
 
@@ -223,6 +276,7 @@ final class CentralProcessorFactoryTest
 
         Assert::true($cpu->isSupports(InstructionSet::AVX));
         Assert::true($cpu->isSupports(new InstructionSet('avx')));
+        Assert::true($cpu->isSupports(new InstructionSet('AVX')));
         Assert::false($cpu->isSupports(InstructionSet::AVX2));
     }
 

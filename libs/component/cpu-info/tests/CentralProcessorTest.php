@@ -6,6 +6,7 @@ namespace Boson\Component\CpuInfo\Tests;
 
 use Boson\Component\CpuInfo\Architecture;
 use Boson\Component\CpuInfo\CentralProcessor;
+use Boson\Component\CpuInfo\Factory\CentralProcessorFactory;
 use Boson\Component\CpuInfo\Factory\DefaultCentralProcessorFactory;
 use Boson\Component\CpuInfo\InstructionSet;
 use Testo\Assert;
@@ -48,6 +49,23 @@ final class CentralProcessorTest
 
         Assert::true($cpu->isSupports(InstructionSet::SSE2));
         Assert::true($cpu->isSupports(InstructionSet::EM64T));
+    }
+
+    /**
+     * Each ARMv8 processor supports NEON, and the vendor and the name
+     * are resolved on the CI runners of Linux, macOS and Windows.
+     */
+    public function testArmProcessorIsDetected(): void
+    {
+        $cpu = new DefaultCentralProcessorFactory()->createCentralProcessor();
+
+        if (!$cpu->arch->is(Architecture::Arm64)) {
+            throw new SkipTest(\sprintf('The test requires the aarch64, "%s" given', $cpu->arch));
+        }
+
+        Assert::notSame($cpu->vendor, CentralProcessorFactory::DEFAULT_UNKNOWN_VENDOR);
+        Assert::notNull($cpu->name);
+        Assert::true($cpu->isSupports(InstructionSet::NEON));
     }
 
     public function testGlobalProcessorIsCached(): void

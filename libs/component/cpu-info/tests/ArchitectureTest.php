@@ -6,6 +6,7 @@ namespace Boson\Component\CpuInfo\Tests;
 
 use Boson\Component\CpuInfo\Architecture;
 use Boson\Component\CpuInfo\Architecture\Factory\ArchitectureFactoryInterface;
+use Boson\Component\CpuInfo\Architecture\Factory\DefaultArchitectureFactory;
 use Boson\Component\CpuInfo\Architecture\Factory\EnvArchitectureFactory;
 use Boson\Component\CpuInfo\Architecture\Factory\GenericArchitectureFactory;
 use Boson\Component\CpuInfo\Architecture\Factory\InMemoryArchitectureFactory;
@@ -29,6 +30,10 @@ final class ArchitectureTest
     #[DataSet(['i686', Architecture::x86], 'linux x86')]
     #[DataSet(['x86', Architecture::x86], 'windows x86')]
     #[DataSet(['armv7l', Architecture::Arm], 'raspberry pi 32-bit')]
+    #[DataSet(['armv5tel', Architecture::Arm], 'armv5 little endian')]
+    #[DataSet(['armv7b', Architecture::Arm], 'armv7 big endian')]
+    #[DataSet(['armv8b', Architecture::Arm], 'armv8 big endian')]
+    #[DataSet(['aarch64_be', Architecture::Arm64], 'arm64 big endian')]
     #[DataSet(['riscv32', Architecture::RiscV32], 'risc-v 32-bit')]
     #[DataSet(['riscv64', Architecture::RiscV64], 'risc-v 64-bit')]
     #[DataSet(['ppc64le', Architecture::PowerPc64], 'powerpc little endian')]
@@ -41,6 +46,8 @@ final class ArchitectureTest
     public function testUnknownNameIsRejected(): void
     {
         Assert::null(Architecture::tryFrom('s390x'));
+        Assert::null(Architecture::tryFrom('armv'));
+        Assert::null(Architecture::tryFrom('armada'));
 
         try {
             Architecture::from('s390x');
@@ -89,6 +96,30 @@ final class ArchitectureTest
     }
 
     /**
+     * The alias and the case of the name are resolved like
+     * in the {@see Architecture::tryFrom()}.
+     */
+    #[DataSet(['x86_64'], 'linux alias')]
+    #[DataSet(['AMD64'], 'upper case')]
+    #[DataSet(['X64'], 'upper case alias')]
+    public function testCustomArchitectureWithAliasEqualsBuiltin(string $name): void
+    {
+        $custom = new Architecture($name);
+
+        Assert::true($custom->equals(Architecture::Amd64));
+        Assert::true(Architecture::Amd64->equals($custom));
+        Assert::true($custom->is(Architecture::Amd64));
+        Assert::true($custom->is(Architecture::x86));
+        Assert::false($custom->equals(Architecture::x86));
+    }
+
+    public function testUnknownArchitectureNameIsCaseInsensitive(): void
+    {
+        Assert::true(new Architecture('S390X')->equals(new Architecture('s390x')));
+        Assert::false(new Architecture('s390x')->equals(new Architecture('s390')));
+    }
+
+    /**
      * The current machine must be resolved on any CI runner.
      */
     public function testCurrentMachineIsResolved(): void
@@ -96,6 +127,58 @@ final class ArchitectureTest
         $arch = new GenericArchitectureFactory()->createArchitecture();
 
         Assert::notBlank($arch->name);
+    }
+
+    public function testBuiltinMachineIsResolved(): void
+    {
+        Assert::same(new GenericArchitectureFactory(machine: 'x86_64')->createArchitecture(), Architecture::Amd64);
+    }
+
+    /**
+     * An architecture unknown to the library is a valid architecture
+     * of the machine, the empty machine name is the default one.
+     */
+    #[DataSet(['S390X', 's390x'], 'unknown')]
+    #[DataSet(['', 'unknown'], 'empty')]
+    public function testUnknownMachineIsCustomArchitecture(string $machine, string $expected): void
+    {
+        $arch = new GenericArchitectureFactory(machine: $machine)->createArchitecture();
+
+        Assert::same($arch->name, $expected);
+        Assert::null($arch->parent);
+        Assert::false($arch->is(Architecture::x86));
+    }
+
+    /**
+     * The explicit parent wins over the parent of the built-in architecture.
+     */
+    public function testExplicitParentOverridesBuiltinParent(): void
+    {
+        $parent = new Architecture('custom');
+        $custom = new Architecture('amd64', $parent);
+
+        Assert::true($custom->is($parent));
+        Assert::false($custom->is(Architecture::x86));
+    }
+
+    /**
+     * The "PROCESSOR_ARCHITECTURE" of Windows duplicates the machine
+     * of the process, so the variable of any other OS is not trusted.
+     */
+    public function testDefaultFactoryIgnoresWindowsVariable(): void
+    {
+        $machine = new GenericArchitectureFactory()->createArchitecture();
+
+        self::withServer(['PROCESSOR_ARCHITECTURE' => 'riscv64'], static function () use ($machine): void {
+            Assert::true(new DefaultArchitectureFactory()->createArchitecture()->equals($machine));
+        });
+    }
+
+    public function testDefaultFactoryIsOverriddenByEnvironment(): void
+    {
+        self::withServer([EnvArchitectureFactory::DEFAULT_OVERRIDE_ENV_NAME => 'riscv64'], static function (): void {
+            Assert::same(new DefaultArchitectureFactory()->createArchitecture(), Architecture::RiscV64);
+        });
     }
 
     public function testEnvironmentOverridesArchitecture(): void
@@ -136,6 +219,25 @@ final class ArchitectureTest
             Assert::same($arch->name, 's390x');
             Assert::null($arch->parent);
         });
+    }
+
+    /**
+     * The "putenv()" at runtime does not change the "$_SERVER".
+     */
+    public function testEnvironmentOfProcessIsRead(): void
+    {
+        $factory = new EnvArchitectureFactory(
+            delegate: self::fixed(Architecture::x86),
+            envVariableNames: ['BOSON_TEST_PUTENV_ARCH'],
+        );
+
+        \putenv('BOSON_TEST_PUTENV_ARCH=riscv64');
+
+        try {
+            Assert::same($factory->createArchitecture(), Architecture::RiscV64);
+        } finally {
+            \putenv('BOSON_TEST_PUTENV_ARCH');
+        }
     }
 
     public function testDefaultOverrideVariable(): void

@@ -27,6 +27,7 @@
         }
     },
     "require-dev": {
+        "testo/error-handler": "^0.1.2",
         "testo/testo": "^0.10.62"
     },
     "autoload-dev": {

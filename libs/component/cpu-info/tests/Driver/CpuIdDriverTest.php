@@ -26,7 +26,23 @@ final class CpuIdDriverTest
 
         $sets = new CpuIdDriver(new RecordingExecutor(1))->tryGetInstructionSets(Architecture::Amd64);
 
-        Assert::same($sets, InstructionSet::cases());
+        Assert::same($sets, [
+            InstructionSet::MMX,
+            InstructionSet::SSE,
+            InstructionSet::SSE2,
+            InstructionSet::SSE3,
+            InstructionSet::SSSE3,
+            InstructionSet::SSE4_1,
+            InstructionSet::SSE4_2,
+            InstructionSet::FMA3,
+            InstructionSet::AVX,
+            InstructionSet::AVX2,
+            InstructionSet::AVX512F,
+            InstructionSet::AES,
+            InstructionSet::EM64T,
+            InstructionSet::POPCNT,
+            InstructionSet::F16C,
+        ]);
     }
 
     public function testNullIsReturnedWithoutFeatures(): void
@@ -109,6 +125,65 @@ final class CpuIdDriverTest
         }
 
         Assert::fail('The exception is not propagated');
+    }
+
+    /**
+     * The vendor is the EBX, EDX and ECX registers of the CPUID leaf 0.
+     */
+    public function testVendorIsReadFromRegisters(): void
+    {
+        self::requireNativeAmd64();
+
+        $executor = new class implements ExecutorInterface {
+            public function compile(string $signature, string $code): callable
+            {
+                $register = \substr($code, -4, 2);
+
+                // "Genu" "ineI" "ntel" of the EBX, EDX and ECX
+                return static fn(): int => match ($register) {
+                    "\x89\xD8" => 0x756E6547,
+                    "\x89\xD0" => 0x49656E69,
+                    "\x89\xC8" => 0x6C65746E,
+                    default => 0,
+                };
+            }
+        };
+
+        Assert::same(new CpuIdDriver($executor)->tryGetVendor(Architecture::Amd64), 'GenuineIntel');
+    }
+
+    /**
+     * The registers without the printable characters are not the vendor.
+     */
+    public function testInvalidVendorIsIgnored(): void
+    {
+        self::requireNativeAmd64();
+
+        Assert::null(new CpuIdDriver(new RecordingExecutor(0))->tryGetVendor(Architecture::Amd64));
+        Assert::null(new CpuIdDriver(new RecordingExecutor(1))->tryGetVendor(Architecture::Amd64));
+        Assert::null(new CpuIdDriver(new RecordingExecutor(0x20202020))->tryGetVendor(Architecture::Amd64));
+    }
+
+    public function testVendorIsNotReadOnUnsupportedArchitecture(): void
+    {
+        $executor = new RecordingExecutor(0x756E6547);
+
+        Assert::null(new CpuIdDriver($executor)->tryGetVendor(Architecture::Arm64));
+        Assert::same($executor->code, []);
+    }
+
+    public function testUnavailableExecutorProvidesNoVendor(): void
+    {
+        self::requireNativeAmd64();
+
+        $executor = new class implements ExecutorInterface {
+            public function compile(string $signature, string $code): callable
+            {
+                throw NoAvailableDriverException::becauseNoDriverSupported();
+            }
+        };
+
+        Assert::null(new CpuIdDriver($executor)->tryGetVendor(Architecture::Amd64));
     }
 
     /**

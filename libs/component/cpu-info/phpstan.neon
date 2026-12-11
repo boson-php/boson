@@ -31,8 +31,8 @@ parameters:
       identifier: property.notFound
       message: '#^Access to an undefined property FFI\\CData::\$(cdata|Size)\.$#'
       paths:
-        - src/Factory/Driver/SysctlDriver.php
-        - src/Factory/Driver/WindowsRegistryDriver.php
+        - src/Factory/Driver/Sysctl/LibcSysctl.php
+        - src/Factory/Driver/WindowsRegistry/Advapi32Registry.php
         - src/Factory/Driver/WindowsSysInfoDriver.php
     -
       identifier: argument.type

@@ -97,4 +97,50 @@ final class EnvDriverTest
         Assert::null($driver->tryGetCores(Architecture::Amd64));
         Assert::null($driver->tryGetThreads(Architecture::Amd64));
     }
+
+    /**
+     * The "putenv()" at runtime does not change the "$_SERVER",
+     * and the "$_SERVER" wins the process environment.
+     */
+    public function testProcessEnvironmentIsRead(): void
+    {
+        \putenv('BOSON_TEST_PUTENV_NAME=from putenv');
+        \putenv('BOSON_TEST_PUTENV_CORES=6');
+        \putenv('BOSON_TEST_PUTENV_VENDOR=from putenv');
+        $_SERVER['BOSON_TEST_PUTENV_VENDOR'] = 'from server';
+
+        try {
+            $driver = new EnvDriver(
+                nameEnvVariableNames: ['BOSON_TEST_PUTENV_NAME'],
+                vendorEnvVariableNames: ['BOSON_TEST_PUTENV_VENDOR'],
+                coresEnvVariableNames: ['BOSON_TEST_PUTENV_CORES'],
+            );
+
+            Assert::same($driver->tryGetName(Architecture::Amd64), 'from putenv');
+            Assert::same($driver->tryGetVendor(Architecture::Amd64), 'from server');
+            Assert::same($driver->tryGetCores(Architecture::Amd64), 6);
+        } finally {
+            \putenv('BOSON_TEST_PUTENV_NAME');
+            \putenv('BOSON_TEST_PUTENV_CORES');
+            \putenv('BOSON_TEST_PUTENV_VENDOR');
+        }
+    }
+
+    /**
+     * The invalid value of the first variable does not hide the valid one.
+     */
+    public function testInvalidCountFallsBackToNextVariable(): void
+    {
+        $_SERVER['BOSON_TEST_INVALID'] = 'auto';
+        $_SERVER['BOSON_TEST_NOT_STRING'] = 4;
+        $_SERVER['BOSON_TEST_VALID'] = '8';
+
+        $driver = new EnvDriver(
+            coresEnvVariableNames: ['BOSON_TEST_INVALID', 'BOSON_TEST_NOT_STRING', 'BOSON_TEST_VALID'],
+            threadsEnvVariableNames: ['BOSON_TEST_MISSING', 'BOSON_TEST_INVALID', 'BOSON_TEST_VALID'],
+        );
+
+        Assert::same($driver->tryGetCores(Architecture::Amd64), 8);
+        Assert::same($driver->tryGetThreads(Architecture::Amd64), 8);
+    }
 }

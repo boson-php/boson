@@ -21,6 +21,7 @@ use Boson\Component\CpuInfo\Factory\Driver\CpuId\SSE41Detector;
 use Boson\Component\CpuInfo\Factory\Driver\CpuId\SSE42Detector;
 use Boson\Component\CpuInfo\Factory\Driver\CpuId\SSEDetector;
 use Boson\Component\CpuInfo\Factory\Driver\CpuId\SSSE3Detector;
+use Boson\Component\CpuInfo\Factory\Driver\CpuId\VendorDetector;
 use Boson\Component\CpuInfo\InstructionSet;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 use Boson\Component\CpuInfo\Tests\Stub\RecordingExecutor;
@@ -47,6 +48,7 @@ final class DetectorMachineCodeTest
         "\xB8" => 5,        // mov eax, imm32
         "\xB9" => 5,        // mov ecx, imm32
         "\x31" => 2,        // xor r32, r32
+        "\x89" => 2,        // mov r32, r32
         "\x25" => 5,        // and eax, imm32
         "\x3D" => 5,        // cmp eax, imm32
         "\x81" => 6,        // and/cmp r32, imm32
@@ -159,6 +161,52 @@ final class DetectorMachineCodeTest
 
             $previous = $code[$offset];
         }
+    }
+
+    /**
+     * macOS enables the AVX-512 states of the thread lazily, so only
+     * the XMM and YMM states are checked there.
+     */
+    public function testAvx512StateDependsOnSystem(): void
+    {
+        $executor = new RecordingExecutor();
+
+        new AVX512FDetector()->detect($executor);
+
+        $state = \pack('V', 0xE6);
+
+        if (\PHP_OS_FAMILY === 'Darwin') {
+            $state = \pack('V', 0x06);
+        }
+
+        Assert::string($executor->code[0])->contains("\x25" . $state . "\x3D" . $state);
+    }
+
+    /**
+     * Each register of the vendor is read by its own function, which
+     * preserves the rbx overwritten by the CPUID.
+     */
+    public function testVendorCodeIsDecoded(): void
+    {
+        $executor = new RecordingExecutor();
+
+        new VendorDetector()->detect($executor);
+
+        Assert::count($executor->code, 3);
+
+        foreach ($executor->code as $code) {
+            $offsets = self::decode($code);
+
+            Assert::same(\array_key_last($offsets) + $offsets[\array_key_last($offsets)], \strlen($code));
+            Assert::same($code[0], "\x53");
+            Assert::same(\substr($code, -2), "\x5B\xC3");
+        }
+
+        Assert::same(\array_map(static fn(string $code): string => \substr($code, -4, 2), $executor->code), [
+            "\x89\xD8", // mov eax, ebx
+            "\x89\xD0", // mov eax, edx
+            "\x89\xC8", // mov eax, ecx
+        ]);
     }
 
     public function testDetectorsSupportOnlyNativeAmd64(): void

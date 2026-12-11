@@ -8,6 +8,7 @@ use Boson\Component\CpuInfo\Architecture;
 use Boson\Component\CpuInfo\Architecture\Factory\GenericArchitectureFactory;
 use Boson\Component\CpuInfo\Factory\Driver\CpuIdDriver;
 use Boson\Component\CpuInfo\Factory\Driver\LinuxProcCpuInfoDriver;
+use Boson\Component\CpuInfo\Factory\Driver\WindowsRegistryDriver;
 use Boson\Component\CpuInfo\InstructionSet;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 use Boson\Component\Pasm\Executor;
@@ -70,6 +71,24 @@ final class NativeCpuIdTest
         \sort($actual);
 
         Assert::same($actual, $expected);
+    }
+
+    /**
+     * The vendor of the CPUID matches the vendor of the system.
+     */
+    public function testVendorMatchesSystem(): void
+    {
+        $vendor = new CpuIdDriver(new Executor())->tryGetVendor(Architecture::Amd64);
+
+        Assert::notNull($vendor);
+        Assert::string($vendor)->matchesRegex('/^[\x20-\x7E]{12}$/');
+
+        $expected = new LinuxProcCpuInfoDriver()->tryGetVendor(Architecture::Amd64)
+            ?? new WindowsRegistryDriver()->tryGetVendor(Architecture::Amd64);
+
+        if ($expected !== null) {
+            Assert::same($vendor, $expected);
+        }
     }
 
     public function testRepeatedDetectionIsStable(): void
