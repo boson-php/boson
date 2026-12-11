@@ -6,51 +6,53 @@ namespace Boson\Component\OsInfo\Tests;
 
 use Boson\Component\OsInfo\Standard;
 use Boson\Component\OsInfo\StandardInterface;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Expect;
+use Testo\Test;
 
-#[Group('boson-php/os-info')]
-final class StandardTest extends TestCase
+#[Test]
+final class StandardTest
 {
     public function testConstantsAreDefined(): void
     {
-        self::assertInstanceOf(StandardInterface::class, Standard::Posix);
+        Assert::instanceOf(Standard::Posix, StandardInterface::class);
     }
 
     public function testTryFromWithValidValues(): void
     {
-        self::assertSame(Standard::Posix, Standard::tryFrom('posix'));
+        Assert::same(Standard::tryFrom('posix'), Standard::Posix);
     }
 
     public function testTryFromWithCaseInsensitiveValues(): void
     {
-        self::assertSame(Standard::Posix, Standard::tryFrom('POSIX'));
-        self::assertSame(Standard::Posix, Standard::tryFrom('Posix'));
+        Assert::same(Standard::tryFrom('POSIX'), Standard::Posix);
+        Assert::same(Standard::tryFrom('Posix'), Standard::Posix);
     }
 
     public function testTryFromWithInvalidValues(): void
     {
-        self::assertNull(Standard::tryFrom('invalid'));
-        self::assertNull(Standard::tryFrom(''));
-        self::assertNull(Standard::tryFrom('pos'));
+        Assert::null(Standard::tryFrom('invalid'));
+        Assert::null(Standard::tryFrom(''));
+        Assert::null(Standard::tryFrom('pos'));
     }
 
     public function testFromWithValidValues(): void
     {
-        self::assertSame(Standard::Posix, Standard::from('posix'));
+        Assert::same(Standard::from('posix'), Standard::Posix);
     }
 
     public function testFromWithInvalidValuesThrowsValueError(): void
     {
-        $this->expectException(\ValueError::class);
-        $this->expectExceptionMessage('"invalid" is not a valid backing value for enum-like Boson\Component\OsInfo\Standard');
+        Expect::exception(\ValueError::class)
+            ->withMessage('"invalid" is not a valid backing value for enum-like Boson\Component\OsInfo\Standard');
 
         Standard::from('invalid');
     }
 
     public function testFromWithEmptyStringThrowsValueError(): void
     {
-        $this->expectException(\ValueError::class);
-        $this->expectExceptionMessage('"" is not a valid backing value for enum-like Boson\Component\OsInfo\Standard');
+        Expect::exception(\ValueError::class)
+            ->withMessage('"" is not a valid backing value for enum-like Boson\Component\OsInfo\Standard');
 
         Standard::from('');
     }
@@ -59,34 +61,34 @@ final class StandardTest extends TestCase
     {
         $cases = Standard::cases();
 
-        self::assertCount(1, $cases);
-        self::assertContains(Standard::Posix, $cases);
+        Assert::count($cases, 1);
+        Assert::contains($cases, Standard::Posix);
     }
 
     public function testCasesReturnsUniqueInstances(): void
     {
         $cases = Standard::cases();
 
-        self::assertSame($cases, \array_unique($cases, \SORT_REGULAR));
+        Assert::same(\array_unique($cases, \SORT_REGULAR), $cases);
     }
 
     public function testStandardName(): void
     {
-        self::assertSame('POSIX', Standard::Posix->name);
+        Assert::same(Standard::Posix->name, 'POSIX');
     }
 
     public function testStandardParent(): void
     {
-        self::assertNull(Standard::Posix->parent);
+        Assert::null(Standard::Posix->parent);
     }
 
     public function testStandardIsSelf(): void
     {
-        self::assertTrue(Standard::Posix->is(Standard::Posix));
+        Assert::true(Standard::Posix->is(Standard::Posix));
     }
 
     public function testStandardIsWithNullParent(): void
     {
-        self::assertTrue(Standard::Posix->is(Standard::Posix));
+        Assert::true(Standard::Posix->is(Standard::Posix));
     }
 }

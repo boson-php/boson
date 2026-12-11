@@ -5,27 +5,40 @@ declare(strict_types=1);
 namespace Boson\Component\OsInfo\Tests\Factory;
 
 use Boson\Component\OsInfo\Factory\DefaultOperatingSystemFactory;
+use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\Family\Factory\FamilyFactoryInterface;
 use Boson\Component\OsInfo\FamilyInterface;
-use Boson\Component\OsInfo\Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/os-info')]
-final class DefaultOperatingSystemFactoryTest extends TestCase
+#[Test]
+final class DefaultOperatingSystemFactoryTest
 {
     public function testConstructorWithDefaultFamilyFactory(): void
     {
         $factory = new DefaultOperatingSystemFactory();
 
-        self::assertInstanceOf(DefaultOperatingSystemFactory::class, $factory);
+        Assert::instanceOf($factory, DefaultOperatingSystemFactory::class);
     }
 
-    public function testConstructorWithCustomFamilyFactory(): void
+    public function testCustomFamilyFactoryIsUsed(): void
     {
-        $familyFactory = $this->createMock(FamilyFactoryInterface::class);
-        $factory = new DefaultOperatingSystemFactory($familyFactory);
+        $family = new Family('Test');
 
-        self::assertInstanceOf(DefaultOperatingSystemFactory::class, $factory);
+        $familyFactory = new readonly class ($family) implements FamilyFactoryInterface {
+            public function __construct(
+                private FamilyInterface $family,
+            ) {}
+
+            public function createFamily(): FamilyInterface
+            {
+                return $this->family;
+            }
+        };
+
+        $os = new DefaultOperatingSystemFactory($familyFactory)->createOperatingSystem();
+
+        Assert::same($os->family, $family);
     }
 
     public function testCreateOperatingSystemFromGlobalsReturnsValidOperatingSystem(): void
@@ -33,8 +46,8 @@ final class DefaultOperatingSystemFactoryTest extends TestCase
         $factory = new DefaultOperatingSystemFactory();
         $os = $factory->createOperatingSystem();
 
-        self::assertNotEmpty($os->name);
-        self::assertNotEmpty($os->version);
-        self::assertInstanceOf(FamilyInterface::class, $os->family);
+        Assert::notBlank($os->name);
+        Assert::notBlank($os->version);
+        Assert::instanceOf($os->family, FamilyInterface::class);
     }
 }

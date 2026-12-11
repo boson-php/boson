@@ -1,0 +1,9 @@
+# The comments and empty lines are skipped
+
+NAME='Tricky Linux'
+VERSION="2.0 \"Beta\" (Yes Man)"
+VERSION_ID=2.0-beta
+VERSION_CODENAME=no
+VARIANT=Server Edition (beta)
+LOGO=$HOME
+PRETTY_NAME="Tricky \$Linux\\ 2.0"

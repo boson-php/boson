@@ -6,20 +6,19 @@ namespace Boson\Component\OsInfo\Tests;
 
 use Boson\Component\OsInfo\FamilyInterface;
 use Boson\Component\OsInfo\StandardInterface;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
 /**
  * Note: Changing the behavior of these tests is allowed ONLY when updating
  *       a MAJOR version of the package.
  */
-#[Group('boson-php/os-info')]
-final class CompatibilityTest extends TestCase
+#[Test]
+final class CompatibilityTest
 {
-    #[DoesNotPerformAssertions]
     public function testStandardInterfaceCompatibility(): void
     {
-        new class implements StandardInterface {
+        $standard = new class implements StandardInterface {
             public string $name {
                 get {}
             }
@@ -35,12 +34,13 @@ final class CompatibilityTest extends TestCase
 
             public function __toString(): string {}
         };
+
+        Assert::instanceOf($standard, StandardInterface::class);
     }
 
-    #[DoesNotPerformAssertions]
     public function testFamilyInterfaceCompatibility(): void
     {
-        new class implements FamilyInterface {
+        $family = new class implements FamilyInterface {
             public string $name {
                 get {}
             }
@@ -52,10 +52,11 @@ final class CompatibilityTest extends TestCase
 
             public function equals(mixed $other): bool {}
 
-
             public function is(FamilyInterface $family): bool {}
 
             public function __toString(): string {}
         };
+
+        Assert::instanceOf($family, FamilyInterface::class);
     }
 }

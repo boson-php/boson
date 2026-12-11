@@ -6,110 +6,63 @@ namespace Boson\Component\OsInfo\Tests\Factory\Driver;
 
 use Boson\Component\OsInfo\Factory\Driver\GenericDriver;
 use Boson\Component\OsInfo\Family;
-use Boson\Component\OsInfo\FamilyInterface;
 use Boson\Component\OsInfo\Standard;
-use Boson\Component\OsInfo\Tests\TestCase;
-use PHPUnit\Framework\Attributes\Before;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/os-info')]
-final class GenericDriverTest extends TestCase
+#[Test]
+final class GenericDriverTest
 {
-    private GenericDriver $driver;
-
-    #[Before]
-    protected function setUpGenericDriver(): void
+    public function testNameIsSystemName(): void
     {
-        $this->driver = new GenericDriver();
+        Assert::same(new GenericDriver()->tryGetName(new Family('Test')), \php_uname('s'));
     }
 
-    public function testTryGetNameReturnsNonEmptyString(): void
+    /**
+     * The kernel release is the system version (like "13.2-RELEASE"
+     * of FreeBSD), the numeric part of it is returned.
+     */
+    public function testVersionIsNumericPrefixOfKernelRelease(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $name = $this->driver->tryGetName($family);
+        $version = new GenericDriver()->tryGetVersion(Family::BSD);
 
-        self::assertIsString($name);
-        self::assertNotEmpty($name);
+        Assert::notNull($version);
+        Assert::string(\php_uname('r'))->startsWith($version);
+
+        if (\preg_match('/^\d/', \php_uname('r')) === 1) {
+            Assert::string($version)->matchesRegex('/^\d+(?:\.\d+){0,3}$/');
+        }
     }
 
-    public function testTryGetNameReturnsSystemName(): void
+    public function testVersionOfUnknownFamilyIsKernelRelease(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $name = $this->driver->tryGetName($family);
-
-        // Should return the same as php_uname('s')
-        self::assertSame(\php_uname('s'), $name);
+        Assert::notNull(new GenericDriver()->tryGetVersion(new Family('Test')));
     }
 
-    public function testTryGetVersionReturnsNonEmptyString(): void
+    /**
+     * The kernels of Linux and Darwin are versioned
+     * separately of the systems.
+     */
+    public function testKernelVersionIsNotSystemVersion(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $version = $this->driver->tryGetVersion($family);
+        $driver = new GenericDriver();
 
-        self::assertIsString($version);
-        self::assertNotEmpty($version);
+        Assert::null($driver->tryGetVersion(Family::Linux));
+        Assert::null($driver->tryGetVersion(new Family('linux')));
+        Assert::null($driver->tryGetVersion(Family::Darwin));
     }
 
-    public function testTryGetVersionReturnsSystemRelease(): void
+    public function testUnixSupportsPosix(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $version = $this->driver->tryGetVersion($family);
+        $driver = new GenericDriver();
 
-        // Should return the same as php_uname('r')
-        self::assertSame(\php_uname('r'), $version);
+        Assert::same($driver->tryGetStandards(Family::Unix), [Standard::Posix]);
+        Assert::same($driver->tryGetStandards(Family::Linux), [Standard::Posix]);
+        Assert::same($driver->tryGetStandards(Family::Solaris), [Standard::Posix]);
     }
 
-    public function testTryGetStandardsWithUnixFamily(): void
+    public function testWindowsSupportsNothing(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Unix)
-            ->willReturn(true);
-
-        $standards = $this->driver->tryGetStandards($family);
-
-        self::assertIsArray($standards);
-        self::assertCount(1, $standards);
-        self::assertContains(Standard::Posix, $standards);
-    }
-
-    public function testTryGetStandardsWithNonUnixFamily(): void
-    {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Unix)
-            ->willReturn(false);
-
-        $standards = $this->driver->tryGetStandards($family);
-
-        self::assertIsArray($standards);
-        self::assertCount(0, $standards);
-    }
-
-    public function testTryGetStandardsWithLinuxFamily(): void
-    {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Unix)
-            ->willReturn(true); // Linux is a Unix family
-
-        $standards = $this->driver->tryGetStandards($family);
-
-        self::assertIsArray($standards);
-        self::assertCount(1, $standards);
-        self::assertContains(Standard::Posix, $standards);
-    }
-
-    public function testTryGetStandardsWithWindowsFamily(): void
-    {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Unix)
-            ->willReturn(false); // Windows is not a Unix family
-
-        $standards = $this->driver->tryGetStandards($family);
-
-        self::assertIsArray($standards);
-        self::assertCount(0, $standards);
+        Assert::same(new GenericDriver()->tryGetStandards(Family::Windows), []);
     }
 }

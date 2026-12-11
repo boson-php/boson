@@ -6,75 +6,67 @@ namespace Boson\Component\OsInfo\Tests\Factory\Driver;
 
 use Boson\Component\OsInfo\Factory\Driver\WindowsGenericDriver;
 use Boson\Component\OsInfo\Family;
-use Boson\Component\OsInfo\FamilyInterface;
-use Boson\Component\OsInfo\Tests\TestCase;
-use PHPUnit\Framework\Attributes\Before;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Test;
 
-#[Group('boson-php/os-info')]
-final class WindowsGenericDriverTest extends TestCase
+#[Test]
+final class WindowsGenericDriverTest
 {
     private WindowsGenericDriver $driver;
 
-    #[Before]
-    protected function setUpWindowsGenericDriver(): void
+    #[BeforeTest]
+    public function setUpWindowsGenericDriver(): void
     {
         $this->driver = new WindowsGenericDriver();
     }
 
     public function testTryGetNameWithWindowsFamily(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Windows)
-            ->willReturn(true);
+        $family = Family::Windows;
 
         $name = $this->driver->tryGetName($family);
 
         // On Windows, should return a non-empty string
         if (\str_contains(\strtolower(\php_uname('s')), 'windows')) {
-            self::assertIsString($name);
-            self::assertNotEmpty($name);
+            Assert::string($name);
+            Assert::notBlank($name);
         } else {
             // On non-Windows systems, might return null or empty string
-            self::assertTrue($name === null || $name === '');
+            Assert::true($name === null || $name === '');
         }
+    }
+
+    public function testTryGetEditionWithNonWindowsFamily(): void
+    {
+        Assert::null($this->driver->tryGetEdition(Family::Linux));
     }
 
     public function testTryGetNameWithNonWindowsFamily(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Windows)
-            ->willReturn(false);
+        $family = Family::Linux;
 
         $name = $this->driver->tryGetName($family);
 
-        self::assertNull($name);
+        Assert::null($name);
     }
 
     public function testTryGetNameExtractsFromVersionString(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Windows)
-            ->willReturn(true);
+        $family = Family::Windows;
 
         $name = $this->driver->tryGetName($family);
 
         if ($name !== null) {
             // Should be extracted from php_uname('v') using regex
             $versionString = \php_uname('v');
-            self::assertStringContainsString($name, $versionString);
+            Assert::string($versionString)->contains($name);
         }
     }
 
     public function testTryGetVersionWithWindowsFamily(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Windows)
-            ->willReturn(true);
+        $family = Family::Windows;
 
         $version = $this->driver->tryGetVersion($family);
 
@@ -83,67 +75,51 @@ final class WindowsGenericDriverTest extends TestCase
             && \defined('PHP_WINDOWS_VERSION_BUILD')
         ) {
             // Should return a version string in format major.minor.build
-            self::assertIsString($version);
-            self::assertNotEmpty($version);
-            self::assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
+            Assert::string($version);
+            Assert::notBlank($version);
+            Assert::string($version)->matchesRegex('/^\d+\.\d+\.\d+$/');
         } else {
             // If constants are not defined, should return null
-            self::assertNull($version);
+            Assert::null($version);
         }
     }
 
     public function testTryGetVersionWithNonWindowsFamily(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Windows)
-            ->willReturn(false);
+        $family = Family::Linux;
 
         $version = $this->driver->tryGetVersion($family);
 
-        // Should still check for Windows constants and return version if available
-        if (\defined('PHP_WINDOWS_VERSION_MAJOR')
-            && \defined('PHP_WINDOWS_VERSION_MINOR')
-            && \defined('PHP_WINDOWS_VERSION_BUILD')
-        ) {
-            self::assertIsString($version);
-            self::assertNotEmpty($version);
-        } else {
-            self::assertNull($version);
-        }
+        // The version of the host Windows is not the version
+        // of the "BOSON_OS_FAMILY" override
+        Assert::null($version);
     }
 
     public function testTryGetVersionFormat(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Windows)
-            ->willReturn(true);
+        $family = Family::Windows;
 
         $version = $this->driver->tryGetVersion($family);
 
         if ($version !== null) {
             $parts = \explode('.', $version);
-            self::assertCount(3, $parts);
+            Assert::count($parts, 3);
 
             foreach ($parts as $part) {
-                self::assertIsNumeric($part);
-                self::assertGreaterThanOrEqual(0, (int) $part);
+                Assert::numeric($part);
+                Assert::true((int) $part >= 0);
             }
         }
     }
 
     public function testTryGetVersionConsistency(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Windows)
-            ->willReturn(true);
+        $family = Family::Windows;
 
         $version1 = $this->driver->tryGetVersion($family);
         $version2 = $this->driver->tryGetVersion($family);
 
         // Should return the same result on subsequent calls
-        self::assertSame($version1, $version2);
+        Assert::same($version2, $version1);
     }
 }
