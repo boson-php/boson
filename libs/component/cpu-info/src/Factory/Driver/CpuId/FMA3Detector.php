@@ -14,15 +14,29 @@ final readonly class FMA3Detector extends AMD64Detector
     {
         $detector = $executor->compile(
             signature: 'int32_t(*)()',
-            code: "\xB8\x01\x00\x00\x00"     // mov eax, 0x1
-                . "\x0F\xA2"                 // cpuid
-                . "\xF7\xC1\x00\x10\x00\x00" // test ecx, 0x00001000 (1 << 12)
-                . "\x0F\x94\xC0"             // setz al
-                . "\x34\x01"                 // xor al, 1
-                . "\xC3"                     // ret
+            code: "\x53"                         // push rbx
+                . "\xB8\x01\x00\x00\x00"         // mov eax, 0x1
+                . "\x0F\xA2"                     // cpuid
+                . "\x81\xE1\x00\x10\x00\x08"     // and ecx, 0x08001000 (FMA | OSXSAVE)
+                . "\x81\xF9\x00\x10\x00\x08"     // cmp ecx, 0x08001000
+                . "\x75\x14"                     // jne fail
+                . "\x31\xC9"                     // xor ecx, ecx
+                . "\x0F\x01\xD0"                 // xgetbv (XCR0)
+                . "\x83\xE0\x06"                 // and eax, 0x6 (XMM | YMM state)
+                . "\x83\xF8\x06"                 // cmp eax, 0x6
+                . "\x75\x07"                     // jne fail
+                . "\xB8\x01\x00\x00\x00"         // mov eax, 0x1
+                . "\x5B"                         // pop rbx
+                . "\xC3"                         // ret
+                . "\x31\xC0"                     // fail: xor eax, eax
+                . "\x5B"                         // pop rbx
+                . "\xC3",                        // ret
         );
 
-        /** @phpstan-ignore-next-line : Known ignored issue */
-        return $detector() ? InstructionSet::FMA3 : null;
+        if ($detector() === 1) {
+            return InstructionSet::FMA3;
+        }
+
+        return null;
     }
 }
