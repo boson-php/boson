@@ -77,30 +77,35 @@ final readonly class EnvDriver implements
 
     public function tryGetCores(ArchitectureInterface $arch): ?int
     {
-        $result = $this->tryGetEnvironmentAsInt($this->coresEnvVariableNames);
-
-        return $result === null ? null : \max(1, $result);
+        return $this->tryGetEnvironmentAsCount($this->coresEnvVariableNames);
     }
 
     public function tryGetThreads(ArchitectureInterface $arch): ?int
     {
-        $result = $this->tryGetEnvironmentAsInt($this->threadsEnvVariableNames);
-
-        return $result === null ? null : \max(1, $result);
+        return $this->tryGetEnvironmentAsCount($this->threadsEnvVariableNames);
     }
 
     /**
+     * The invalid value (like "auto" or "0") is ignored,
+     * so the next drivers detect the real count.
+     *
      * @param iterable<mixed, non-empty-string> $envVariables
+     *
+     * @return int<1, max>|null
      */
-    private function tryGetEnvironmentAsInt(iterable $envVariables): ?int
+    private function tryGetEnvironmentAsCount(iterable $envVariables): ?int
     {
-        $result = $this->tryGetEnvironmentAsString($envVariables);
+        $result = \filter_var(
+            $this->tryGetEnvironmentAsString($envVariables),
+            \FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]],
+        );
 
-        if ($result !== null) {
-            return (int) $result;
+        if (!\is_int($result) || $result < 1) {
+            return null;
         }
 
-        return null;
+        return $result;
     }
 
     /**
