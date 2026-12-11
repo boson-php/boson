@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Boson\Component\CpuInfo\Factory\Driver\CpuId;
+
+use Boson\Component\CpuInfo\Architecture;
+use Boson\Component\CpuInfo\ArchitectureInterface;
+
+/**
+ * @internal this is an internal library class, please do not use it in your code
+ * @psalm-internal Boson\Component\CpuInfo\Factory\Driver
+ */
+final readonly class NativeAmd64
+{
+    /**
+     * The given architecture may be overridden by the environment
+     * (like the "BOSON_CPU_ARCH" variable), so the machine of the
+     * process is also checked: the x86-64 code kills the process
+     * on another CPU, and there is no way to handle it.
+     */
+    public static function isSupported(ArchitectureInterface $arch): bool
+    {
+        return $arch->is(Architecture::Amd64)
+            && self::isNativeAmd64();
+    }
+
+    /**
+     * The 32-bit PHP cannot execute the 64-bit code even on the x86-64 CPU.
+     */
+    private static function isNativeAmd64(): bool
+    {
+        $machine = \php_uname('m');
+
+        if (\PHP_INT_SIZE !== 8 || $machine === '') {
+            return false;
+        }
+
+        return Architecture::tryFrom($machine)?->is(Architecture::Amd64) === true;
+    }
+}

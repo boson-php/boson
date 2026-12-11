@@ -15,7 +15,7 @@ require_once __DIR__ . '/InstructionSet/constants.php';
  * with them. It supports both built-in instruction sets (like MMX, SSE,
  * AVX, etc.) and custom instruction sets.
  */
-final class InstructionSet implements InstructionSetInterface
+final readonly class InstructionSet implements InstructionSetInterface
 {
     use InstructionSetImpl;
 
@@ -97,7 +97,8 @@ final class InstructionSet implements InstructionSetInterface
     public const InstructionSetInterface AVX512F = InstructionSet\AVX512F;
 
     /**
-     * Advanced Encryption Standard New Instructions (AES-NI) instruction set
+     * Advanced Encryption Standard instruction set (the AES-NI of x86
+     * or the AES of the ARMv8 Cryptographic Extension)
      *
      * @noinspection PhpUndefinedConstantInspection
      */
@@ -125,6 +126,34 @@ final class InstructionSet implements InstructionSetInterface
     public const InstructionSetInterface F16C = InstructionSet\F16C;
 
     /**
+     * ARM Advanced SIMD (NEON) instruction set
+     *
+     * @noinspection PhpUndefinedConstantInspection
+     */
+    public const InstructionSetInterface NEON = InstructionSet\NEON;
+
+    /**
+     * ARM Scalable Vector Extension instruction set
+     *
+     * @noinspection PhpUndefinedConstantInspection
+     */
+    public const InstructionSetInterface SVE = InstructionSet\SVE;
+
+    /**
+     * ARM Scalable Vector Extension 2 instruction set
+     *
+     * @noinspection PhpUndefinedConstantInspection
+     */
+    public const InstructionSetInterface SVE2 = InstructionSet\SVE2;
+
+    /**
+     * ARMv8 CRC32 checksum instruction set
+     *
+     * @noinspection PhpUndefinedConstantInspection
+     */
+    public const InstructionSetInterface CRC32 = InstructionSet\CRC32;
+
+    /**
      * @var non-empty-array<non-empty-lowercase-string, InstructionSetInterface>
      */
     private const array CASES = [
@@ -147,6 +176,12 @@ final class InstructionSet implements InstructionSetInterface
         'em64t' => self::EM64T,
         'popcnt' => self::POPCNT,
         'f16c' => self::F16C,
+        'neon' => self::NEON,
+        'asimd' => self::NEON,
+        'advsimd' => self::NEON,
+        'sve' => self::SVE,
+        'sve2' => self::SVE2,
+        'crc32' => self::CRC32,
     ];
 
     /**

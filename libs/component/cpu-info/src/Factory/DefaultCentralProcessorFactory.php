@@ -11,6 +11,7 @@ use Boson\Component\CpuInfo\Factory\Driver\CpuIdDriver;
 use Boson\Component\CpuInfo\Factory\Driver\EnvDriver;
 use Boson\Component\CpuInfo\Factory\Driver\LinuxProcCpuInfoDriver;
 use Boson\Component\CpuInfo\Factory\Driver\SysctlDriver;
+use Boson\Component\CpuInfo\Factory\Driver\WindowsProcessorFeaturesDriver;
 use Boson\Component\CpuInfo\Factory\Driver\WindowsRegistryDriver;
 use Boson\Component\CpuInfo\Factory\Driver\WindowsSysInfoDriver;
 
@@ -28,6 +29,7 @@ final readonly class DefaultCentralProcessorFactory implements CentralProcessorF
                 new LinuxProcCpuInfoDriver(),
                 new WindowsRegistryDriver(),
                 new WindowsSysInfoDriver(),
+                new WindowsProcessorFeaturesDriver(),
                 new SysctlDriver(),
                 new CpuIdDriver(),
                 // The Windows variable contains the number of the logical

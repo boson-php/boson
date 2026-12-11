@@ -57,33 +57,6 @@ final readonly class Kernel32
     }
 
     /**
-     * Retrieves information about the current system, the number of
-     * processors is limited by the processor group of the calling thread.
-     *
-     * @link https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getnativesysteminfo
-     *
-     * @param CData $lpSystemInfo Pointer to the `SYSTEM_INFO`
-     */
-    public function GetNativeSystemInfo(CData $lpSystemInfo): void
-    {
-        $this->ffi->GetNativeSystemInfo($lpSystemInfo);
-    }
-
-    /**
-     * Retrieves information about logical processors of the processor
-     * group of the calling thread.
-     *
-     * @link https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getlogicalprocessorinformation
-     *
-     * @param CData $ReturnedLength Pointer to the `DWORD` with the size of
-     *        the buffer, which receives the size of the data
-     */
-    public function GetLogicalProcessorInformation(?CData $Buffer, CData $ReturnedLength): bool
-    {
-        return $this->ffi->GetLogicalProcessorInformation($Buffer, $ReturnedLength) !== 0;
-    }
-
-    /**
      * Retrieves information about the relationships of logical
      * processors of all processor groups.
      *
@@ -114,6 +87,19 @@ final readonly class Kernel32
     {
         return $this->ffi->GetActiveProcessorCount($GroupNumber);
     }
+
+    /**
+     * Determines whether the specified processor feature
+     * is supported by the current computer.
+     *
+     * @link https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-isprocessorfeaturepresent
+     *
+     * @param int<0, 4294967295> $ProcessorFeature The "PF_*" constant
+     */
+    public function IsProcessorFeaturePresent(int $ProcessorFeature): bool
+    {
+        return $this->ffi->IsProcessorFeaturePresent($ProcessorFeature) !== 0;
+    }
 }
 
 __halt_compiler();
@@ -121,27 +107,7 @@ __halt_compiler();
 typedef unsigned long DWORD;
 typedef DWORD *PDWORD;
 typedef unsigned short WORD;
-typedef uintptr_t ULONG_PTR;
-typedef ULONG_PTR DWORD_PTR;
-typedef void *LPVOID;
-typedef unsigned char BYTE;
-typedef uint64_t ULONGLONG;
 typedef int BOOL;
-
-typedef struct _SYSTEM_INFO {
-    WORD wProcessorArchitecture;
-    WORD wReserved;
-    DWORD     dwPageSize;
-    LPVOID    lpMinimumApplicationAddress;
-    LPVOID    lpMaximumApplicationAddress;
-    DWORD_PTR dwActiveProcessorMask;
-    DWORD     dwNumberOfProcessors;
-    DWORD     dwProcessorType;
-    DWORD     dwAllocationGranularity;
-    WORD      wProcessorLevel;
-    WORD      wProcessorRevision;
-} SYSTEM_INFO,
-  *LPSYSTEM_INFO;
 
 typedef enum _LOGICAL_PROCESSOR_RELATIONSHIP {
     RelationProcessorCore,
@@ -155,40 +121,6 @@ typedef enum _LOGICAL_PROCESSOR_RELATIONSHIP {
     RelationAll = 0xffff
 } LOGICAL_PROCESSOR_RELATIONSHIP;
 
-typedef enum _PROCESSOR_CACHE_TYPE {
-    CacheUnified,
-    CacheInstruction,
-    CacheData,
-    CacheTrace,
-    CacheUnknown
-} PROCESSOR_CACHE_TYPE,
-  *PPROCESSOR_CACHE_TYPE;
-
-typedef struct _CACHE_DESCRIPTOR {
-    BYTE                 Level;
-    BYTE                 Associativity;
-    WORD                 LineSize;
-    DWORD                Size;
-    PROCESSOR_CACHE_TYPE Type;
-} CACHE_DESCRIPTOR,
-  *PCACHE_DESCRIPTOR;
-
-typedef struct _SYSTEM_LOGICAL_PROCESSOR_INFORMATION {
-    ULONG_PTR                      ProcessorMask;
-    LOGICAL_PROCESSOR_RELATIONSHIP Relationship;
-    union {
-        struct {
-            BYTE Flags;
-        } ProcessorCore;
-        struct {
-            DWORD NodeNumber;
-        } NumaNode;
-        CACHE_DESCRIPTOR Cache;
-        ULONGLONG        Reserved[2];
-    } DUMMYUNIONNAME;
-} SYSTEM_LOGICAL_PROCESSOR_INFORMATION,
-  *PSYSTEM_LOGICAL_PROCESSOR_INFORMATION;
-
 /**
  * The common header of the SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX
  * records, the Size is the size of the whole record.
@@ -198,15 +130,6 @@ typedef struct _RECORD_HEADER {
     DWORD                          Size;
 } RECORD_HEADER;
 
-void GetNativeSystemInfo(
-    LPSYSTEM_INFO lpSystemInfo
-);
-
-BOOL GetLogicalProcessorInformation(
-    PSYSTEM_LOGICAL_PROCESSOR_INFORMATION Buffer,
-    PDWORD                                ReturnedLength
-);
-
 BOOL GetLogicalProcessorInformationEx(
     LOGICAL_PROCESSOR_RELATIONSHIP RelationshipType,
     void                           *Buffer,
@@ -215,4 +138,8 @@ BOOL GetLogicalProcessorInformationEx(
 
 DWORD GetActiveProcessorCount(
     WORD GroupNumber
+);
+
+BOOL IsProcessorFeaturePresent(
+    DWORD ProcessorFeature
 );

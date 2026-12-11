@@ -4,20 +4,22 @@ declare(strict_types=1);
 
 namespace Boson\Component\CpuInfo\Factory\Driver;
 
+use Boson\Component\CpuInfo\Architecture;
 use Boson\Component\CpuInfo\ArchitectureInterface;
-use Boson\Component\CpuInfo\Factory\Driver\Sysctl\Libc;
-use FFI\Env\Runtime;
-use FFI\Exception as FFIException;
+use Boson\Component\CpuInfo\Factory\Driver\Sysctl\LibcSysctl;
+use Boson\Component\CpuInfo\Factory\Driver\Sysctl\SysctlInterface;
+use Boson\Component\CpuInfo\InstructionSet;
 
 /**
  * Reads the CPU information of macOS and BSD using the sysctl,
  * the first existing key of each list is used.
  */
-final class SysctlDriver implements
+final readonly class SysctlDriver implements
     NameDriverInterface,
     VendorDriverInterface,
     CoresDriverInterface,
-    ThreadsDriverInterface
+    ThreadsDriverInterface,
+    InstructionSetsDriverInterface
 {
     /**
      * The "hw.model" of macOS is the model of the Mac (like "MacBookPro18,3"),
@@ -35,6 +37,25 @@ final class SysctlDriver implements
     private const array VENDOR_KEYS = ['machdep.cpu.vendor'];
 
     /**
+     * The Apple Silicon has no vendor key.
+     *
+     * @var non-empty-string
+     */
+    private const string APPLE_SILICON_KEY = 'hw.optional.arm64';
+
+    /**
+     * The ARM features of macOS, the first existing key of each list
+     * is used (the "FEAT_*" keys exist since macOS 12).
+     *
+     * @var array<non-empty-string, list<non-empty-string>>
+     */
+    private const array ARM_FEATURE_KEYS = [
+        'neon' => ['hw.optional.AdvSIMD', 'hw.optional.neon'],
+        'aes' => ['hw.optional.arm.FEAT_AES'],
+        'crc32' => ['hw.optional.armv8_crc32', 'hw.optional.arm.FEAT_CRC32'],
+    ];
+
+    /**
      * macOS and FreeBSD.
      *
      * @var list<non-empty-string>
@@ -48,9 +69,9 @@ final class SysctlDriver implements
      */
     private const array THREADS_KEYS = ['hw.logicalcpu', 'hw.ncpu'];
 
-    private Libc $libc {
-        get => $this->libc ??= new Libc();
-    }
+    public function __construct(
+        private SysctlInterface $sysctl = new LibcSysctl(),
+    ) {}
 
     public function tryGetName(ArchitectureInterface $arch): ?string
     {
@@ -59,7 +80,50 @@ final class SysctlDriver implements
 
     public function tryGetVendor(ArchitectureInterface $arch): ?string
     {
-        return $this->tryGetString(self::VENDOR_KEYS);
+        $vendor = $this->tryGetString(self::VENDOR_KEYS);
+
+        if ($vendor === null && $this->tryGetFlag(self::APPLE_SILICON_KEY) === true) {
+            return 'Apple';
+        }
+
+        return $vendor;
+    }
+
+    public function tryGetInstructionSets(ArchitectureInterface $arch): ?iterable
+    {
+        // The x86 process of the Rosetta 2 supports the x86
+        // instruction sets, which are detected by the CPUID
+        if (!$arch->is(Architecture::Arm)) {
+            return null;
+        }
+
+        $result = [];
+        $known = false;
+
+        foreach (self::ARM_FEATURE_KEYS as $name => $keys) {
+            foreach ($keys as $key) {
+                $flag = $this->tryGetFlag($key);
+
+                if ($flag === null) {
+                    continue;
+                }
+
+                $known = true;
+
+                if ($flag) {
+                    $result[] = InstructionSet::from($name);
+                }
+
+                break;
+            }
+        }
+
+        // The system without the keys (like FreeBSD)
+        if (!$known) {
+            return null;
+        }
+
+        return $result;
     }
 
     public function tryGetCores(ArchitectureInterface $arch): ?int
@@ -80,7 +144,7 @@ final class SysctlDriver implements
     private function tryGetString(array $keys): ?string
     {
         foreach ($keys as $key) {
-            $value = \trim($this->read($key) ?? '', "\0 ");
+            $value = \trim($this->sysctl->read($key) ?? '', "\0 ");
 
             if ($value !== '') {
                 return $value;
@@ -98,16 +162,9 @@ final class SysctlDriver implements
     private function tryGetCount(array $keys): ?int
     {
         foreach ($keys as $key) {
-            $value = $this->read($key) ?? '';
+            $count = $this->tryGetInt($key);
 
-            // The integers are the native "int" or "int64_t"
-            $count = match (\strlen($value)) {
-                4 => \unpack('l', $value)[1] ?? null,
-                8 => \unpack('q', $value)[1] ?? null,
-                default => null,
-            };
-
-            if (\is_int($count) && $count > 0) {
+            if ($count !== null && $count > 0) {
                 return $count;
             }
         }
@@ -116,56 +173,39 @@ final class SysctlDriver implements
     }
 
     /**
-     * Returns the raw bytes of the value, or {@see null} if the key
-     * does not exist or the sysctl is not available.
+     * Returns {@see null} if the key does not exist.
      *
      * @param non-empty-string $key
      */
-    private function read(string $key): ?string
+    private function tryGetFlag(string $key): ?bool
     {
-        if (!\in_array(\PHP_OS_FAMILY, ['Darwin', 'BSD'], true) || !Runtime::isAvailable()) {
+        $value = $this->tryGetInt($key);
+
+        if ($value === null) {
             return null;
         }
 
-        try {
-            $size = $this->libc->new('size_t');
-
-            // The first call returns the size of the value
-            if (!$this->libc->sysctlbyname($key, null, \FFI::addr($size))) {
-                return null;
-            }
-
-            $length = self::toSize($size->cdata);
-
-            if ($length === 0) {
-                return null;
-            }
-
-            $buffer = $this->libc->new(\sprintf('uint8_t[%d]', $length));
-
-            if (!$this->libc->sysctlbyname($key, $buffer, \FFI::addr($size))) {
-                return null;
-            }
-
-            return \FFI::string($buffer, \min($length, self::toSize($size->cdata)));
-        } catch (FFIException) {
-            // The library function is missing (like on OpenBSD)
-            return null;
-        }
+        return $value !== 0;
     }
 
     /**
-     * The size is written by the system function, so it is unknown
-     * to the static analysis.
-     *
-     * @return int<0, max>
+     * @param non-empty-string $key
      */
-    private static function toSize(mixed $value): int
+    private function tryGetInt(string $key): ?int
     {
-        if (!\is_int($value) || $value < 0) {
-            return 0;
+        $value = $this->sysctl->read($key) ?? '';
+
+        // The integers are the native "int" or "int64_t"
+        $result = match (\strlen($value)) {
+            4 => \unpack('l', $value)[1] ?? null,
+            8 => \unpack('q', $value)[1] ?? null,
+            default => null,
+        };
+
+        if (!\is_int($result)) {
+            return null;
         }
 
-        return $value;
+        return $result;
     }
 }

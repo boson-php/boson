@@ -86,8 +86,9 @@ final readonly class EnvDriver implements
     }
 
     /**
-     * The invalid value (like "auto" or "0") is ignored,
-     * so the next drivers detect the real count.
+     * The invalid value (like "auto" or "0") is skipped, so the next
+     * variable is read, and without a valid one the next drivers
+     * detect the real count.
      *
      * @param iterable<mixed, non-empty-string> $envVariables
      *
@@ -95,17 +96,24 @@ final readonly class EnvDriver implements
      */
     private function tryGetEnvironmentAsCount(iterable $envVariables): ?int
     {
-        $result = \filter_var(
-            $this->tryGetEnvironmentAsString($envVariables),
-            \FILTER_VALIDATE_INT,
-            ['options' => ['min_range' => 1]],
-        );
+        foreach ($envVariables as $name) {
+            // The "putenv()" at runtime does not change the "$_SERVER"
+            $server = $_SERVER[$name] ?? \getenv($name);
 
-        if (!\is_int($result) || $result < 1) {
-            return null;
+            if (!\is_string($server)) {
+                continue;
+            }
+
+            $count = \filter_var($server, \FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+
+            if (\is_int($count)) {
+                return $count;
+            }
         }
 
-        return $result;
+        return null;
     }
 
     /**
@@ -116,7 +124,8 @@ final readonly class EnvDriver implements
     private function tryGetEnvironmentAsString(iterable $envVariables): ?string
     {
         foreach ($envVariables as $name) {
-            $server = $_SERVER[$name] ?? null;
+            // The "putenv()" at runtime does not change the "$_SERVER"
+            $server = $_SERVER[$name] ?? \getenv($name);
 
             if (\is_string($server) && $server !== '') {
                 return $server;

@@ -42,8 +42,14 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
     {
         $arch = $this->architectureFactory->createArchitecture();
 
-        [$cores, $coresPriority] = $this->getCores($arch) ?? [1, \PHP_INT_MAX];
-        [$threads, $threadsPriority] = $this->getThreads($arch) ?? [$cores, \PHP_INT_MAX];
+        $detectedCores = $this->getCores($arch);
+
+        // The unknown count is equal to the known one: the unknown cores
+        // of the 24 threads are 24 cores rather than 1 (like the vCPUs
+        // of a virtual machine), so the CPU is not underestimated.
+        [$threads, $threadsPriority] = $this->getThreads($arch)
+            ?? [$detectedCores[0] ?? 1, \PHP_INT_MAX];
+        [$cores, $coresPriority] = $detectedCores ?? [$threads, \PHP_INT_MAX];
 
         // Each core runs at least one thread: if the values come from
         // different drivers and conflict, the value of the driver with

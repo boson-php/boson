@@ -15,11 +15,18 @@ final readonly class EM64TDetector extends AMD64Detector
         $detector = $executor->compile(
             signature: 'int32_t(*)()',
             code: "\x53"                     // push rbx
+                . "\xB8\x00\x00\x00\x80"     // mov eax, 0x80000000
+                . "\x0F\xA2"                 // cpuid (the maximum extended leaf)
+                . "\x3D\x01\x00\x00\x80"     // cmp eax, 0x80000001
+                . "\x72\x12"                 // jb fail
                 . "\xB8\x01\x00\x00\x80"     // mov eax, 0x80000001
                 . "\x0F\xA2"                 // cpuid
                 . "\x31\xC0"                 // xor eax, eax
                 . "\x0F\xBA\xE2\x1D"         // bt edx, 29 (LM)
                 . "\x0F\x92\xC0"             // setc al
+                . "\x5B"                     // pop rbx
+                . "\xC3"                     // ret
+                . "\x31\xC0"                 // fail: xor eax, eax
                 . "\x5B"                     // pop rbx
                 . "\xC3",                    // ret
         );

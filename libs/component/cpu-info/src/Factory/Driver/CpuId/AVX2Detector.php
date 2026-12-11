@@ -18,11 +18,12 @@ final readonly class AVX2Detector extends AMD64Detector
                 . "\x31\xC0"                     // xor eax, eax
                 . "\x0F\xA2"                     // cpuid (the maximum leaf)
                 . "\x83\xF8\x07"                 // cmp eax, 0x7
-                . "\x72\x2E"                     // jb fail
+                . "\x72\x36"                     // jb fail
                 . "\xB8\x01\x00\x00\x00"         // mov eax, 0x1
                 . "\x0F\xA2"                     // cpuid
-                . "\x0F\xBA\xE1\x1B"             // bt ecx, 27 (OSXSAVE)
-                . "\x73\x21"                     // jnc fail
+                . "\x81\xE1\x00\x00\x00\x18"     // and ecx, 0x18000000 (OSXSAVE | AVX)
+                . "\x81\xF9\x00\x00\x00\x18"     // cmp ecx, 0x18000000
+                . "\x75\x21"                     // jne fail
                 . "\x31\xC9"                     // xor ecx, ecx
                 . "\x0F\x01\xD0"                 // xgetbv (XCR0)
                 . "\x83\xE0\x06"                 // and eax, 0x6 (XMM | YMM state)

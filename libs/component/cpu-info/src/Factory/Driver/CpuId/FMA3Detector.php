@@ -17,8 +17,8 @@ final readonly class FMA3Detector extends AMD64Detector
             code: "\x53"                         // push rbx
                 . "\xB8\x01\x00\x00\x00"         // mov eax, 0x1
                 . "\x0F\xA2"                     // cpuid
-                . "\x81\xE1\x00\x10\x00\x08"     // and ecx, 0x08001000 (FMA | OSXSAVE)
-                . "\x81\xF9\x00\x10\x00\x08"     // cmp ecx, 0x08001000
+                . "\x81\xE1\x00\x10\x00\x18"     // and ecx, 0x18001000 (FMA | OSXSAVE | AVX)
+                . "\x81\xF9\x00\x10\x00\x18"     // cmp ecx, 0x18001000
                 . "\x75\x14"                     // jne fail
                 . "\x31\xC9"                     // xor ecx, ecx
                 . "\x0F\x01\xD0"                 // xgetbv (XCR0)

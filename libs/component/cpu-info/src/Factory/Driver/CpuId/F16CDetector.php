@@ -17,8 +17,8 @@ final readonly class F16CDetector extends AMD64Detector
             code: "\x53"                         // push rbx
                 . "\xB8\x01\x00\x00\x00"         // mov eax, 0x1
                 . "\x0F\xA2"                     // cpuid
-                . "\x81\xE1\x00\x00\x00\x28"     // and ecx, 0x28000000 (F16C | OSXSAVE)
-                . "\x81\xF9\x00\x00\x00\x28"     // cmp ecx, 0x28000000
+                . "\x81\xE1\x00\x00\x00\x38"     // and ecx, 0x38000000 (OSXSAVE | AVX | F16C)
+                . "\x81\xF9\x00\x00\x00\x38"     // cmp ecx, 0x38000000
                 . "\x75\x14"                     // jne fail
                 . "\x31\xC9"                     // xor ecx, ecx
                 . "\x0F\x01\xD0"                 // xgetbv (XCR0)

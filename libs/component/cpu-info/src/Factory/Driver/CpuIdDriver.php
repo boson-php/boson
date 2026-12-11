@@ -21,17 +21,39 @@ use Boson\Component\CpuInfo\Factory\Driver\CpuId\SSE41Detector;
 use Boson\Component\CpuInfo\Factory\Driver\CpuId\SSE42Detector;
 use Boson\Component\CpuInfo\Factory\Driver\CpuId\SSEDetector;
 use Boson\Component\CpuInfo\Factory\Driver\CpuId\SSSE3Detector;
+use Boson\Component\CpuInfo\Factory\Driver\CpuId\VendorDetector;
 use Boson\Component\Pasm\Exception\PasmException;
 use Boson\Component\Pasm\Executor;
 use Boson\Component\Pasm\ExecutorInterface;
 use FFI\Env\Exception\EnvironmentException;
 use FFI\Exception as FFIException;
 
-final readonly class CpuIdDriver implements InstructionSetsDriverInterface
+final readonly class CpuIdDriver implements
+    InstructionSetsDriverInterface,
+    VendorDriverInterface
 {
     public function __construct(
         private ExecutorInterface $executor = new Executor(),
     ) {}
+
+    /**
+     * The fallback of the systems without the vendor
+     * information (like FreeBSD on x86-64).
+     */
+    public function tryGetVendor(ArchitectureInterface $arch): ?string
+    {
+        $detector = new VendorDetector();
+
+        if (!$detector->isSupported($arch)) {
+            return null;
+        }
+
+        try {
+            return $detector->detect($this->executor);
+        } catch (PasmException|EnvironmentException|FFIException) {
+            return null;
+        }
+    }
 
     /**
      * @return list<DetectorInterface>

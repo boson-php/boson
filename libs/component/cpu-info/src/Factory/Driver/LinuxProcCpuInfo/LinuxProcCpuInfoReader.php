@@ -88,10 +88,6 @@ final readonly class LinuxProcCpuInfoReader implements \IteratorAggregate
     {
         // The "open_basedir" restriction emits the warning, while
         // the file is optional (like on any OS except Linux)
-        if (!@\is_readable($this->pathname)) {
-            return [];
-        }
-
         $proc = @\fopen($this->pathname, 'rb');
 
         if ($proc === false) {
