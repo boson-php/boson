@@ -723,6 +723,21 @@ final readonly class Method implements MethodInterface
     }
 
     /**
+     * Checks whether the name belongs to a predefined method.
+     *
+     * ```
+     * Method::isBuiltin('post');     // true
+     * Method::isBuiltin('PROPFIND'); // false
+     * ```
+     *
+     * @api
+     */
+    public static function isBuiltin(string $method): bool
+    {
+        return self::tryFrom($method) !== null;
+    }
+
+    /**
      * Returns the given method, the predefined one by its name,
      * or the non-standard one.
      *
@@ -751,16 +766,7 @@ final readonly class Method implements MethodInterface
             return $method;
         }
 
-        /**
-         * The set of the created (and still referenced) methods, where
-         * a key and a value are the same method. The entry is removed
-         * automatically when the method is no longer referenced.
-         *
-         * Note: A readonly class cannot declare static properties,
-         *       so the set is stored in a static variable.
-         *
-         * @var \WeakMap<self, self> $created
-         */
+        /** @var \WeakMap<self, true> $created */
         static $created = new \WeakMap();
 
         $name = (string) $method;
@@ -772,13 +778,13 @@ final readonly class Method implements MethodInterface
 
         $name = \strtoupper($name);
 
-        foreach ($created as $existing) {
+        foreach ($created as $existing => $_) {
             if ($existing->name === $name) {
                 return $existing;
             }
         }
 
-        $created[$existing = new self($name)] = $existing;
+        $created[$existing = new self($name)] = true;
 
         return $existing;
     }
