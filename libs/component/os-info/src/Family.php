@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\OsInfo;
 
+use Boson\Component\OsInfo\Exception\InvalidFamilyException;
 use Boson\Component\OsInfo\Family\Factory\DefaultFamilyFactory;
 use Boson\Component\OsInfo\Family\FamilyImpl;
 
@@ -19,6 +20,32 @@ require_once __DIR__ . '/Family/constants.php';
 final readonly class Family implements FamilyInterface
 {
     use FamilyImpl;
+
+    /**
+     * Creates the custom family, the predefined one
+     * is provided by the {@see Family::of()}.
+     *
+     * ```
+     * new Family('Haiku'); // OK
+     * new Family('Linux'); // InvalidFamilyException
+     * ```
+     *
+     * @throws InvalidFamilyException in case of the name is empty
+     *         or the name of a predefined family is passed
+     */
+    public function __construct(string $name, ?FamilyInterface $parent = null)
+    {
+        if ($name === '') {
+            throw InvalidFamilyException::becauseNameIsEmpty();
+        }
+
+        if (self::tryFrom($name) !== null) {
+            throw InvalidFamilyException::becauseNameIsBuiltIn($name);
+        }
+
+        $this->name = $name;
+        $this->parent = $parent;
+    }
 
     /**
      * Represents the Windows family of operating systems.
@@ -97,8 +124,6 @@ final readonly class Family implements FamilyInterface
      * if any. If there is no matching case defined, it will return {@see null}.
      *
      * @api
-     *
-     * @param non-empty-string $value
      */
     public static function tryFrom(string $value): ?FamilyInterface
     {
@@ -111,8 +136,6 @@ final readonly class Family implements FamilyInterface
      * it will throw {@see \ValueError}.
      *
      * @api
-     *
-     * @param non-empty-string $value
      *
      * @throws \ValueError if there is no matching case defined
      */
@@ -137,5 +160,74 @@ final readonly class Family implements FamilyInterface
     public static function cases(): array
     {
         return \array_values(self::CASES);
+    }
+
+    /**
+     * Checks whether the name belongs to a predefined family.
+     *
+     * ```
+     * Family::isBuiltin('linux'); // true
+     * Family::isBuiltin('Haiku'); // false
+     * ```
+     *
+     * @api
+     */
+    public static function isBuiltin(string $family): bool
+    {
+        return self::tryFrom($family) !== null;
+    }
+
+    /**
+     * Returns the family by its name: The predefined one in case
+     * of the name is known, the custom one otherwise.
+     *
+     * ```
+     * Family::of('linux'); // Family::Linux
+     * Family::of('Haiku'); // custom "Haiku" family
+     * ```
+     *
+     * The same custom family is returned for the same name.
+     *
+     * @api
+     *
+     * @throws InvalidFamilyException in case of the name is empty
+     */
+    public static function of(\Stringable|string $family): FamilyInterface
+    {
+        if ($family instanceof FamilyInterface) {
+            return $family;
+        }
+
+        /**
+         * The set of the created (and still referenced) families. The entry
+         * is removed right after the family is no longer referenced.
+         *
+         * Note: A readonly class cannot declare static properties,
+         *       so the set is stored in a static variable.
+         *
+         * Note: The value must not be the family itself, otherwise the
+         *       entry refers to its own key and keeps it alive until
+         *       the cycle collection.
+         *
+         * @var \WeakMap<self, true> $created
+         */
+        static $created = new \WeakMap();
+
+        $name = (string) $family;
+        $known = self::tryFrom($name);
+
+        if ($known !== null) {
+            return $known;
+        }
+
+        foreach ($created as $existing => $_) {
+            if (\strcasecmp($existing->name, $name) === 0) {
+                return $existing;
+            }
+        }
+
+        $created[$existing = new self($name)] = true;
+
+        return $existing;
     }
 }

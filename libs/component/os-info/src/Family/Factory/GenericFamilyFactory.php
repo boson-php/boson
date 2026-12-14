@@ -22,7 +22,6 @@ final readonly class GenericFamilyFactory implements FamilyFactoryInterface
 
     public function createFamily(): FamilyInterface
     {
-        return Family::tryFrom($this->name)
-            ?? new Family($this->name);
+        return Family::of($this->name);
     }
 }

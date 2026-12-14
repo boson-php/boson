@@ -13,4 +13,13 @@ use Boson\Component\OsInfo\StandardInterface;
 final readonly class BuiltinStandard implements StandardInterface
 {
     use StandardImpl;
+
+    /**
+     * @param non-empty-string $name
+     */
+    public function __construct(string $name, ?StandardInterface $parent = null)
+    {
+        $this->name = $name;
+        $this->parent = $parent;
+    }
 }

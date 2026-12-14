@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Boson\Component\OsInfo;
 
 use Boson\Component\OsInfo\Factory\DefaultOperatingSystemFactory;
-use Boson\Component\OsInfo\Family\Factory\GlobalsFamilyFactory;
 
 final readonly class OperatingSystem
 {
@@ -71,7 +70,7 @@ final readonly class OperatingSystem
      */
     public static function createFromGlobals(): self
     {
-        static $os = new DefaultOperatingSystemFactory(new GlobalsFamilyFactory())
+        static $os = new DefaultOperatingSystemFactory()
             ->createOperatingSystem();
 
         return $os;

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Component\OsInfo\Standard;
 
-use Boson\Component\OsInfo\Standard;
 use Boson\Component\OsInfo\StandardInterface;
 
 /**
@@ -12,29 +11,21 @@ use Boson\Component\OsInfo\StandardInterface;
  */
 trait StandardImpl
 {
-    public function __construct(
-        /**
-         * @var non-empty-string
-         */
-        public readonly string $name,
-        public readonly ?StandardInterface $parent = null,
-    ) {}
+    /**
+     * @var non-empty-string
+     */
+    public readonly string $name;
+
+    public readonly ?StandardInterface $parent;
 
     public function is(StandardInterface $standard): bool
     {
-        if ($this->equals($standard)) {
-            return true;
-        }
-
-        // The custom standard with the name of the built-in
-        // one (like "POSIX") has the parent of the built-in one
-        $parent = $this->parent ?? Standard::tryFrom($this->name)?->parent;
-
-        return $parent?->is($standard) === true;
+        return $this->equals($standard)
+            || $this->parent?->is($standard) === true;
     }
 
     /**
-     * The name is case-insensitive like in the {@see Standard::tryFrom()}.
+     * The name is case-insensitive.
      */
     public function equals(mixed $other): bool
     {

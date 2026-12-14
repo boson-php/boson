@@ -66,6 +66,6 @@ final readonly class EnvFamilyFactory implements FamilyFactoryInterface
 
         // A family unknown to the library (like "Haiku")
         // is a valid family of the system
-        return Family::tryFrom($name) ?? new Family($name);
+        return Family::of($name);
     }
 }

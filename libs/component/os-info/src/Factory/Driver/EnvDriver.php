@@ -119,7 +119,7 @@ final readonly class EnvDriver implements
             $name = \trim($name);
 
             if ($name !== '') {
-                $standards[] = Standard::tryFrom($name) ?? new Standard($name);
+                $standards[] = Standard::of($name);
             }
         }
 

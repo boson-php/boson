@@ -13,4 +13,13 @@ use Boson\Component\OsInfo\FamilyInterface;
 final readonly class BuiltinFamily implements FamilyInterface
 {
     use FamilyImpl;
+
+    /**
+     * @param non-empty-string $name
+     */
+    public function __construct(string $name, ?FamilyInterface $parent = null)
+    {
+        $this->name = $name;
+        $this->parent = $parent;
+    }
 }
