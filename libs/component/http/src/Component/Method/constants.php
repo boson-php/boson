@@ -26,4 +26,6 @@ define($name = 'Boson\Component\Http\Component\Method\PATCH', new HttpMethod('PA
 
 define($name = 'Boson\Component\Http\Component\Method\CONNECT', new HttpMethod('CONNECT', false, false));
 
+define($name = 'Boson\Component\Http\Component\Method\QUERY', new HttpMethod('QUERY', true, true));
+
 unset($name);

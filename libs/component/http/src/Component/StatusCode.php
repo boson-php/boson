@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Component;
 
+use Boson\Component\Http\Component\StatusCode\StatusCodeCategory;
 use Boson\Component\Http\Component\StatusCode\StatusCodeImpl;
-use Boson\Contracts\Http\Component\StatusCode\EvolvableStatusCodeProviderInterface;
-use Boson\Contracts\Http\Component\StatusCode\MutableStatusCodeProviderInterface;
-use Boson\Contracts\Http\Component\StatusCode\StatusCodeProviderInterface;
+use Boson\Component\Http\Exception\InvalidStatusCodeException;
 use Boson\Contracts\Http\Component\StatusCodeInterface;
 
 require_once __DIR__ . '/StatusCode/constants.php';
@@ -17,14 +16,36 @@ require_once __DIR__ . '/StatusCode/constants.php';
  *
  * Note: Impossible to implement via native PHP enum due to lack of support
  *       for properties: https://externals.io/message/126332
- *
- * @phpstan-import-type InStatusCodeType from EvolvableStatusCodeProviderInterface
- * @phpstan-import-type OutStatusCodeType from StatusCodeProviderInterface
- * @phpstan-import-type OutMutableStatusCodeType from MutableStatusCodeProviderInterface
  */
 final readonly class StatusCode implements StatusCodeInterface
 {
     use StatusCodeImpl;
+
+    /**
+     * Creates the non-standard status code, the predefined one
+     * is provided by the {@see StatusCode::of()}.
+     *
+     * ```
+     * new StatusCode(298, 'Custom'); // OK
+     * new StatusCode(200, 'Fine');   // InvalidStatusCodeException
+     * ```
+     *
+     * @throws InvalidStatusCodeException in case of the code is not
+     *         a three-digit integer, the code of a predefined status
+     *         code is passed, or the reason phrase contains the
+     *         prohibited characters (like the line break)
+     */
+    public function __construct(int $code, ?string $reason = null)
+    {
+        $this->code = self::assertCode($code);
+
+        if (self::tryFrom($code) !== null) {
+            throw InvalidStatusCodeException::becauseStatusCodeIsBuiltIn($code);
+        }
+
+        $this->reason = self::assertReason($code, $reason);
+        $this->category = StatusCodeCategory::tryFromHttpStatusCode($code);
+    }
 
     /**
      * The 100 (Continue) status code indicates that the initial part of a request
@@ -185,59 +206,6 @@ final readonly class StatusCode implements StatusCodeInterface
      * @noinspection PhpUndefinedConstantInspection
      */
     public const StatusCodeInterface EarlyHints = StatusCode\EARLY_HINTS;
-
-    /**
-     * A cache SHOULD generate this whenever the sent response is stale.
-     *
-     * @link https://tools.ietf.org/html/rfc7234#section-5.5.1
-     *
-     * @noinspection PhpUndefinedConstantInspection
-     */
-    public const StatusCodeInterface ResponseIsStale = StatusCode\RESPONSE_IS_STALE;
-
-    /**
-     * A cache SHOULD generate this when sending a stale response because an
-     * attempt to validate the response failed, due to an inability to reach
-     * the server.
-     *
-     * @link https://tools.ietf.org/html/rfc7234#section-5.5.2
-     *
-     * @noinspection PhpUndefinedConstantInspection
-     */
-    public const StatusCodeInterface RevalidationFailed = StatusCode\REVALIDATION_FAILED;
-
-    /**
-     * A cache SHOULD generate this if it is intentionally disconnected from
-     * the rest of the network for a period of time.
-     *
-     * @link https://tools.ietf.org/html/rfc7234#section-5.5.3
-     *
-     * @noinspection PhpUndefinedConstantInspection
-     */
-    public const StatusCodeInterface DisconnectedOperation = StatusCode\DISCONNECTED_OPERATION;
-
-    /**
-     * A cache SHOULD generate this if it heuristically chose a freshness
-     * lifetime greater than 24 hours and the response's age is greater than
-     * 24 hours.
-     *
-     * @link https://tools.ietf.org/html/rfc7234#section-5.5.4
-     *
-     * @noinspection PhpUndefinedConstantInspection
-     */
-    public const StatusCodeInterface HeuristicExpiration = StatusCode\HEURISTIC_EXPIRATION;
-
-    /**
-     * The warning text can include arbitrary information to be presented to
-     * a human user or logged. A system receiving this warning MUST NOT
-     * take any automated action, besides presenting the warning to the
-     * user.
-     *
-     * @link https://tools.ietf.org/html/rfc7234#section-5.5.5
-     *
-     * @noinspection PhpUndefinedConstantInspection
-     */
-    public const StatusCodeInterface MiscellaneousWarning = StatusCode\MISCELLANEOUS_WARNING;
 
     /**
      * The 200 (OK) status code indicates that the request has succeeded. The
@@ -550,18 +518,6 @@ final readonly class StatusCode implements StatusCodeInterface
     public const StatusCodeInterface AlreadyReported = StatusCode\ALREADY_REPORTED;
 
     /**
-     * This Warning code MUST be added by a proxy if it applies any
-     * transformation to the representation, such as changing the
-     * content-coding, media-type, or modifying the representation data,
-     * unless this Warning code already appears in the response.
-     *
-     * @link https://tools.ietf.org/html/rfc7234#section-5.5.6
-     *
-     * @noinspection PhpUndefinedConstantInspection
-     */
-    public const StatusCodeInterface TransformationApplied = StatusCode\TRANSFORMATION_APPLIED;
-
-    /**
      * The server has fulfilled a GET request for the resource, and the
      * response is a representation of the result of one or more
      * instance-manipulations applied to the current instance. The actual
@@ -588,17 +544,6 @@ final readonly class StatusCode implements StatusCodeInterface
      * @noinspection PhpUndefinedConstantInspection
      */
     public const StatusCodeInterface ImUsed = StatusCode\IM_USED;
-
-    /**
-     * The warning text can include arbitrary information to be presented to
-     * a human user or logged. A system receiving this warning MUST NOT
-     * take any automated action.
-     *
-     * @link https://tools.ietf.org/html/rfc7234#section-5.5.7
-     *
-     * @noinspection PhpUndefinedConstantInspection
-     */
-    public const StatusCodeInterface MiscellaneousPersistentWarning = StatusCode\MISCELLANEOUS_PERSISTENT_WARNING;
 
     /**
      * The 300 (Multiple Choices) status code indicates that the target resource
@@ -1087,7 +1032,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface PayloadTooLarge = StatusCode\PAYLOAD_TOO_LARGE;
+    public const StatusCodeInterface ContentTooLarge = StatusCode\CONTENT_TOO_LARGE;
 
     /**
      * The 414 (URI Too Long) status code indicates that the server is
@@ -1212,7 +1157,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface UnprocessableEntity = StatusCode\UNPROCESSABLE_ENTITY;
+    public const StatusCodeInterface UnprocessableContent = StatusCode\UNPROCESSABLE_CONTENT;
 
     /**
      * The 423 (Locked) status code means the source or destination resource
@@ -1224,7 +1169,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface EntityLocked = StatusCode\ENTITY_LOCKED;
+    public const StatusCodeInterface Locked = StatusCode\LOCKED;
 
     /**
      * The 424 (Failed Dependency) status code means that the method could not
@@ -1268,7 +1213,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface HttpTooEarly = StatusCode\HTTP_TOO_EARLY;
+    public const StatusCodeInterface TooEarly = StatusCode\TOO_EARLY;
 
     /**
      * The 426 (Upgrade Required) status code indicates that the server refuses
@@ -1379,7 +1324,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface Close = StatusCode\CLOSE;
+    public const StatusCodeInterface NoResponse = StatusCode\NO_RESPONSE;
 
     /**
      * This status code indicates that the server is subject to legal
@@ -1502,7 +1447,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface HttpVariantAlsoNegotiates = StatusCode\HTTP_VARIANT_ALSO_NEGOTIATES;
+    public const StatusCodeInterface VariantAlsoNegotiates = StatusCode\VARIANT_ALSO_NEGOTIATES;
 
     /**
      * The server is unable to store the representation needed to complete the
@@ -1512,7 +1457,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface HttpInsufficientStorage = StatusCode\HTTP_INSUFFICIENT_STORAGE;
+    public const StatusCodeInterface InsufficientStorage = StatusCode\INSUFFICIENT_STORAGE;
 
     /**
      * The 508 (Loop Detected) status code indicates that the server detected
@@ -1523,7 +1468,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface HttpLoopDetected = StatusCode\HTTP_LOOP_DETECTED;
+    public const StatusCodeInterface LoopDetected = StatusCode\LOOP_DETECTED;
 
     /**
      * The policy for accessing the resource has not been met in the
@@ -1543,7 +1488,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface HttpNotExtended = StatusCode\HTTP_NOT_EXTENDED;
+    public const StatusCodeInterface NotExtended = StatusCode\NOT_EXTENDED;
 
     /**
      * The 511 status code is designed to mitigate problems caused by
@@ -1567,7 +1512,7 @@ final readonly class StatusCode implements StatusCodeInterface
      *
      * @noinspection PhpUndefinedConstantInspection
      */
-    public const StatusCodeInterface HttpNetworkAuthenticationRequired = StatusCode\HTTP_NETWORK_AUTHENTICATION_REQUIRED;
+    public const StatusCodeInterface NetworkAuthenticationRequired = StatusCode\NETWORK_AUTHENTICATION_REQUIRED;
 
     /**
      * This status code is not specified in any RFCs but is used by some HTTP
@@ -1586,11 +1531,6 @@ final readonly class StatusCode implements StatusCodeInterface
         101 => self::SwitchingProtocols,
         102 => self::Processing,
         103 => self::EarlyHints,
-        110 => self::ResponseIsStale,
-        111 => self::RevalidationFailed,
-        112 => self::DisconnectedOperation,
-        113 => self::HeuristicExpiration,
-        199 => self::MiscellaneousWarning,
         200 => self::Ok,
         201 => self::Created,
         202 => self::Accepted,
@@ -1600,9 +1540,7 @@ final readonly class StatusCode implements StatusCodeInterface
         206 => self::PartialContent,
         207 => self::MultiStatus,
         208 => self::AlreadyReported,
-        214 => self::TransformationApplied,
         226 => self::ImUsed,
-        299 => self::MiscellaneousPersistentWarning,
         300 => self::MultipleChoices,
         301 => self::MovedPermanently,
         302 => self::Found,
@@ -1625,22 +1563,22 @@ final readonly class StatusCode implements StatusCodeInterface
         410 => self::Gone,
         411 => self::LengthRequired,
         412 => self::PreconditionFailed,
-        413 => self::PayloadTooLarge,
+        413 => self::ContentTooLarge,
         414 => self::UriTooLong,
         415 => self::UnsupportedMediaType,
         416 => self::RangeNotSatisfiable,
         417 => self::ExpectationFailed,
         418 => self::ImATeapot,
         421 => self::MisdirectedRequest,
-        422 => self::UnprocessableEntity,
-        423 => self::EntityLocked,
+        422 => self::UnprocessableContent,
+        423 => self::Locked,
         424 => self::FailedDependency,
-        425 => self::HttpTooEarly,
+        425 => self::TooEarly,
         426 => self::UpgradeRequired,
         428 => self::PreconditionRequired,
         429 => self::TooManyRequests,
         431 => self::RequestHeaderFieldsTooLarge,
-        444 => self::Close,
+        444 => self::NoResponse,
         451 => self::UnavailableForLegalReasons,
         499 => self::ClientClosedRequest,
         500 => self::InternalServerError,
@@ -1649,16 +1587,16 @@ final readonly class StatusCode implements StatusCodeInterface
         503 => self::ServiceUnavailable,
         504 => self::GatewayTimeout,
         505 => self::HttpVersionNotSupported,
-        506 => self::HttpVariantAlsoNegotiates,
-        507 => self::HttpInsufficientStorage,
-        508 => self::HttpLoopDetected,
-        510 => self::HttpNotExtended,
-        511 => self::HttpNetworkAuthenticationRequired,
+        506 => self::VariantAlsoNegotiates,
+        507 => self::InsufficientStorage,
+        508 => self::LoopDetected,
+        510 => self::NotExtended,
+        511 => self::NetworkAuthenticationRequired,
         599 => self::NetworkConnectTimeout,
     ];
 
     /**
-     * Translates a string value into the corresponding {@see StatusCode}
+     * Translates an integer value into the corresponding {@see StatusCode}
      * case, if any. If there is no matching case defined,
      * it will return {@see null}.
      *
@@ -1670,7 +1608,7 @@ final readonly class StatusCode implements StatusCodeInterface
     }
 
     /**
-     * Translates a string value into the corresponding {@see StatusCode}
+     * Translates an integer value into the corresponding {@see StatusCode}
      * case, if any. If there is no matching case defined,
      * it will throw {@see \ValueError}.
      *
@@ -1682,7 +1620,7 @@ final readonly class StatusCode implements StatusCodeInterface
     {
         return self::tryFrom($value)
             ?? throw new \ValueError(\sprintf(
-                '"%s" is not a valid backing value for enum-like %s',
+                '%d is not a valid backing value for enum-like %s',
                 $value,
                 self::class,
             ));
@@ -1702,29 +1640,60 @@ final readonly class StatusCode implements StatusCodeInterface
     }
 
     /**
-     * @param InStatusCodeType $status
-     * @param string|null $reason Reason phrase for new non-standard status-code
+     * Returns the given status code, the predefined one by its code,
+     * or the non-standard one.
      *
-     * @return OutStatusCodeType
+     * ```
+     * StatusCode::of(404); // StatusCode::NotFound
+     * StatusCode::of(298); // new StatusCode(298)
+     * ```
+     *
+     * The non-standard status code is reused while it is referenced
+     * somewhere, so the same code returns the same instance:
+     *
+     * ```
+     * $status = StatusCode::of(298);
+     *
+     * assert(StatusCode::of(298) === $status);
+     * ```
+     *
+     * @api
+     *
+     * @throws InvalidStatusCodeException in case of the code is not
+     *         a three-digit integer
      */
-    public static function create(StatusCodeInterface|int $status, ?string $reason = null): StatusCodeInterface
+    public static function of(StatusCodeInterface|int $status): StatusCodeInterface
     {
         if ($status instanceof StatusCodeInterface) {
             return $status;
         }
 
-        return self::tryFrom($status)
-            ?? new self($status, (string) $reason);
-    }
+        /**
+         * The set of the created (and still referenced) status codes, where
+         * a key and a value are the same status code. The entry is removed
+         * automatically when the status code is no longer referenced.
+         *
+         * Note: A readonly class cannot declare static properties,
+         *       so the set is stored in a static variable.
+         *
+         * @var \WeakMap<self, self> $created
+         */
+        static $created = new \WeakMap();
 
-    /**
-     * @param InStatusCodeType $status
-     *
-     * @return OutMutableStatusCodeType
-     */
-    public static function createMutable(StatusCodeInterface|int $status, ?string $reason = null): StatusCodeInterface
-    {
-        // Mutable HTTP status code is similar to immutable
-        return self::create($status, $reason);
+        $known = self::tryFrom($status);
+
+        if ($known !== null) {
+            return $known;
+        }
+
+        foreach ($created as $existing) {
+            if ($existing->code === $status) {
+                return $existing;
+            }
+        }
+
+        $created[$existing = new self($status)] = $existing;
+
+        return $existing;
     }
 }

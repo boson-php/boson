@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Exception;
 
-class InvalidMethodException extends InvalidComponentArgumentException
+final class InvalidMethodException extends InvalidComponentArgumentException
 {
-    public static function becauseMethodIsEmpty(?\Throwable $previous = null): self
+    public static function becauseMethodIsEmpty(): self
     {
-        return new self('HTTP method name cannot be empty', previous: $previous);
+        return new self('HTTP method name cannot be empty');
     }
 
-    public static function becauseStringCastingErrorOccurs(\Stringable $method, \Throwable $e): self
+    public static function becauseMethodIsInvalid(string $method): self
     {
-        $message = 'An error occurred while converting the HTTP method of type %s to a string';
+        $message = 'HTTP method name must be a token according to RFC 9110, but "%s" given';
 
-        return new self(\sprintf($message, $method::class), previous: $e);
+        return new self(\sprintf($message, self::escape($method)));
+    }
+
+    public static function becauseMethodIsBuiltIn(string $method): self
+    {
+        $message = 'HTTP method "%s" is predefined, use the Method::of() to get it';
+
+        return new self(\sprintf($message, \strtoupper($method)));
     }
 }

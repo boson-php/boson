@@ -4,217 +4,173 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Component;
 
-use Boson\Component\Http\Component\Headers\Header;
+use Boson\Component\Http\Component\Headers\HeaderNormalizer;
+use Boson\Component\Http\Exception\InvalidHeaderNameException;
+use Boson\Component\Http\Exception\InvalidHeadersException;
 use Boson\Component\Http\Exception\InvalidHeaderValueException;
-use Boson\Contracts\Http\Component\EvolvableHeadersInterface;
 use Boson\Contracts\Http\Component\HeadersInterface;
 
 /**
- * An implementation of immutable headers list.
+ * An immutable collection of the HTTP headers, the "with" methods
+ * return the modified copy.
  *
- * @phpstan-import-type InHeaderNameType from HeadersInterface
- * @phpstan-import-type OutHeaderNameType from HeadersInterface
- * @phpstan-import-type InHeaderValueType from HeadersInterface
- * @phpstan-import-type OutHeaderValueType from HeadersInterface
- * @phpstan-import-type InHeaderValuesType from HeadersInterface
- * @phpstan-import-type OutHeaderValuesType from HeadersInterface
- * @phpstan-import-type InHeadersListType from HeadersInterface
- * @phpstan-import-type OutHeadersListType from HeadersInterface
+ * ```
+ * $headers = new HeadersMap([
+ *     'Content-Type' => 'text/html',
+ *     'Content-Length' => 42,
+ *     'Set-Cookie' => ['a=1', 'b=2'],
+ * ]);
+ * ```
  *
- * @template-implements \IteratorAggregate<OutHeaderNameType, OutHeaderValueType>
+ * The header without values (like the `'Set-Cookie' => []`) is not defined.
+ *
+ * @phpstan-type HeaderValuesType string|int|iterable<mixed, string|int>
+ * @phpstan-type HeadersListType iterable<array-key, HeaderValuesType>
+ *
+ * @template-implements \IteratorAggregate<non-empty-lowercase-string, string>
  */
-class HeadersMap implements EvolvableHeadersInterface, \IteratorAggregate
+final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
 {
     /**
-     * @var OutHeadersListType
+     * @var array<int|non-empty-lowercase-string, non-empty-list<string>>
      */
-    protected array $lines;
+    private array $lines;
 
     /**
-     * Expects list of header values in format:
+     * @param HeadersListType $headers The header names and their
+     *        values: A value or a list of the values
      *
-     * ```
-     * [
-     *      'lowercase-header-name' => ['value-1', 'value-2'],
-     *      'lowercase-header-name-2' => ['value-1'],
-     * ]
-     * ```
-     *
-     * @param InHeadersListType $headers
+     * @throws InvalidHeadersException in case of the headers are a list of
+     *         the values without the names, or a header name or a header
+     *         value is invalid
      */
-    final public function __construct(iterable $headers = [])
+    public function __construct(iterable $headers = [])
     {
-        $this->lines = static::castHeadersList($headers);
+        $this->lines = HeaderNormalizer::normalizeLines($headers);
     }
 
     /**
-     * @param InHeaderValuesType $values
+     * Returns the given headers as is, or creates them from
+     * the headers list (like another {@see HeadersInterface}).
      *
-     * @return OutHeaderValuesType
+     * @api
+     *
+     * @param HeadersListType $headers
+     *
+     * @throws InvalidHeadersException in case of the headers are a list of
+     *         the values without the names, or a header name or a header
+     *         value is invalid
      */
-    public static function castHeaderValues(\Stringable|string|iterable $values, bool $validate = true): array
+    public static function from(iterable $headers): self
     {
-        $result = [];
-
-        if (!\is_iterable($values)) {
-            $values = [$values];
+        if ($headers instanceof self) {
+            return $headers;
         }
 
-        foreach ($values as $value) {
-            $result[] = Header::castHeaderValue(match (true) {
-                \is_string($value), $value instanceof \Stringable => $value,
-                default => throw InvalidHeaderValueException::becauseHeaderValueIsNotString($value),
-            }, $validate);
-        }
-
-        return $result;
+        return new self($headers);
     }
 
     /**
-     * @param InHeadersListType $headers
+     * Returns a copy with the values replacing the existing values
+     * of the header, the empty list removes the header.
      *
-     * @return OutHeadersListType
+     * @api
+     *
+     * @param HeaderValuesType $values
+     *
+     * @throws InvalidHeaderNameException in case of the header name is invalid
+     * @throws InvalidHeaderValueException in case of a header value is invalid
      */
-    public static function castHeadersList(iterable $headers, bool $validate = true): array
+    public function withHeader(string $name, string|int|iterable $values): self
     {
-        $result = [];
+        $normalized = HeaderNormalizer::normalizeName($name);
+        $values = HeaderNormalizer::normalizeValues($normalized, $values);
 
-        foreach ($headers as $name => $values) {
-            $normalizedName = Header::castHeaderName($name, $validate);
-            $normalizedValues = static::castHeaderValues($values, $validate);
-
-            $result[$normalizedName] = isset($result[$normalizedName])
-                ? \array_merge($result[$normalizedName], $normalizedValues)
-                : $normalizedValues;
+        if ($values === []) {
+            return $this->withoutHeader($name);
         }
 
-        return $result;
+        $lines = $this->lines;
+        $lines[$normalized] = $values;
+
+        return clone($this, ['lines' => $lines]);
     }
 
     /**
-     * Creates new headers list instance from another one.
+     * Returns a copy with the value added to the existing
+     * values of the header.
+     *
+     * @api
+     *
+     * @throws InvalidHeaderNameException in case of the header name is invalid
+     * @throws InvalidHeaderValueException in case of the header value is invalid
+     */
+    public function withAddedHeader(string $name, string|int $value): self
+    {
+        $normalized = HeaderNormalizer::normalizeName($name);
+
+        $lines = $this->lines;
+        $lines[$normalized][] = HeaderNormalizer::normalizeValue($normalized, $value);
+
+        return clone($this, ['lines' => $lines]);
+    }
+
+    /**
+     * Returns a copy without the header, an invalid header
+     * name is never defined, so there is nothing to remove.
      *
      * @api
      */
-    public static function createFromHeaders(HeadersInterface $headers): self
+    public function withoutHeader(string $name): self
     {
-        if ($headers instanceof self) {
-            return clone $headers;
-        }
+        $normalized = HeaderNormalizer::tryNormalizeName($name);
 
-        return new self($headers->toArray());
-    }
-
-    public function withAddedHeader(\Stringable|string $name, \Stringable|string $value): self
-    {
-        if ($name === '') {
+        if ($normalized === null || !\array_key_exists($normalized, $this->lines)) {
             return $this;
         }
 
-        $self = clone $this;
-        $self->add($name, $value);
-
-        return $self;
-    }
-
-    public function withHeader(\Stringable|string $name, iterable|\Stringable|string $values): self
-    {
-        $self = clone $this;
-        $self->set($name, $values);
-
-        return $self;
-    }
-
-    public function withoutHeader(\Stringable|string $name): self
-    {
-        if ($name === '') {
-            return $this;
-        }
-
-        $self = clone $this;
-        $self->remove($name);
-
-        return $self;
-    }
-
-    /**
-     * @param InHeaderNameType $name
-     * @param InHeaderValuesType $values
-     */
-    protected function set(\Stringable|string $name, \Stringable|string|iterable $values): void
-    {
-        $this->lines[Header::castHeaderName($name)] = self::castHeaderValues($values);
-    }
-
-    /**
-     * @param InHeaderNameType $name
-     * @param InHeaderValueType $value
-     */
-    protected function add(\Stringable|string $name, \Stringable|string $value): void
-    {
-        $this->lines[Header::castHeaderName($name)][] = Header::castHeaderValue($value);
-    }
-
-    /**
-     * @param InHeaderNameType $name
-     */
-    protected function remove(\Stringable|string $name): void
-    {
-        if ($name === '') {
-            return;
-        }
-
-        unset($this->lines[Header::castHeaderName($name, false)]);
-    }
-
-    protected function removeAll(): void
-    {
-        $this->lines = [];
-    }
-
-    public function first(\Stringable|string $name, \Stringable|string|null $default = null): ?string
-    {
-        $normalizedName = Header::castHeaderName($name, false);
         $lines = $this->lines;
+        unset($lines[$normalized]);
 
-        if (\array_key_exists($normalizedName, $lines)) {
-            $first = $lines[$normalizedName][0] ?? null;
+        return clone($this, ['lines' => $lines]);
+    }
 
-            if ($first !== null) {
-                return $first;
-            }
+    public function first(string $name, ?string $default = null): ?string
+    {
+        return $this->all($name)[0] ?? $default;
+    }
+
+    public function all(string $name): array
+    {
+        return $this->lines[HeaderNormalizer::normalizeName($name)] ?? [];
+    }
+
+    public function has(string $name): bool
+    {
+        $normalized = HeaderNormalizer::tryNormalizeName($name);
+
+        return $normalized !== null
+            && \array_key_exists($normalized, $this->lines);
+    }
+
+    public function contains(string $name, string $value): bool
+    {
+        $normalized = HeaderNormalizer::tryNormalizeName($name);
+
+        if ($normalized === null) {
+            return false;
         }
 
-        if ($default === null) {
-            return null;
-        }
-
-        return Header::castHeaderValue($default, false);
+        return \in_array($value, $this->lines[$normalized] ?? [], true);
     }
 
-    public function all(\Stringable|string $name): array
+    /**
+     * @return \Generator<non-empty-lowercase-string, string>
+     */
+    public function getIterator(): \Generator
     {
-        return $this->lines[Header::castHeaderName($name, false)]
-            ?? [];
-    }
-
-    public function has(\Stringable|string $name): bool
-    {
-        return \array_key_exists(Header::castHeaderName($name, false), $this->lines);
-    }
-
-    public function contains(\Stringable|string $name, \Stringable|string $value): bool
-    {
-        $normalizedName = Header::castHeaderName($name, false);
-        $normalizedValue = Header::castHeaderValue($value, false);
-
-        return \in_array($normalizedValue, $this->lines[$normalizedName] ?? [], true);
-    }
-
-    public function getIterator(): \Traversable
-    {
-        foreach ($this->lines as $index => $values) {
-            $name = (string) $index;
+        foreach ($this->lines as $name => $values) {
+            $name = (string) $name;
 
             foreach ($values as $value) {
                 yield $name => $value;
@@ -229,6 +185,12 @@ class HeadersMap implements EvolvableHeadersInterface, \IteratorAggregate
 
     public function count(): int
     {
-        return \count($this->lines);
+        $count = 0;
+
+        foreach ($this->lines as $values) {
+            $count += \count($values);
+        }
+
+        return $count;
     }
 }

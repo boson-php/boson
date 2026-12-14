@@ -4,52 +4,67 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Component\StatusCode;
 
-use Boson\Contracts\Http\Component\StatusCode\StatusCodeCategoryInterface;
+use Boson\Component\Http\Component\Rfc9110Syntax;
+use Boson\Component\Http\Exception\InvalidStatusCodeException;
 use Boson\Contracts\Http\Component\StatusCodeInterface;
 
 /**
- * @template T of int = int
- *
  * @phpstan-require-implements StatusCodeInterface
+ *
+ * @internal this is an internal library trait, please do not use it in your code
+ * @psalm-internal Boson\Component\Http\Component
  */
 trait StatusCodeImpl
 {
     /**
-     * @var T
+     * @var int<100, 999>
      */
     public readonly int $code;
 
-    public readonly string $reason;
-
-    public readonly ?StatusCodeCategoryInterface $category;
+    public readonly ?string $reason;
 
     /**
-     * @param T $code
+     * The {@see null} category is outside the classes
+     * defined by the RFC 9110 (6xx-9xx).
      */
-    public function __construct(
-        int $code,
-        string $reason = '',
-        ?StatusCodeCategoryInterface $category = null,
-    ) {
-        /** @phpstan-ignore-next-line : PHPStan false-positive (assigned outside of constructor) */
-        $this->code = $code;
-        /** @phpstan-ignore-next-line : PHPStan false-positive (assigned outside of constructor) */
-        $this->reason = $reason;
-        /** @phpstan-ignore-next-line : PHPStan false-positive (assigned outside of constructor) */
-        $this->category = $category;
+    public readonly ?StatusCodeCategory $category;
+
+    /**
+     * @link https://httpwg.org/specs/rfc9110.html#status.codes
+     *
+     * @return int<100, 999>
+     * @throws InvalidStatusCodeException in case of the code is not
+     *         a three-digit integer
+     */
+    private static function assertCode(int $code): int
+    {
+        if ($code < 100 || $code > 999) {
+            throw InvalidStatusCodeException::becauseStatusCodeIsOutOfRange($code);
+        }
+
+        return $code;
     }
 
     /**
-     * @return T
+     * @throws InvalidStatusCodeException in case of the reason phrase
+     *         contains the prohibited characters (like the line break)
+     */
+    private static function assertReason(int $code, ?string $reason): ?string
+    {
+        // The line break in the status line allows to inject a header
+        if ($reason !== null && !Rfc9110Syntax::isFieldValue($reason)) {
+            throw InvalidStatusCodeException::becauseReasonPhraseIsInvalid($code);
+        }
+
+        return $reason;
+    }
+
+    /**
+     * @return int<100, 999>
      */
     public function toInteger(): int
     {
         return $this->code;
-    }
-
-    public function toString(): string
-    {
-        return $this->reason;
     }
 
     public function equals(mixed $other): bool
@@ -59,12 +74,15 @@ trait StatusCodeImpl
                 && $other->code === $this->code);
     }
 
+    /**
+     * Returns the status line part (like "404 Not Found").
+     */
     public function __toString(): string
     {
-        if ($this->reason !== '') {
-            return \sprintf('%d %s', $this->code, $this->reason);
+        if ($this->reason === null || $this->reason === '') {
+            return (string) $this->code;
         }
 
-        return (string) $this->code;
+        return \sprintf('%d %s', $this->code, $this->reason);
     }
 }

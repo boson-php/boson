@@ -4,35 +4,24 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Exception;
 
-class InvalidHeaderNameException extends InvalidHeadersException
+final class InvalidHeaderNameException extends InvalidHeadersException
 {
-    public static function becauseHeaderNameIsInvalid(string $name, ?\Throwable $previous = null): self
+    public static function becauseHeaderNameIsInvalid(string $name): self
     {
-        $message = \vsprintf('Header name must be compatible with RFC 7230, but "%s" given', [
-            \addcslashes($name, '"'),
-        ]);
+        $message = 'Header name must be a token according to RFC 9110, but "%s" given';
 
-        return new self($message, previous: $previous);
+        return new self(\sprintf($message, self::escape($name)));
     }
 
-    public static function becauseHeaderNameIsEmpty(?\Throwable $previous = null): self
+    public static function becauseHeaderNameIsEmpty(): self
     {
-        return new self('Header name cannot be empty', previous: $previous);
+        return new self('Header name cannot be empty');
     }
 
-    public static function becauseHeaderNameIsNotString(mixed $name, ?\Throwable $previous = null): self
+    public static function becauseHeaderNameIsNotString(mixed $name): self
     {
-        $message = \vsprintf('Header name must be non-empty string, but "%s" given', [
-            \addcslashes(\get_debug_type($name), '"'),
-        ]);
+        $message = 'Header name must be a string, but %s given';
 
-        return new self($message, previous: $previous);
-    }
-
-    public static function becauseStringCastingErrorOccurs(\Stringable $name, ?\Throwable $previous = null): self
-    {
-        $message = 'An error occurred while converting the HTTP header name of type %s to a string';
-
-        return new self(\sprintf($message, $name::class), previous: $previous);
+        return new self(\sprintf($message, \get_debug_type($name)));
     }
 }

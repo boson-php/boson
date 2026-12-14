@@ -6,9 +6,6 @@ namespace Boson\Component\Http\Component;
 
 use Boson\Component\Http\Component\Method\MethodImpl;
 use Boson\Component\Http\Exception\InvalidMethodException;
-use Boson\Contracts\Http\Component\Method\EvolvableMethodProviderInterface;
-use Boson\Contracts\Http\Component\Method\MethodProviderInterface;
-use Boson\Contracts\Http\Component\Method\MutableMethodProviderInterface;
 use Boson\Contracts\Http\Component\MethodInterface;
 
 require_once __DIR__ . '/Method/constants.php';
@@ -18,14 +15,35 @@ require_once __DIR__ . '/Method/constants.php';
  *
  * Note: Impossible to implement via native PHP enum due to lack of support
  *       for properties: https://externals.io/message/126332
- *
- * @phpstan-import-type InMethodType from EvolvableMethodProviderInterface
- * @phpstan-import-type OutMethodType from MethodProviderInterface
- * @phpstan-import-type OutMutableMethodType from MutableMethodProviderInterface
  */
 final readonly class Method implements MethodInterface
 {
     use MethodImpl;
+
+    /**
+     * Creates the non-standard method, the predefined one
+     * is provided by the {@see Method::of()}.
+     *
+     * ```
+     * new Method('PROPFIND'); // OK
+     * new Method('GET');      // InvalidMethodException
+     * ```
+     *
+     * @throws InvalidMethodException in case of the name is not a token
+     *         or the name of a predefined method is passed
+     */
+    public function __construct(string $name, ?bool $isIdempotent = null, ?bool $isSafe = null)
+    {
+        $normalized = self::normalizeName($name);
+
+        if (self::tryFrom($normalized) !== null) {
+            throw InvalidMethodException::becauseMethodIsBuiltIn($normalized);
+        }
+
+        $this->name = $normalized;
+        $this->isIdempotent = $isIdempotent;
+        $this->isSafe = $isSafe;
+    }
 
     /**
      * The `GET` method requests transfer of a current selected representation
@@ -619,6 +637,28 @@ final readonly class Method implements MethodInterface
     public const MethodInterface Connect = Method\CONNECT;
 
     /**
+     * The `QUERY` method is used to initiate a server-side query. Unlike
+     * the `GET` method, which requests that a server return a representation
+     * of the resource identified by the target URI, the `QUERY` method is used
+     * to ask the server to perform a query operation (described by the request
+     * content) over some set of data scoped to the target URI.
+     *
+     * ```
+     * QUERY /contacts HTTP/1.1
+     * Host: example.org
+     * Content-Type: application/x-www-form-urlencoded
+     * Accept: text/csv
+     *
+     * select=surname,givenname,email&limit=10&match=%22email=*@example.*%22
+     * ```
+     *
+     * @link https://datatracker.ietf.org/doc/draft-ietf-httpbis-safe-method-w-body/
+     *
+     * @noinspection PhpUndefinedConstantInspection
+     */
+    public const MethodInterface Query = Method\QUERY;
+
+    /**
      * @var non-empty-array<non-empty-uppercase-string, MethodInterface>
      */
     private const array CASES = [
@@ -631,6 +671,7 @@ final readonly class Method implements MethodInterface
         'POST' => self::Post,
         'PATCH' => self::Patch,
         'CONNECT' => self::Connect,
+        'QUERY' => self::Query,
     ];
 
     /**
@@ -638,9 +679,11 @@ final readonly class Method implements MethodInterface
      * case, if any. If there is no matching case defined,
      * it will return {@see null}.
      *
-     * @api
+     * ```
+     * Method::tryFrom('post'); // Method::Post
+     * ```
      *
-     * @param non-empty-string $value
+     * @api
      */
     public static function tryFrom(string $value): ?MethodInterface
     {
@@ -653,8 +696,6 @@ final readonly class Method implements MethodInterface
      * it will throw {@see \ValueError}.
      *
      * @api
-     *
-     * @param non-empty-string $value
      *
      * @throws \ValueError if there is no matching case defined
      */
@@ -682,45 +723,63 @@ final readonly class Method implements MethodInterface
     }
 
     /**
-     * @param InMethodType $method
+     * Returns the given method, the predefined one by its name,
+     * or the non-standard one.
      *
-     * @return OutMethodType
-     * @throws InvalidMethodException
+     * ```
+     * Method::of('post');     // Method::Post
+     * Method::of('propfind'); // new Method('PROPFIND')
+     * ```
+     *
+     * The non-standard method is reused while it is referenced
+     * somewhere, so the same name returns the same instance:
+     *
+     * ```
+     * $method = Method::of('PROPFIND');
+     *
+     * assert(Method::of('PROPFIND') === $method);
+     * assert(Method::of('propfind') === $method);
+     * ```
+     *
+     * @api
+     *
+     * @throws InvalidMethodException in case of the method name is not a token
      */
-    public static function create(\Stringable|string $method): MethodInterface
+    public static function of(\Stringable|string $method): MethodInterface
     {
         if ($method instanceof MethodInterface) {
             return $method;
         }
 
-        if ($method instanceof \Stringable) {
-            try {
-                $scalar = (string) $method;
-                /** @phpstan-ignore-next-line : PHPStan false-positive, this is not "dead catch" */
-            } catch (\Throwable $e) {
-                throw InvalidMethodException::becauseStringCastingErrorOccurs($method, $e);
+        /**
+         * The set of the created (and still referenced) methods, where
+         * a key and a value are the same method. The entry is removed
+         * automatically when the method is no longer referenced.
+         *
+         * Note: A readonly class cannot declare static properties,
+         *       so the set is stored in a static variable.
+         *
+         * @var \WeakMap<self, self> $created
+         */
+        static $created = new \WeakMap();
+
+        $name = (string) $method;
+        $known = self::tryFrom($name);
+
+        if ($known !== null) {
+            return $known;
+        }
+
+        $name = \strtoupper($name);
+
+        foreach ($created as $existing) {
+            if ($existing->name === $name) {
+                return $existing;
             }
-
-            $method = $scalar;
         }
 
-        if ($method === '') {
-            throw InvalidMethodException::becauseMethodIsEmpty();
-        }
+        $created[$existing = new self($name)] = $existing;
 
-        return self::tryFrom($method)
-            ?? new self(\strtoupper($method));
-    }
-
-    /**
-     * @param InMethodType $method
-     *
-     * @return OutMutableMethodType
-     * @throws InvalidMethodException
-     */
-    public static function createMutable(\Stringable|string $method): MethodInterface
-    {
-        // Mutable HTTP method is similar to immutable
-        return self::create($method);
+        return $existing;
     }
 }

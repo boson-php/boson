@@ -16,16 +16,6 @@ define($name = 'Boson\Component\Http\Component\StatusCode\PROCESSING', new HttpS
 
 define($name = 'Boson\Component\Http\Component\StatusCode\EARLY_HINTS', new HttpStatusCode(103, 'Early Hints'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\RESPONSE_IS_STALE', new HttpStatusCode(110, 'Response Is Stale'));
-
-define($name = 'Boson\Component\Http\Component\StatusCode\REVALIDATION_FAILED', new HttpStatusCode(111, 'Revalidation Failed'));
-
-define($name = 'Boson\Component\Http\Component\StatusCode\DISCONNECTED_OPERATION', new HttpStatusCode(112, 'Disconnected Operation'));
-
-define($name = 'Boson\Component\Http\Component\StatusCode\HEURISTIC_EXPIRATION', new HttpStatusCode(113, 'Heuristic Expiration'));
-
-define($name = 'Boson\Component\Http\Component\StatusCode\MISCELLANEOUS_WARNING', new HttpStatusCode(199, 'Miscellaneous Warning'));
-
 define($name = 'Boson\Component\Http\Component\StatusCode\OK', new HttpStatusCode(200, 'OK'));
 
 define($name = 'Boson\Component\Http\Component\StatusCode\CREATED', new HttpStatusCode(201, 'Created'));
@@ -44,11 +34,7 @@ define($name = 'Boson\Component\Http\Component\StatusCode\MULTI_STATUS', new Htt
 
 define($name = 'Boson\Component\Http\Component\StatusCode\ALREADY_REPORTED', new HttpStatusCode(208, 'Already Reported'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\TRANSFORMATION_APPLIED', new HttpStatusCode(214, 'Transformation Applied'));
-
 define($name = 'Boson\Component\Http\Component\StatusCode\IM_USED', new HttpStatusCode(226, 'IM Used'));
-
-define($name = 'Boson\Component\Http\Component\StatusCode\MISCELLANEOUS_PERSISTENT_WARNING', new HttpStatusCode(299, 'Miscellaneous Persistent Warning'));
 
 define($name = 'Boson\Component\Http\Component\StatusCode\MULTIPLE_CHOICES', new HttpStatusCode(300, 'Multiple Choices'));
 
@@ -94,7 +80,7 @@ define($name = 'Boson\Component\Http\Component\StatusCode\LENGTH_REQUIRED', new 
 
 define($name = 'Boson\Component\Http\Component\StatusCode\PRECONDITION_FAILED', new HttpStatusCode(412, 'Precondition Failed'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\PAYLOAD_TOO_LARGE', new HttpStatusCode(413, 'Payload Too Large'));
+define($name = 'Boson\Component\Http\Component\StatusCode\CONTENT_TOO_LARGE', new HttpStatusCode(413, 'Content Too Large'));
 
 define($name = 'Boson\Component\Http\Component\StatusCode\URI_TOO_LONG', new HttpStatusCode(414, 'URI Too Long'));
 
@@ -104,17 +90,17 @@ define($name = 'Boson\Component\Http\Component\StatusCode\RANGE_NOT_SATISFIABLE'
 
 define($name = 'Boson\Component\Http\Component\StatusCode\EXPECTATION_FAILED', new HttpStatusCode(417, 'Expectation Failed'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\IM_A_TEAPOT', new HttpStatusCode(418, 'I’m A Teapot'));
+define($name = 'Boson\Component\Http\Component\StatusCode\IM_A_TEAPOT', new HttpStatusCode(418, 'I\'m a teapot'));
 
 define($name = 'Boson\Component\Http\Component\StatusCode\MISDIRECTED_REQUEST', new HttpStatusCode(421, 'Misdirected Request'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\UNPROCESSABLE_ENTITY', new HttpStatusCode(422, 'Unprocessable Entity'));
+define($name = 'Boson\Component\Http\Component\StatusCode\UNPROCESSABLE_CONTENT', new HttpStatusCode(422, 'Unprocessable Content'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\ENTITY_LOCKED', new HttpStatusCode(423, 'Locked'));
+define($name = 'Boson\Component\Http\Component\StatusCode\LOCKED', new HttpStatusCode(423, 'Locked'));
 
 define($name = 'Boson\Component\Http\Component\StatusCode\FAILED_DEPENDENCY', new HttpStatusCode(424, 'Failed Dependency'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\HTTP_TOO_EARLY', new HttpStatusCode(425, 'Too Early'));
+define($name = 'Boson\Component\Http\Component\StatusCode\TOO_EARLY', new HttpStatusCode(425, 'Too Early'));
 
 define($name = 'Boson\Component\Http\Component\StatusCode\UPGRADE_REQUIRED', new HttpStatusCode(426, 'Upgrade Required'));
 
@@ -124,7 +110,7 @@ define($name = 'Boson\Component\Http\Component\StatusCode\TOO_MANY_REQUESTS', ne
 
 define($name = 'Boson\Component\Http\Component\StatusCode\REQUEST_HEADER_FIELDS_TOO_LARGE', new HttpStatusCode(431, 'Request Header Fields Too Large'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\CLOSE', new HttpStatusCode(444, 'No Response'));
+define($name = 'Boson\Component\Http\Component\StatusCode\NO_RESPONSE', new HttpStatusCode(444, 'No Response'));
 
 define($name = 'Boson\Component\Http\Component\StatusCode\UNAVAILABLE_FOR_LEGAL_REASONS', new HttpStatusCode(451, 'Unavailable For Legal Reasons'));
 
@@ -142,15 +128,15 @@ define($name = 'Boson\Component\Http\Component\StatusCode\GATEWAY_TIMEOUT', new 
 
 define($name = 'Boson\Component\Http\Component\StatusCode\HTTP_VERSION_NOT_SUPPORTED', new HttpStatusCode(505, 'HTTP Version Not Supported'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\HTTP_VARIANT_ALSO_NEGOTIATES', new HttpStatusCode(506, 'Variant Also Negotiates'));
+define($name = 'Boson\Component\Http\Component\StatusCode\VARIANT_ALSO_NEGOTIATES', new HttpStatusCode(506, 'Variant Also Negotiates'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\HTTP_INSUFFICIENT_STORAGE', new HttpStatusCode(507, 'Insufficient Storage'));
+define($name = 'Boson\Component\Http\Component\StatusCode\INSUFFICIENT_STORAGE', new HttpStatusCode(507, 'Insufficient Storage'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\HTTP_LOOP_DETECTED', new HttpStatusCode(508, 'Loop Detected'));
+define($name = 'Boson\Component\Http\Component\StatusCode\LOOP_DETECTED', new HttpStatusCode(508, 'Loop Detected'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\HTTP_NOT_EXTENDED', new HttpStatusCode(510, 'Not Extended'));
+define($name = 'Boson\Component\Http\Component\StatusCode\NOT_EXTENDED', new HttpStatusCode(510, 'Not Extended'));
 
-define($name = 'Boson\Component\Http\Component\StatusCode\HTTP_NETWORK_AUTHENTICATION_REQUIRED', new HttpStatusCode(511, 'Network Authentication Required'));
+define($name = 'Boson\Component\Http\Component\StatusCode\NETWORK_AUTHENTICATION_REQUIRED', new HttpStatusCode(511, 'Network Authentication Required'));
 
 define($name = 'Boson\Component\Http\Component\StatusCode\NETWORK_CONNECT_TIMEOUT', new HttpStatusCode(599, 'Network Connect Timeout Error'));
 

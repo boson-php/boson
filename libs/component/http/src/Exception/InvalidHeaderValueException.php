@@ -4,30 +4,28 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Exception;
 
-class InvalidHeaderValueException extends InvalidHeadersException
+/**
+ * The text of the exception does not contain the header value,
+ * since it may be a secret (like the "Authorization" header).
+ */
+final class InvalidHeaderValueException extends InvalidHeadersException
 {
-    public static function becauseHeaderValueIsInvalid(string $name, ?\Throwable $previous = null): self
+    public static function becauseHeaderValueIsInvalid(string $name): self
     {
-        $message = \vsprintf('Header value must be compatible with RFC 7230, but "%s" given', [
-            \addcslashes($name, '"'),
-        ]);
+        $message = 'The value of the "%s" header contains the characters prohibited by RFC 9110';
 
-        return new self($message, previous: $previous);
+        return new self(\sprintf($message, $name));
     }
 
-    public static function becauseHeaderValueIsNotString(mixed $value, ?\Throwable $previous = null): self
+    public static function becauseHeaderValueIsNotString(string $name, mixed $value): self
     {
-        $message = \vsprintf('Header value must be a string, but "%s" given', [
-            \addcslashes(\get_debug_type($value), '"'),
-        ]);
+        $message = 'The value of the "%s" header must be a string or an integer, but %s given';
 
-        return new self($message, previous: $previous);
+        return new self(\sprintf($message, $name, \get_debug_type($value)));
     }
 
-    public static function becauseStringCastingErrorOccurs(\Stringable $value, \Throwable $e): self
+    public static function becauseHeaderValueIsEmpty(string $name): self
     {
-        $message = 'An error occurred while converting the HTTP header of type %s to a string';
-
-        return new self(\sprintf($message, $value::class), previous: $e);
+        return new self(\sprintf('The value of the "%s" header cannot be empty', $name));
     }
 }

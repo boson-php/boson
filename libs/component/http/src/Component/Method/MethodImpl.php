@@ -4,27 +4,44 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Component\Method;
 
+use Boson\Component\Http\Component\Rfc9110Syntax;
+use Boson\Component\Http\Exception\InvalidMethodException;
 use Boson\Contracts\Http\Component\MethodInterface;
 
 /**
  * @phpstan-require-implements MethodInterface
+ *
+ * @internal this is an internal library trait, please do not use it in your code
+ * @psalm-internal Boson\Component\Http\Component
  */
 trait MethodImpl
 {
     /**
+     * @link https://www.iana.org/assignments/http-methods/http-methods.xhtml
+     *
      * @var non-empty-uppercase-string
      */
     public readonly string $name;
 
+    public readonly ?bool $isIdempotent;
+
+    public readonly ?bool $isSafe;
+
     /**
-     * @param non-empty-string $name
+     * @return non-empty-uppercase-string
+     * @throws InvalidMethodException in case of the name is not a token
      */
-    public function __construct(
-        string $name,
-        public readonly ?bool $isIdempotent = null,
-        public readonly ?bool $isSafe = null,
-    ) {
-        $this->name = \strtoupper($name);
+    private static function normalizeName(string $name): string
+    {
+        if ($name === '') {
+            throw InvalidMethodException::becauseMethodIsEmpty();
+        }
+
+        if (!Rfc9110Syntax::isToken($name)) {
+            throw InvalidMethodException::becauseMethodIsInvalid($name);
+        }
+
+        return \strtoupper($name);
     }
 
     public function equals(mixed $other): bool
@@ -41,6 +58,6 @@ trait MethodImpl
 
     public function __toString(): string
     {
-        return $this->toString();
+        return $this->name;
     }
 }

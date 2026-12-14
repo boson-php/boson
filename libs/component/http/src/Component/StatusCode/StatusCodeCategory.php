@@ -4,98 +4,52 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Component\StatusCode;
 
-use Boson\Component\Http\Component\StatusCode\Category\StatusCodeCategoryImpl;
-use Boson\Contracts\Http\Component\StatusCode\StatusCodeCategoryInterface;
-
-require_once __DIR__ . '/Category/constants.php';
-
 /**
- * Implements enum-like structure representing predefined HTTP
- * Status Code categories.
+ * The class of the HTTP status code, defined by its first digit.
  *
- * Note: Impossible to implement via native PHP enum due to lack of support
- *       for properties: https://externals.io/message/126332
+ * @link https://httpwg.org/specs/rfc9110.html#overview.of.status.codes
  */
-final readonly class StatusCodeCategory implements StatusCodeCategoryInterface
+enum StatusCodeCategory: string
 {
-    use StatusCodeCategoryImpl;
-
     /**
-     * Informational HTTP responses
-     *
-     * @noinspection PhpUndefinedConstantInspection
+     * The request was received, continuing process (1xx).
      */
-    public const StatusCodeCategoryInterface Informational = Category\INFORMATIONAL;
+    case Informational = 'Informational';
 
     /**
-     * Successful HTTP responses
-     *
-     * @noinspection PhpUndefinedConstantInspection
+     * The request was successfully received, understood, and accepted (2xx).
      */
-    public const StatusCodeCategoryInterface Successful = Category\SUCCESSFUL;
+    case Successful = 'Successful';
 
     /**
-     * Redirection HTTP messages
-     *
-     * @noinspection PhpUndefinedConstantInspection
+     * Further action needs to be taken in order to complete the request (3xx).
      */
-    public const StatusCodeCategoryInterface Redirection = Category\REDIRECTION;
+    case Redirection = 'Redirection';
 
     /**
-     * Client HTTP error responses
-     *
-     * @noinspection PhpUndefinedConstantInspection
+     * The request contains bad syntax or cannot be fulfilled (4xx).
      */
-    public const StatusCodeCategoryInterface ClientError = Category\CLIENT_ERROR;
+    case ClientError = 'Client Error';
 
     /**
-     * Server HTTP error responses
-     *
-     * @noinspection PhpUndefinedConstantInspection
+     * The server failed to fulfill an apparently valid request (5xx).
      */
-    public const StatusCodeCategoryInterface ServerError = Category\SERVER_ERROR;
+    case ServerError = 'Server Error';
 
     /**
-     * @var non-empty-list<StatusCodeCategoryInterface>
-     */
-    private const array CASES = [
-        self::Informational,
-        self::Successful,
-        self::Redirection,
-        self::ClientError,
-        self::ServerError,
-    ];
-
-    /**
-     * Return a packed {@see array} of all cases in an enumeration,
-     * in order of declaration.
-     *
-     * @api
-     *
-     * @return non-empty-list<StatusCodeCategoryInterface>
-     */
-    public static function cases(): array
-    {
-        return self::CASES;
-    }
-
-    /**
-     * Returns a known HTTP Status Code category by the numeric
-     * code of the Status Code.
-     *
-     * Returns {@see null} in case of category is not known.
+     * Returns the category of the status code, or {@see null} in case of
+     * the code is outside the classes defined by the RFC 9110 (6xx-9xx).
      *
      * @api
      */
-    public static function tryFromHttpStatusCode(int $code): ?StatusCodeCategoryInterface
+    public static function tryFromHttpStatusCode(int $code): ?self
     {
-        return match (true) {
-            $code < 100 => null,
-            $code < 200 => self::Informational,
-            $code < 300 => self::Successful,
-            $code < 400 => self::Redirection,
-            $code < 500 => self::ClientError,
-            $code < 600 => self::ServerError,
+        return match (\intdiv($code, 100)) {
+            1 => self::Informational,
+            2 => self::Successful,
+            3 => self::Redirection,
+            4 => self::ClientError,
+            5 => self::ServerError,
             default => null,
         };
     }

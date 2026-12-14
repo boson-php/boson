@@ -4,200 +4,122 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http;
 
-use Boson\Component\Http\Component\Body;
 use Boson\Component\Http\Component\HeadersMap;
 use Boson\Component\Http\Component\Method;
 use Boson\Component\Http\Exception\InvalidBodyException;
 use Boson\Component\Http\Exception\InvalidHeadersException;
-use Boson\Component\Uri\Factory\UriFactory;
-use Boson\Contracts\Http\Component\Body\BodyProviderInterface;
-use Boson\Contracts\Http\Component\Body\EvolvableBodyProviderInterface;
-use Boson\Contracts\Http\Component\Headers\EvolvableHeadersProviderInterface;
-use Boson\Contracts\Http\Component\Headers\HeadersProviderInterface;
-use Boson\Contracts\Http\Component\HeadersInterface;
-use Boson\Contracts\Http\Component\Method\EvolvableMethodProviderInterface;
-use Boson\Contracts\Http\Component\Method\MethodProviderInterface;
+use Boson\Component\Http\Exception\InvalidMethodException;
+use Boson\Component\Uri\Factory\WhatWgUrlFactory;
 use Boson\Contracts\Http\Component\MethodInterface;
-use Boson\Contracts\Http\Component\Url\EvolvableUrlProviderInterface;
-use Boson\Contracts\Http\Component\Url\UrlProviderInterface;
-use Boson\Contracts\Http\EvolvableRequestInterface;
+use Boson\Contracts\Http\IncomingRequestInterface;
 use Boson\Contracts\Http\RequestInterface;
-use Boson\Contracts\Uri\Factory\UriFactoryInterface;
-use Boson\Contracts\Uri\UriInterface;
+use Boson\Contracts\Uri\Factory\Exception\InvalidUriExceptionInterface;
+use Boson\Contracts\Uri\Factory\UrlFactoryInterface;
+use Boson\Contracts\Uri\UrlInterface;
 
 /**
- * @phpstan-import-type InMethodType from EvolvableMethodProviderInterface
- * @phpstan-import-type OutMethodType from MethodProviderInterface
- * @phpstan-import-type InUrlType from EvolvableUrlProviderInterface
- * @phpstan-import-type OutUrlType from UrlProviderInterface
- * @phpstan-import-type InHeadersType from EvolvableHeadersProviderInterface
- * @phpstan-import-type OutHeadersType from HeadersProviderInterface
- * @phpstan-import-type InBodyType from EvolvableBodyProviderInterface
- * @phpstan-import-type OutBodyType from BodyProviderInterface
+ * An immutable HTTP request, the "with" methods return the modified copy.
+ *
+ * ```
+ * $request = new Request('POST', 'boson://app/api/users', [
+ *     'Content-Type' => 'application/json',
+ * ], '{"name":"Boson"}');
+ *
+ * $request = $request->withHeader('Authorization', 'Bearer token');
+ * ```
+ *
+ * The body is either a string or the string chunks: A list of them or
+ * a sequence that is read on demand. The type of the body is specified
+ * using the `TBody` template, which is a string by default:
+ *
+ * ```
+ * // Request<string>
+ * $request = new Request('POST', 'boson://app/upload', body: 'content');
+ *
+ * // Request<list<string>>
+ * $request = new Request('POST', 'boson://app/upload', body: ['first chunk', 'second chunk']);
+ *
+ * // Request<\Generator<int, string>>
+ * $request = new Request('POST', 'boson://app/upload', body: (function () {
+ *     yield 'first chunk';
+ *     yield 'second chunk';
+ * })());
+ * ```
+ *
+ * The request does not copy the body, so the sequence of the chunks is
+ * shared between the copies of the request. Note that the sequence that
+ * cannot be rewound (like a {@see \Generator}) is read only once.
+ *
+ * @phpstan-import-type HeadersListType from HeadersMap
+ *
+ * @template-covariant TBody of string|list<string>|\Traversable<mixed, string> = string
+ *
+ * @template-extends Message<TBody>
+ * @template-implements IncomingRequestInterface<TBody>
  */
-class Request implements EvolvableRequestInterface
+final readonly class Request extends Message implements IncomingRequestInterface
 {
+    public MethodInterface $method;
+
+    public UrlInterface $url;
+
     /**
-     * @var InMethodType
+     * The property is declared again, since otherwise PHPStan resolves
+     * its type from the {@see RequestInterface} instead of the parent
+     * class and loses the {@see HeadersMap} methods.
+     *
+     * @phpstan-ignore property.uninitializedReadonly (initialized by the parent constructor)
      */
-    final public const \Stringable|string DEFAULT_METHOD = Method::Get;
+    public HeadersMap $headers;
 
     /**
-     * @var InUrlType
-     */
-    final public const \Stringable|string DEFAULT_URL = 'about:blank';
-
-    /**
-     * @var InHeadersType
-     */
-    final public const iterable DEFAULT_HEADERS = [];
-
-    /**
-     * @var InBodyType
-     */
-    final public const \Stringable|string DEFAULT_BODY = '';
-
-    /**
-     * @var OutMethodType
-     */
-    public protected(set) MethodInterface $method {
-        /**
-         * @return OutMethodType
-         */
-        get => $this->method;
-        /**
-         * @param InMethodType $method
-         */
-        set(\Stringable|string $method) => static::castMethod($method);
-    }
-
-    /**
-     * @var OutUrlType
-     */
-    public protected(set) UriInterface $url {
-        /**
-         * @return OutUrlType
-         */
-        get => $this->url;
-        /**
-         * @param InUrlType $url
-         */
-        set(\Stringable|string $url) => static::castUrl($url);
-    }
-
-    private static UriFactoryInterface $uriFactory;
-
-    /**
-     * @var OutHeadersType
-     */
-    public protected(set) HeadersInterface $headers {
-        /**
-         * @return OutHeadersType
-         */
-        get => $this->headers;
-        /**
-         * @param InHeadersType $headers
-         *
-         * @throws InvalidHeadersException
-         */
-        set(iterable $headers) => static::castHeaders($headers);
-    }
-
-    /**
-     * @var OutBodyType
-     */
-    public protected(set) string $body {
-        /**
-         * @return OutBodyType
-         */
-        get => $this->body;
-        /**
-         * @param InBodyType $body
-         *
-         * @throws InvalidBodyException
-         */
-        set(\Stringable|string $body) => static::castBody($body);
-    }
-
-    /**
-     * @param InMethodType $method
-     * @param InUrlType $url
-     * @param InHeadersType $headers
-     * @param InBodyType $body
+     * @param UrlInterface|\Stringable|string $url The absolute URL
+     * @param HeadersListType $headers The header names and their
+     *        values: A value or a list of the values
+     * @param TBody $body
+     * @param UrlFactoryInterface|null $urlFactory The factory of the URL
+     *        passed as a string, the WHATWG one by default
+     *
+     * @throws InvalidMethodException in case of the method is invalid
+     * @throws InvalidUriExceptionInterface in case of the URL is invalid
+     *         or is a relative reference
+     * @throws InvalidHeadersException in case of the headers are invalid
+     * @throws InvalidBodyException in case of the body is an array
+     *         which is not a list of the chunks
      */
     public function __construct(
-        \Stringable|string $method = self::DEFAULT_METHOD,
-        \Stringable|string $url = self::DEFAULT_URL,
-        iterable $headers = self::DEFAULT_HEADERS,
-        \Stringable|string $body = self::DEFAULT_BODY,
+        MethodInterface|\Stringable|string $method = Method::Get,
+        UrlInterface|\Stringable|string $url = 'about:blank',
+        iterable $headers = [],
+        string|iterable $body = '',
+        ?UrlFactoryInterface $urlFactory = null,
     ) {
-        $this->method = $method;
-        $this->url = $url;
-        $this->headers = $headers;
-        $this->body = $body;
+        parent::__construct($headers, $body);
+
+        $this->method = Method::of($method);
+        $this->url = self::createUrl($url, $urlFactory);
     }
 
     /**
-     * @param InMethodType $method
-     *
-     * @return OutMethodType
-     *
-     * @internal This method is not covered by the backward compatibility promise for boson-php/http
-     */
-    public static function castMethod(\Stringable|string $method): MethodInterface
-    {
-        return Method::create($method);
-    }
-
-    /**
-     * @param InUrlType $url
-     *
-     * @return OutUrlType
-     *
-     * @internal This method is not covered by the backward compatibility promise for boson-php/http
-     */
-    public static function castUrl(\Stringable|string $url): UriInterface
-    {
-        $factory = self::$uriFactory ??= new UriFactory();
-
-        return $factory->createUriFromString($url);
-    }
-
-    /**
-     * @param InHeadersType $headers
-     *
-     * @return OutHeadersType
-     * @throws InvalidHeadersException
-     *
-     * @internal This method is not covered by the backward compatibility promise for boson-php/http
-     */
-    public static function castHeaders(iterable $headers): HeadersInterface
-    {
-        return new HeadersMap($headers);
-    }
-
-    /**
-     * @param InBodyType $body
-     *
-     * @return OutBodyType
-     * @throws InvalidBodyException
-     *
-     * @internal This method is not covered by the backward compatibility promise for boson-php/http
-     */
-    public static function castBody(\Stringable|string $body): string
-    {
-        return Body::create($body);
-    }
-
-    /**
-     * Creates new request instance from another one.
+     * Returns the given request as is, or creates it from another
+     * implementation of the {@see RequestInterface}.
      *
      * @api
+     *
+     * @template TGivenBody of string|list<string>|\Traversable<mixed, string>
+     *
+     * @param RequestInterface<TGivenBody> $request
+     * @param UrlFactoryInterface|null $urlFactory The factory of the URL
+     *        of another implementation, the WHATWG one by default
+     *
+     * @return self<TGivenBody>
+     * @throws InvalidUriExceptionInterface in case of the URL of the
+     *         request is a relative reference
      */
-    public static function createFromRequest(RequestInterface $request): self
+    public static function from(RequestInterface $request, ?UrlFactoryInterface $urlFactory = null): self
     {
         if ($request instanceof self) {
-            return clone $request;
+            return $request;
         }
 
         return new self(
@@ -205,46 +127,72 @@ class Request implements EvolvableRequestInterface
             url: $request->url,
             headers: $request->headers,
             body: $request->body,
+            urlFactory: $urlFactory,
         );
     }
 
+    /**
+     * @api
+     *
+     * @return self<TBody>
+     * @throws InvalidMethodException in case of the method is invalid
+     */
     public function withMethod(MethodInterface|\Stringable|string $method): self
     {
-        $self = clone $this;
-        $self->method = $method;
-
-        return $self;
+        return clone($this, ['method' => Method::of($method)]);
     }
 
-    public function withUrl(UriInterface|\Stringable|string $url): self
+    /**
+     * @api
+     *
+     * @param UrlFactoryInterface|null $urlFactory The factory of the URL
+     *        passed as a string, the WHATWG one by default
+     *
+     * @return self<TBody>
+     * @throws InvalidUriExceptionInterface in case of the URL is invalid
+     *         or is a relative reference
+     */
+    public function withUrl(UrlInterface|\Stringable|string $url, ?UrlFactoryInterface $urlFactory = null): self
     {
-        $self = clone $this;
-        $self->url = $url;
-
-        return $self;
+        return clone($this, ['url' => self::createUrl($url, $urlFactory)]);
     }
 
-    public function withHeaders(iterable $headers): self
+    /**
+     * Returns a copy with the given body, which may
+     * be of a type other than the current one.
+     *
+     * @api
+     *
+     * @template TGivenBody of string|list<string>|\Traversable<mixed, string>
+     *
+     * @param TGivenBody $body
+     *
+     * @return self<TGivenBody>
+     * @throws InvalidBodyException in case of the body is an array
+     *         which is not a list of the chunks
+     */
+    public function withBody(string|iterable $body): self
     {
-        $self = clone $this;
-        $self->headers = $headers;
-
-        return $self;
+        return new self(
+            method: $this->method,
+            url: $this->url,
+            headers: $this->headers,
+            body: $body,
+        );
     }
 
-    public function withBody(\Stringable|string $body): self
+    /**
+     * @throws InvalidUriExceptionInterface in case of the URL is invalid
+     *         or is a relative reference
+     */
+    private static function createUrl(UrlInterface|\Stringable|string $url, ?UrlFactoryInterface $urlFactory): UrlInterface
     {
-        $self = clone $this;
-        $self->body = $body;
+        if ($url instanceof UrlInterface) {
+            return $url;
+        }
 
-        return $self;
-    }
+        $urlFactory ??= new WhatWgUrlFactory();
 
-    public function __clone(): void
-    {
-        /**
-         * @link https://wiki.php.net/rfc/readonly_amendment
-         */
-        $this->headers = clone $this->headers;
+        return $urlFactory->createUrlFromString($url);
     }
 }
