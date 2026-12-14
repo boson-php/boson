@@ -15,9 +15,13 @@
         }
     ],
     "require": {
-        "php": "^8.4",
+        "php": "^8.5",
+        "ext-pcre": "*",
+        "boson-php/http-contracts": "^0.20",
+        "boson-php/uri-contracts": "^0.20",
         "boson-php/uri-factory": "^0.20",
-        "boson-php/http-contracts": "^0.20"
+        "boson-php/uri-factory-contracts": "^0.20",
+        "boson-php/value-object-contracts": "^0.20"
     },
     "autoload": {
         "psr-4": {
@@ -25,7 +29,8 @@
         }
     },
     "require-dev": {
-        "phpunit/phpunit": "^12.0"
+        "testo/error-handler": "^0.1.2",
+        "testo/testo": "^0.10.62"
     },
     "autoload-dev": {
         "psr-4": {

@@ -3,6 +3,7 @@
 namespace PHPSTORM_META {
 
     registerArgumentsSet('boson_http_header_name',
+        'accept',
         'accept-ch',
         'accept-encoding',
         'accept-language',
@@ -21,11 +22,11 @@ namespace PHPSTORM_META {
         'allow',
         'alt-svc',
         'alt-used',
-        'attribution-reporting-eligibleexperimental',
-        'attribution-reporting-register-sourceexperimental',
-        'attribution-reporting-register-triggerexperimental',
+        'attribution-reporting-eligible',
+        'attribution-reporting-register-source',
+        'attribution-reporting-register-trigger',
         'authorization',
-        'available-dictionaryexperimental',
+        'available-dictionary',
         'cache-control',
         'clear-site-data',
         'connection',
@@ -41,18 +42,18 @@ namespace PHPSTORM_META {
         'content-security-policy-report-only',
         'content-type',
         'cookie',
-        'critical-chexperimental',
+        'critical-ch',
         'cross-origin-embedder-policy',
         'cross-origin-opener-policy',
         'cross-origin-resource-policy',
         'date',
         'device-memory',
-        'dictionary-idexperimental',
+        'dictionary-id',
         'dnt',
-        'downlinkexperimental',
+        'downlink',
         'dpr',
-        'early-dataexperimental',
-        'ectexperimental',
+        'early-data',
+        'ect',
         'etag',
         'expect',
         'expect-ct',
@@ -70,12 +71,12 @@ namespace PHPSTORM_META {
         'link',
         'location',
         'max-forwards',
-        'nelexperimental',
-        'no-vary-searchexperimental',
-        'observe-browsing-topicsexperimental',
+        'nel',
+        'no-vary-search',
+        'observe-browsing-topics',
         'origin',
         'origin-agent-cluster',
-        'permissions-policyexperimental',
+        'permissions-policy',
         'pragma',
         'prefer',
         'preference-applied',
@@ -90,30 +91,30 @@ namespace PHPSTORM_META {
         'reporting-endpoints',
         'repr-digest',
         'retry-after',
-        'rttexperimental',
-        'save-dataexperimental',
-        'sec-browsing-topicsexperimental',
-        'sec-ch-prefers-color-schemeexperimental',
-        'sec-ch-prefers-reduced-motionexperimental',
-        'sec-ch-prefers-reduced-transparencyexperimental',
-        'sec-ch-uaexperimental',
-        'sec-ch-ua-archexperimental',
-        'sec-ch-ua-bitnessexperimental',
-        'sec-ch-ua-form-factorsexperimental',
+        'rtt',
+        'save-data',
+        'sec-browsing-topics',
+        'sec-ch-prefers-color-scheme',
+        'sec-ch-prefers-reduced-motion',
+        'sec-ch-prefers-reduced-transparency',
+        'sec-ch-ua',
+        'sec-ch-ua-arch',
+        'sec-ch-ua-bitness',
+        'sec-ch-ua-form-factors',
         'sec-ch-ua-full-version',
-        'sec-ch-ua-full-version-listexperimental',
-        'sec-ch-ua-mobileexperimental',
-        'sec-ch-ua-modelexperimental',
-        'sec-ch-ua-platformexperimental',
-        'sec-ch-ua-platform-versionexperimental',
-        'sec-ch-ua-wow64experimental',
+        'sec-ch-ua-full-version-list',
+        'sec-ch-ua-mobile',
+        'sec-ch-ua-model',
+        'sec-ch-ua-platform',
+        'sec-ch-ua-platform-version',
+        'sec-ch-ua-wow64',
         'sec-fetch-dest',
         'sec-fetch-mode',
         'sec-fetch-site',
         'sec-fetch-user',
-        'sec-gpcexperimental',
+        'sec-gpc',
         'sec-purpose',
-        'sec-speculation-tagsexperimental',
+        'sec-speculation-tags',
         'sec-websocket-accept',
         'sec-websocket-extensions',
         'sec-websocket-key',
@@ -127,9 +128,9 @@ namespace PHPSTORM_META {
         'set-cookie',
         'set-login',
         'sourcemap',
-        'speculation-rulesexperimental',
+        'speculation-rules',
         'strict-transport-security',
-        'supports-loading-modeexperimental',
+        'supports-loading-mode',
         'te',
         'timing-allow-origin',
         'tk',
@@ -137,14 +138,13 @@ namespace PHPSTORM_META {
         'transfer-encoding',
         'upgrade',
         'upgrade-insecure-requests',
-        'use-as-dictionaryexperimental',
+        'use-as-dictionary',
         'user-agent',
         'vary',
         'via',
         'viewport-width',
         'want-content-digest',
         'want-repr-digest',
-        'warning',
         'width',
         'www-authenticate',
         'x-content-type-options',
@@ -168,14 +168,13 @@ namespace PHPSTORM_META {
         'DELETE',
         'POST',
         'PATCH',
-        'CONNECT'
+        'CONNECT',
+        'QUERY'
     );
 
     registerArgumentsSet('boson_http_status_code',
         100, 101, 102, 103,
-        110, 111, 112, 113, 199,
-        200, 201, 202, 203, 204, 205, 206, 207, 208,
-        214, 226, 299,
+        200, 201, 202, 203, 204, 205, 206, 207, 208, 226,
         300, 301, 302, 303, 304, 305, 306, 307, 308,
         400, 401, 402, 403, 404, 405, 406, 407, 408, 409,
         410, 411, 412, 413, 414, 415, 416, 417, 418,
@@ -210,20 +209,27 @@ namespace PHPSTORM_META {
     expectedArguments(\Boson\Component\Http\Component\HeadersMap::has(), 0, argumentsSet('boson_http_header_name'));
     expectedArguments(\Boson\Component\Http\Component\HeadersMap::contains(), 0, argumentsSet('boson_http_header_name'));
 
-    expectedArguments(\Boson\Contracts\Http\Component\MutableHeadersInterface::set(), 0, argumentsSet('boson_http_header_name'));
-    expectedArguments(\Boson\Contracts\Http\Component\MutableHeadersInterface::add(), 0, argumentsSet('boson_http_header_name'));
-    expectedArguments(\Boson\Contracts\Http\Component\MutableHeadersInterface::remove(), 0, argumentsSet('boson_http_header_name'));
+    expectedArguments(\Boson\Component\Http\Component\HeadersMap::withHeader(), 0, argumentsSet('boson_http_header_name'));
+    expectedArguments(\Boson\Component\Http\Component\HeadersMap::withAddedHeader(), 0, argumentsSet('boson_http_header_name'));
+    expectedArguments(\Boson\Component\Http\Component\HeadersMap::withoutHeader(), 0, argumentsSet('boson_http_header_name'));
 
-    expectedArguments(\Boson\Component\Http\Component\MutableHeadersMap::set(), 0, argumentsSet('boson_http_header_name'));
-    expectedArguments(\Boson\Component\Http\Component\MutableHeadersMap::add(), 0, argumentsSet('boson_http_header_name'));
-    expectedArguments(\Boson\Component\Http\Component\MutableHeadersMap::remove(), 0, argumentsSet('boson_http_header_name'));
+    expectedArguments(\Boson\Component\Http\Request::withHeader(), 0, argumentsSet('boson_http_header_name'));
+    expectedArguments(\Boson\Component\Http\Request::withAddedHeader(), 0, argumentsSet('boson_http_header_name'));
+    expectedArguments(\Boson\Component\Http\Request::withoutHeader(), 0, argumentsSet('boson_http_header_name'));
+    expectedArguments(\Boson\Component\Http\Response::withHeader(), 0, argumentsSet('boson_http_header_name'));
+    expectedArguments(\Boson\Component\Http\Response::withAddedHeader(), 0, argumentsSet('boson_http_header_name'));
+    expectedArguments(\Boson\Component\Http\Response::withoutHeader(), 0, argumentsSet('boson_http_header_name'));
 
     expectedArguments(\Boson\Component\Http\Request::__construct(), 0, argumentsSet('boson_http_method'));
-    expectedArguments(\Boson\Component\Http\MutableRequest::__construct(), 0, argumentsSet('boson_http_method'));
+    expectedArguments(\Boson\Component\Http\Request::withMethod(), 0, argumentsSet('boson_http_method'));
 
-    expectedArguments(\Boson\Component\Http\Response::__construct(), 2, argumentsSet('boson_http_status_code'));
+    expectedArguments(\Boson\Component\Http\Response::__construct(), 1, argumentsSet('boson_http_status_code'));
+    expectedArguments(\Boson\Component\Http\Response::redirect(), 1, argumentsSet('boson_http_status_code'));
+    expectedArguments(\Boson\Component\Http\Response::html(), 1, argumentsSet('boson_http_status_code'));
+    expectedArguments(\Boson\Component\Http\Response::text(), 1, argumentsSet('boson_http_status_code'));
+    expectedArguments(\Boson\Component\Http\Response::stream(), 1, argumentsSet('boson_http_status_code'));
+    expectedArguments(\Boson\Component\Http\Response::json(), 1, argumentsSet('boson_http_status_code'));
+    expectedArguments(\Boson\Component\Http\Response::json(), 3, argumentsSet('boson_http_json_encoding_flags'));
+    expectedArguments(\Boson\Component\Http\Response::withStatus(), 0, argumentsSet('boson_http_status_code'));
     expectedReturnValues(\Boson\Component\Http\Response::$status, argumentsSet('boson_http_status_code'));
-    expectedArguments(\Boson\Component\Http\JsonResponse::__construct(), 2, argumentsSet('boson_http_status_code'));
-    expectedReturnValues(\Boson\Component\Http\JsonResponse::$status, argumentsSet('boson_http_status_code'));
-    expectedArguments(\Boson\Component\Http\JsonResponse::__construct(), 3, argumentsSet('boson_http_json_encoding_flags'));
 }
