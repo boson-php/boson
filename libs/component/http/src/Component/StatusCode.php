@@ -1640,6 +1640,21 @@ final readonly class StatusCode implements StatusCodeInterface
     }
 
     /**
+     * Checks whether the code belongs to a predefined status code.
+     *
+     * ```
+     * StatusCode::isBuiltin(404); // true
+     * StatusCode::isBuiltin(598); // false
+     * ```
+     *
+     * @api
+     */
+    public static function isBuiltin(int $code): bool
+    {
+        return self::tryFrom($code) !== null;
+    }
+
+    /**
      * Returns the given status code, the predefined one by its code,
      * or the non-standard one.
      *
@@ -1668,16 +1683,7 @@ final readonly class StatusCode implements StatusCodeInterface
             return $status;
         }
 
-        /**
-         * The set of the created (and still referenced) status codes, where
-         * a key and a value are the same status code. The entry is removed
-         * automatically when the status code is no longer referenced.
-         *
-         * Note: A readonly class cannot declare static properties,
-         *       so the set is stored in a static variable.
-         *
-         * @var \WeakMap<self, self> $created
-         */
+        /** @var \WeakMap<self, true> $created */
         static $created = new \WeakMap();
 
         $known = self::tryFrom($status);
@@ -1686,13 +1692,13 @@ final readonly class StatusCode implements StatusCodeInterface
             return $known;
         }
 
-        foreach ($created as $existing) {
+        foreach ($created as $existing => $_) {
             if ($existing->code === $status) {
                 return $existing;
             }
         }
 
-        $created[$existing = new self($status)] = $existing;
+        $created[$existing = new self($status)] = true;
 
         return $existing;
     }
