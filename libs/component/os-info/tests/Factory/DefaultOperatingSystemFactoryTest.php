@@ -58,13 +58,10 @@ final class DefaultOperatingSystemFactoryTest
     {
         $_SERVER[EnvDriver::DEFAULT_OVERRIDE_ENV_NAME] = 'Test OS';
         $_SERVER[EnvDriver::DEFAULT_OVERRIDE_ENV_VERSION] = '42.0';
-        $_SERVER[EnvDriver::DEFAULT_OVERRIDE_ENV_STANDARDS] = 'Custom';
 
         $os = new DefaultOperatingSystemFactory()->createOperatingSystem();
 
         Assert::same($os->name, 'Test OS');
         Assert::same($os->version, '42.0');
-        Assert::count($os->standards, 1);
-        Assert::same($os->standards[0]->name, 'Custom');
     }
 }

@@ -8,7 +8,6 @@ use Boson\Component\OsInfo\Factory\Driver\EnvDriver;
 use Boson\Component\OsInfo\Factory\OperatingSystemFactory;
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\Family\Factory\GenericFamilyFactory;
-use Boson\Component\OsInfo\Standard;
 use Testo\Assert;
 use Testo\Lifecycle\AfterTest;
 use Testo\Lifecycle\BeforeTest;
@@ -48,7 +47,6 @@ final class OperatingSystemFactoryTest
         Assert::null($os->version);
         Assert::null($os->codename);
         Assert::null($os->edition);
-        Assert::same($os->standards, []);
     }
 
     /**
@@ -62,7 +60,6 @@ final class OperatingSystemFactoryTest
         $_SERVER['TEST_VERSION_2'] = '2.0';
         $_SERVER['TEST_CODENAME_2'] = 'Codename';
         $_SERVER['TEST_EDITION_2'] = 'Edition';
-        $_SERVER['TEST_STANDARDS_2'] = 'posix';
 
         $os = new OperatingSystemFactory(new GenericFamilyFactory('Linux'), [
             new \stdClass(),
@@ -72,7 +69,6 @@ final class OperatingSystemFactoryTest
                 versionEnvVariableNames: ['TEST_VERSION_2'],
                 codenameEnvVariableNames: ['TEST_CODENAME_2'],
                 editionEnvVariableNames: ['TEST_EDITION_2'],
-                standardsEnvVariableNames: ['TEST_STANDARDS_2'],
             ),
         ])->createOperatingSystem();
 
@@ -80,7 +76,6 @@ final class OperatingSystemFactoryTest
         Assert::same($os->version, '2.0');
         Assert::same($os->codename, 'Codename');
         Assert::same($os->edition, 'Edition');
-        Assert::same($os->standards, [Standard::Posix]);
     }
 
     /**

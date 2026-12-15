@@ -7,32 +7,39 @@ namespace Boson\Component\OsInfo\Factory;
 use Boson\Component\OsInfo\Factory\Driver\CodenameDriverInterface;
 use Boson\Component\OsInfo\Factory\Driver\EditionDriverInterface;
 use Boson\Component\OsInfo\Factory\Driver\NameDriverInterface;
-use Boson\Component\OsInfo\Factory\Driver\StandardsDriverInterface;
 use Boson\Component\OsInfo\Factory\Driver\VersionDriverInterface;
 use Boson\Component\OsInfo\Family\Factory\FamilyFactoryInterface;
 use Boson\Component\OsInfo\FamilyInterface;
 use Boson\Component\OsInfo\OperatingSystem;
-use Boson\Component\OsInfo\StandardInterface;
 
+/**
+ * Creates the information about an operating system using the drivers.
+ */
 final readonly class OperatingSystemFactory implements OperatingSystemFactoryInterface
 {
     /**
+     * The name of the operating system whose name is not detected.
+     *
      * @var non-empty-string
      */
     public const string DEFAULT_UNKNOWN_NAME = 'unknown';
 
     /**
+     * The drivers in the order of their priority.
+     *
      * @var list<object>
      */
     private array $drivers;
 
     /**
      * @param iterable<mixed, object> $drivers
-     * @param non-empty-string $unknownName
      */
     public function __construct(
         private FamilyFactoryInterface $familyFactory,
         iterable $drivers = [],
+        /**
+         * @var non-empty-string
+         */
         private string $unknownName = self::DEFAULT_UNKNOWN_NAME,
     ) {
         $this->drivers = \iterator_to_array($drivers, false);
@@ -48,13 +55,11 @@ final readonly class OperatingSystemFactory implements OperatingSystemFactoryInt
             version: $this->getVersion($family),
             codename: $this->getCodename($family),
             edition: $this->getEdition($family),
-            standards: $this->getStandards($family),
         );
     }
 
     /**
-     * Returns the first non-null result of the drivers in the order
-     * of their priority, a driver of another kind returns {@see null}.
+     * Returns the first non-null result of the drivers.
      *
      * @template TResult of mixed
      *
@@ -113,15 +118,5 @@ final readonly class OperatingSystemFactory implements OperatingSystemFactoryInt
         return $this->first(static fn(object $driver): ?string => $driver instanceof CodenameDriverInterface
             ? $driver->tryGetCodename($family)
             : null);
-    }
-
-    /**
-     * @return iterable<array-key, StandardInterface>
-     */
-    private function getStandards(FamilyInterface $family): iterable
-    {
-        return $this->first(static fn(object $driver): ?iterable => $driver instanceof StandardsDriverInterface
-            ? $driver->tryGetStandards($family)
-            : null) ?? [];
     }
 }

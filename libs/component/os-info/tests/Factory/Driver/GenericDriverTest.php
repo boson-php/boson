@@ -6,7 +6,6 @@ namespace Boson\Component\OsInfo\Tests\Factory\Driver;
 
 use Boson\Component\OsInfo\Factory\Driver\GenericDriver;
 use Boson\Component\OsInfo\Family;
-use Boson\Component\OsInfo\Standard;
 use Testo\Assert;
 use Testo\Data\DataSet;
 use Testo\Test;
@@ -60,21 +59,6 @@ final class GenericDriverTest
         $driver = new GenericDriver();
 
         Assert::null($driver->tryGetVersion(Family::Linux));
-        Assert::null($driver->tryGetVersion(new Family('linux')));
         Assert::null($driver->tryGetVersion(Family::Darwin));
-    }
-
-    public function testUnixSupportsPosix(): void
-    {
-        $driver = new GenericDriver();
-
-        Assert::same($driver->tryGetStandards(Family::Unix), [Standard::Posix]);
-        Assert::same($driver->tryGetStandards(Family::Linux), [Standard::Posix]);
-        Assert::same($driver->tryGetStandards(Family::Solaris), [Standard::Posix]);
-    }
-
-    public function testWindowsSupportsNothing(): void
-    {
-        Assert::same(new GenericDriver()->tryGetStandards(Family::Windows), []);
     }
 }

@@ -6,7 +6,6 @@ namespace Boson\Component\OsInfo\Tests\Factory\Driver;
 
 use Boson\Component\OsInfo\Factory\Driver\EnvDriver;
 use Boson\Component\OsInfo\Family;
-use Boson\Component\OsInfo\Standard;
 use Testo\Assert;
 use Testo\Lifecycle\AfterTest;
 use Testo\Lifecycle\BeforeTest;
@@ -38,7 +37,6 @@ final class EnvDriverTest
         $_SERVER['BOSON_OS_VERSION'] = '1.0.0';
         $_SERVER['BOSON_OS_CODENAME'] = 'TestCodename';
         $_SERVER['BOSON_OS_EDITION'] = 'TestEdition';
-        $_SERVER['BOSON_OS_STANDARDS'] = 'posix';
 
         $driver = EnvDriver::createForOverrideEnvVariables();
         $family = new Family('Test');
@@ -47,7 +45,6 @@ final class EnvDriverTest
         Assert::same($driver->tryGetVersion($family), '1.0.0');
         Assert::same($driver->tryGetCodename($family), 'TestCodename');
         Assert::same($driver->tryGetEdition($family), 'TestEdition');
-        Assert::same($driver->tryGetStandards($family), [Standard::Posix]);
     }
 
     public function testTryGetNameWithEnvironmentVariable(): void
@@ -125,55 +122,11 @@ final class EnvDriverTest
         Assert::same($driver->tryGetEdition(new Family('Test')), 'TestEdition');
     }
 
-    public function testTryGetStandardsWithCustomStandard(): void
-    {
-        $_SERVER['TEST_STANDARDS'] = 'SUS:posix';
-        $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-
-        $standards = $driver->tryGetStandards(new Family('Test'));
-
-        Assert::array($standards);
-        Assert::count($standards, 2);
-        Assert::same($standards[0]->name, 'SUS');
-        Assert::same($standards[1], Standard::Posix);
-    }
-
-    /**
-     * Both the Windows (";") and *nix (":") separators are supported.
-     */
-    public function testTryGetStandardsWithMixedSeparators(): void
-    {
-        $_SERVER['TEST_STANDARDS'] = 'posix; posix:posix';
-        $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-
-        Assert::same($driver->tryGetStandards(new Family('Test')), [
-            Standard::Posix,
-            Standard::Posix,
-            Standard::Posix,
-        ]);
-    }
-
-    public function testTryGetStandardsWithWhitespaceOnly(): void
-    {
-        $_SERVER['TEST_STANDARDS'] = ' ; : ';
-        $driver = new EnvDriver(standardsEnvVariableNames: ['TEST_STANDARDS']);
-
-        Assert::null($driver->tryGetStandards(new Family('Test')));
-    }
-
-    public function testTryGetStandardsWithNoEnvironmentVariable(): void
-    {
-        $driver = new EnvDriver(standardsEnvVariableNames: ['NONEXISTENT']);
-
-        Assert::null($driver->tryGetStandards(new Family('Test')));
-    }
-
     public function testConstantsAreDefined(): void
     {
         Assert::same(EnvDriver::DEFAULT_OVERRIDE_ENV_NAME, 'BOSON_OS_NAME');
         Assert::same(EnvDriver::DEFAULT_OVERRIDE_ENV_VERSION, 'BOSON_OS_VERSION');
         Assert::same(EnvDriver::DEFAULT_OVERRIDE_ENV_CODENAME, 'BOSON_OS_CODENAME');
         Assert::same(EnvDriver::DEFAULT_OVERRIDE_ENV_EDITION, 'BOSON_OS_EDITION');
-        Assert::same(EnvDriver::DEFAULT_OVERRIDE_ENV_STANDARDS, 'BOSON_OS_STANDARDS');
     }
 }

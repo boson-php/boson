@@ -5,40 +5,43 @@ declare(strict_types=1);
 namespace Boson\Component\OsInfo\Factory\Driver;
 
 use Boson\Component\OsInfo\FamilyInterface;
-use Boson\Component\OsInfo\Standard;
-use Boson\Component\OsInfo\StandardInterface;
 
+/**
+ * Reads the information from the environment variables.
+ */
 final readonly class EnvDriver implements
     NameDriverInterface,
     VersionDriverInterface,
     CodenameDriverInterface,
-    EditionDriverInterface,
-    StandardsDriverInterface
+    EditionDriverInterface
 {
     /**
+     * The name of the environment variable which overrides the name.
+     *
      * @var non-empty-string
      */
     public const string DEFAULT_OVERRIDE_ENV_NAME = 'BOSON_OS_NAME';
 
     /**
+     * The name of the environment variable which overrides the version.
+     *
      * @var non-empty-string
      */
     public const string DEFAULT_OVERRIDE_ENV_VERSION = 'BOSON_OS_VERSION';
 
     /**
+     * The name of the environment variable which overrides the codename.
+     *
      * @var non-empty-string
      */
     public const string DEFAULT_OVERRIDE_ENV_CODENAME = 'BOSON_OS_CODENAME';
 
     /**
+     * The name of the environment variable which overrides the edition.
+     *
      * @var non-empty-string
      */
     public const string DEFAULT_OVERRIDE_ENV_EDITION = 'BOSON_OS_EDITION';
-
-    /**
-     * @var non-empty-string
-     */
-    public const string DEFAULT_OVERRIDE_ENV_STANDARDS = 'BOSON_OS_STANDARDS';
 
     public function __construct(
         /**
@@ -57,15 +60,10 @@ final readonly class EnvDriver implements
          * @var list<non-empty-string>
          */
         private array $editionEnvVariableNames = [],
-        /**
-         * @var list<non-empty-string>
-         */
-        private array $standardsEnvVariableNames = [],
     ) {}
 
     /**
-     * Creates an instance configured to use the default override
-     * environment variable.
+     * Creates the driver which reads the default override variables.
      */
     public static function createForOverrideEnvVariables(): self
     {
@@ -74,7 +72,6 @@ final readonly class EnvDriver implements
             versionEnvVariableNames: [self::DEFAULT_OVERRIDE_ENV_VERSION],
             codenameEnvVariableNames: [self::DEFAULT_OVERRIDE_ENV_CODENAME],
             editionEnvVariableNames: [self::DEFAULT_OVERRIDE_ENV_EDITION],
-            standardsEnvVariableNames: [self::DEFAULT_OVERRIDE_ENV_STANDARDS],
         );
     }
 
@@ -96,38 +93,6 @@ final readonly class EnvDriver implements
     public function tryGetEdition(FamilyInterface $family): ?string
     {
         return $this->tryGetEnvironmentAsString($this->editionEnvVariableNames);
-    }
-
-    /**
-     * The list is separated by the ";" (like the Windows "PATH")
-     * or the ":" (like the *nix "PATH"), a standard unknown to the
-     * library is a valid standard of the system.
-     *
-     * @return non-empty-list<StandardInterface>|null
-     */
-    public function tryGetStandards(FamilyInterface $family): ?array
-    {
-        $value = $this->tryGetEnvironmentAsString($this->standardsEnvVariableNames);
-
-        if ($value === null) {
-            return null;
-        }
-
-        $standards = [];
-
-        foreach (\explode(';', \str_replace(':', ';', $value)) as $name) {
-            $name = \trim($name);
-
-            if ($name !== '') {
-                $standards[] = Standard::of($name);
-            }
-        }
-
-        if ($standards === []) {
-            return null;
-        }
-
-        return $standards;
     }
 
     /**

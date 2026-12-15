@@ -6,8 +6,6 @@ namespace Boson\Component\OsInfo\Factory\Driver;
 
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
-use Boson\Component\OsInfo\Standard;
-use Boson\Component\OsInfo\StandardInterface;
 
 /**
  * Reads the information provided by PHP, the fallback
@@ -15,8 +13,7 @@ use Boson\Component\OsInfo\StandardInterface;
  */
 final readonly class GenericDriver implements
     NameDriverInterface,
-    VersionDriverInterface,
-    StandardsDriverInterface
+    VersionDriverInterface
 {
     public function __construct(
         /**
@@ -35,14 +32,13 @@ final readonly class GenericDriver implements
     }
 
     /**
-     * Returns the release of the kernel (like "13.2" of the FreeBSD
-     * "13.2-RELEASE"), which is the version of the system, except for
-     * Linux and Darwin, which kernels are versioned separately.
+     * Returns the release of the kernel as the version of the system.
      *
      * @return non-empty-string|null
      */
     public function tryGetVersion(FamilyInterface $family): ?string
     {
+        // The kernels of Linux and Darwin are versioned separately of the systems
         if ($family->is(Family::Linux) || $family->is(Family::Darwin)) {
             return null;
         }
@@ -59,17 +55,5 @@ final readonly class GenericDriver implements
         }
 
         return $version;
-    }
-
-    /**
-     * @return list<StandardInterface>
-     */
-    public function tryGetStandards(FamilyInterface $family): array
-    {
-        if ($family->is(Family::Unix)) {
-            return [Standard::Posix];
-        }
-
-        return [];
     }
 }

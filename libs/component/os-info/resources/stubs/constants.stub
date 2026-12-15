@@ -10,9 +10,3 @@ namespace Boson\Component\OsInfo\Family {
     const DARWIN = new BuiltinFamily('Darwin', BSD);
 
 }
-
-namespace Boson\Component\OsInfo\Standard {
-
-    const POSIX = new BuiltinStandard('POSIX');
-
-}
