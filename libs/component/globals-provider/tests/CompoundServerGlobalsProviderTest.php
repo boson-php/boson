@@ -5,127 +5,115 @@ declare(strict_types=1);
 namespace Boson\Component\GlobalsProvider\Tests;
 
 use Boson\Component\GlobalsProvider\CompoundServerGlobalsProvider;
-use Boson\Component\GlobalsProvider\ServerGlobalsProviderInterface;
+use Boson\Component\GlobalsProvider\Tests\Stub\RecordingServerGlobalsProvider;
 use Boson\Component\Http\Request;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/globals-provider')]
-final class CompoundServerGlobalsProviderTest extends TestCase
+#[Test]
+final class CompoundServerGlobalsProviderTest
 {
     public function testCreateWithEmptyProviders(): void
     {
         $provider = new CompoundServerGlobalsProvider([]);
 
-        $globals = $provider->getServerGlobals(new Request());
-
-        self::assertEmpty($globals);
+        Assert::same($provider->getServerGlobals(new Request()), []);
     }
 
     public function testCreateWithSingleProvider(): void
     {
-        $mockProvider = $this->createMock(ServerGlobalsProviderInterface::class);
-        $mockProvider->method('getServerGlobals')
-            ->willReturn([
+        $provider = new CompoundServerGlobalsProvider([
+            new RecordingServerGlobalsProvider([
                 'SERVER_NAME' => 'example.com',
                 'SERVER_PORT' => '8080',
-            ]);
+            ]),
+        ]);
 
-        $provider = new CompoundServerGlobalsProvider([$mockProvider]);
-
-        $globals = $provider->getServerGlobals(new Request());
-
-        self::assertSame('example.com', $globals['SERVER_NAME']);
-        self::assertSame('8080', $globals['SERVER_PORT']);
+        Assert::same($provider->getServerGlobals(new Request()), [
+            'SERVER_NAME' => 'example.com',
+            'SERVER_PORT' => '8080',
+        ]);
     }
 
     public function testCreateWithMultipleProviders(): void
     {
-        $mockProvider1 = $this->createMock(ServerGlobalsProviderInterface::class);
-        $mockProvider1->method('getServerGlobals')
-            ->willReturn([
+        $provider = new CompoundServerGlobalsProvider([
+            new RecordingServerGlobalsProvider([
                 'SERVER_NAME' => 'example.com',
                 'SERVER_PORT' => '8080',
-            ]);
-
-        $mockProvider2 = $this->createMock(ServerGlobalsProviderInterface::class);
-        $mockProvider2->method('getServerGlobals')
-            ->willReturn([
+            ]),
+            new RecordingServerGlobalsProvider([
                 'DOCUMENT_ROOT' => '/var/www',
                 'SERVER_SOFTWARE' => 'Test Server',
-            ]);
+            ]),
+        ]);
 
-        $provider = new CompoundServerGlobalsProvider([$mockProvider1, $mockProvider2]);
-
-        $globals = $provider->getServerGlobals(new Request());
-
-        self::assertSame('example.com', $globals['SERVER_NAME']);
-        self::assertSame('8080', $globals['SERVER_PORT']);
-        self::assertSame('/var/www', $globals['DOCUMENT_ROOT']);
-        self::assertSame('Test Server', $globals['SERVER_SOFTWARE']);
+        Assert::same($provider->getServerGlobals(new Request()), [
+            'SERVER_NAME' => 'example.com',
+            'SERVER_PORT' => '8080',
+            'DOCUMENT_ROOT' => '/var/www',
+            'SERVER_SOFTWARE' => 'Test Server',
+        ]);
     }
 
     public function testProviderOrderMatters(): void
     {
-        $mockProvider1 = $this->createMock(ServerGlobalsProviderInterface::class);
-        $mockProvider1->method('getServerGlobals')
-            ->willReturn([
-                'SERVER_NAME' => 'first.com',
-            ]);
+        $provider = new CompoundServerGlobalsProvider([
+            new RecordingServerGlobalsProvider(['SERVER_NAME' => 'first.com']),
+            new RecordingServerGlobalsProvider(['SERVER_NAME' => 'second.com']),
+        ]);
 
-        $mockProvider2 = $this->createMock(ServerGlobalsProviderInterface::class);
-        $mockProvider2->method('getServerGlobals')
-            ->willReturn([
-                'SERVER_NAME' => 'second.com',
-            ]);
-
-        $provider = new CompoundServerGlobalsProvider([$mockProvider1, $mockProvider2]);
-
-        $globals = $provider->getServerGlobals(new Request());
-
-        self::assertSame('second.com', $globals['SERVER_NAME']);
+        Assert::same($provider->getServerGlobals(new Request()), [
+            'SERVER_NAME' => 'second.com',
+        ]);
     }
 
+    /**
+     * PHP casts an integer-like key to an integer one.
+     */
+    public function testNumericKeyIsOverridden(): void
+    {
+        $provider = new CompoundServerGlobalsProvider([
+            new RecordingServerGlobalsProvider(['NAME' => 'first', '5' => 'first']),
+            new RecordingServerGlobalsProvider(['5' => 'second']),
+        ]);
+
+        Assert::same($provider->getServerGlobals(new Request()), [
+            'NAME' => 'first',
+            5 => 'second',
+        ]);
+    }
+
+    /**
+     * The keys of the providers (like the keys of a generator)
+     * do not affect the providers and their order.
+     */
     public function testCreateWithIterableProviders(): void
     {
-        $mockProvider1 = $this->createMock(ServerGlobalsProviderInterface::class);
-        $mockProvider1->method('getServerGlobals')
-            ->willReturn(['KEY1' => 'value1']);
+        $providers = (static function (): \Generator {
+            yield 'key' => new RecordingServerGlobalsProvider(['KEY1' => 'value1']);
+            yield 'key' => new RecordingServerGlobalsProvider(['KEY2' => 'value2']);
+        })();
 
-        $mockProvider2 = $this->createMock(ServerGlobalsProviderInterface::class);
-        $mockProvider2->method('getServerGlobals')
-            ->willReturn(['KEY2' => 'value2']);
-
-        $providers = new \ArrayIterator([$mockProvider1, $mockProvider2]);
         $provider = new CompoundServerGlobalsProvider($providers);
 
-        $globals = $provider->getServerGlobals(new Request());
-
-        self::assertSame('value1', $globals['KEY1']);
-        self::assertSame('value2', $globals['KEY2']);
+        Assert::same($provider->getServerGlobals(new Request()), [
+            'KEY1' => 'value1',
+            'KEY2' => 'value2',
+        ]);
     }
 
     public function testRequestIsPassedToAllProviders(): void
     {
-        $request = new Request(
-            method: 'POST',
-            url: 'https://example.com/path',
-            headers: ['Host' => 'example.com'],
-        );
+        $request = new Request(method: 'POST', url: 'https://example.com/path');
 
-        $mockProvider1 = $this->createMock(ServerGlobalsProviderInterface::class);
-        $mockProvider1->expects(self::once())
-            ->method('getServerGlobals')
-            ->with($request)
-            ->willReturn(['KEY1' => 'value1']);
+        $first = new RecordingServerGlobalsProvider();
+        $second = new RecordingServerGlobalsProvider();
 
-        $mockProvider2 = $this->createMock(ServerGlobalsProviderInterface::class);
-        $mockProvider2->expects(self::once())
-            ->method('getServerGlobals')
-            ->with($request)
-            ->willReturn(['KEY2' => 'value2']);
+        new CompoundServerGlobalsProvider([$first, $second])
+            ->getServerGlobals($request);
 
-        $provider = new CompoundServerGlobalsProvider([$mockProvider1, $mockProvider2]);
-
-        $provider->getServerGlobals($request);
+        Assert::same($first->requests, [$request]);
+        Assert::same($second->requests, [$request]);
     }
 }

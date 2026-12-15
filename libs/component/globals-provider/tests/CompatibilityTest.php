@@ -6,21 +6,22 @@ namespace Boson\Component\GlobalsProvider\Tests;
 
 use Boson\Component\GlobalsProvider\ServerGlobalsProviderInterface;
 use Boson\Contracts\Http\RequestInterface;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
 /**
  * Note: Changing the behavior of these tests is allowed ONLY when updating
  *       a MAJOR version of the package.
  */
-#[Group('boson-php/globals-provider')]
-final class CompatibilityTest extends TestCase
+#[Test]
+final class CompatibilityTest
 {
-    #[DoesNotPerformAssertions]
     public function testServerGlobalsProviderInterfaceCompatibility(): void
     {
-        new class implements ServerGlobalsProviderInterface {
+        $provider = new class implements ServerGlobalsProviderInterface {
             public function getServerGlobals(RequestInterface $request): array {}
         };
+
+        Assert::instanceOf($provider, ServerGlobalsProviderInterface::class);
     }
 }
