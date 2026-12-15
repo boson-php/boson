@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Boson\Component\CpuInfo\Tests;
 
+use Boson\Component\CpuInfo\Exception\InvalidInstructionSetException;
 use Boson\Component\CpuInfo\InstructionSet;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 use Testo\Assert;
 use Testo\Data\DataSet;
+use Testo\Expect;
 use Testo\Test;
 
 #[Test]
@@ -56,39 +58,51 @@ final class InstructionSetTest
         }
     }
 
-    public function testCustomInstructionSetEqualsBuiltinWithSameName(): void
-    {
-        $custom = new InstructionSet('avx2');
-
-        Assert::true($custom->equals(InstructionSet::AVX2));
-        Assert::false($custom->equals(InstructionSet::AVX));
-        Assert::same((string) $custom, 'avx2');
-    }
-
-    /**
-     * The alias and the case of the name are resolved like
-     * in the {@see InstructionSet::tryFrom()}.
-     */
+    #[DataSet(['avx2'], 'case name')]
     #[DataSet(['AVX2'], 'upper case')]
-    #[DataSet(['Avx2'], 'mixed case')]
-    public function testCustomInstructionSetIsCaseInsensitive(string $name): void
+    #[DataSet(['pni'], 'alias')]
+    public function testCustomInstructionSetCannotBeBuiltin(string $name): void
     {
-        Assert::true(new InstructionSet($name)->equals(InstructionSet::AVX2));
-        Assert::true(InstructionSet::AVX2->equals(new InstructionSet($name)));
+        Expect::exception(InvalidInstructionSetException::class);
+
+        new InstructionSet($name);
     }
 
-    #[DataSet(['pni', InstructionSet::SSE3], 'linux sse3 flag')]
-    #[DataSet(['sse4_2', InstructionSet::SSE4_2], 'linux sse4.2 flag')]
-    #[DataSet(['FMA', InstructionSet::FMA3], 'upper case fma flag')]
-    public function testCustomInstructionSetWithAliasEqualsBuiltin(string $name, InstructionSetInterface $expected): void
+    public function testCustomInstructionSet(): void
     {
-        Assert::true(new InstructionSet($name)->equals($expected));
-        Assert::false(new InstructionSet($name)->equals(InstructionSet::AVX));
+        $custom = new InstructionSet('AltiVec');
+
+        Assert::same($custom->name, 'altivec');
+        Assert::same((string) $custom, 'altivec');
+        Assert::false($custom->equals(InstructionSet::AVX));
+        Assert::false($custom->equals('altivec'));
+        Assert::false(InstructionSet::isBuiltin('altivec'));
+        Assert::true(InstructionSet::isBuiltin('pni'));
+    }
+
+    public function testUnusedCustomInstructionSetIsNotKept(): void
+    {
+        $reference = \WeakReference::create(InstructionSet::of('unused'));
+
+        // Freed right after the last reference is removed,
+        // without waiting for the cycle collector
+        Assert::null($reference->get());
+    }
+
+    public function testCustomInstructionSetIsCreatedOnce(): void
+    {
+        $custom = InstructionSet::of('altivec');
+
+        Assert::same($custom->name, 'altivec');
+        Assert::same(InstructionSet::of('ALTIVEC'), $custom);
+        Assert::same(InstructionSet::of($custom), $custom);
+        Assert::same(InstructionSet::of('pni'), InstructionSet::SSE3);
+        Assert::same(InstructionSet::of(InstructionSet::AVX), InstructionSet::AVX);
     }
 
     public function testUnknownInstructionSetNameIsCaseInsensitive(): void
     {
-        Assert::true(new InstructionSet('NEON')->equals(new InstructionSet('neon')));
-        Assert::false(new InstructionSet('neon')->equals(new InstructionSet('sve')));
+        Assert::true(new InstructionSet('VSX')->equals(new InstructionSet('vsx')));
+        Assert::false(new InstructionSet('vsx')->equals(new InstructionSet('altivec')));
     }
 }

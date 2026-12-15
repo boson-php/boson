@@ -13,4 +13,12 @@ use Boson\Component\CpuInfo\InstructionSetInterface;
 final readonly class BuiltinInstructionSet implements InstructionSetInterface
 {
     use InstructionSetImpl;
+
+    /**
+     * @param non-empty-string $name
+     */
+    public function __construct(string $name)
+    {
+        $this->name = $name;
+    }
 }

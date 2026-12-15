@@ -4,41 +4,29 @@ declare(strict_types=1);
 
 namespace Boson\Component\CpuInfo\InstructionSet;
 
-use Boson\Component\CpuInfo\InstructionSet;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 
 /**
  * @phpstan-require-implements InstructionSetInterface
+ *
+ * @internal this is an internal library trait, please do not use it in your code
+ * @psalm-internal Boson\Component\CpuInfo
  */
 trait InstructionSetImpl
 {
-    public function __construct(
-        /**
-         * @var non-empty-string
-         */
-        public readonly string $name,
-    ) {}
+    /**
+     * @var non-empty-string
+     */
+    public readonly string $name;
 
     /**
-     * The aliases of the built-in instruction set (like "pni" of the
-     * "sse3") are equal, and the name is case-insensitive like in the
-     * {@see InstructionSet::tryFrom()}.
+     * The name is case-insensitive.
      */
     public function equals(mixed $other): bool
     {
         return $other === $this
             || ($other instanceof InstructionSetInterface
-                && \strcasecmp(self::canonical($other->name), self::canonical($this->name)) === 0);
-    }
-
-    /**
-     * @param non-empty-string $name
-     *
-     * @return non-empty-string
-     */
-    private static function canonical(string $name): string
-    {
-        return InstructionSet::tryFrom($name)->name ?? $name;
+                && \strcasecmp($other->name, $this->name) === 0);
     }
 
     public function toString(): string

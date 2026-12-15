@@ -4,20 +4,45 @@ declare(strict_types=1);
 
 namespace Boson\Component\CpuInfo;
 
+use Boson\Component\CpuInfo\Exception\InvalidInstructionSetException;
 use Boson\Component\CpuInfo\InstructionSet\InstructionSetImpl;
 
 require_once __DIR__ . '/InstructionSet/constants.php';
 
 /**
- * Main class representing CPU instruction sets.
+ * Implements enum-like structure representing predefined CPU instruction sets.
  *
- * Provides a set of predefined CPU instruction sets and methods to work
- * with them. It supports both built-in instruction sets (like MMX, SSE,
- * AVX, etc.) and custom instruction sets.
+ * Note: Impossible to implement via native PHP enum due to lack of support
+ *       for properties: https://externals.io/message/126332
  */
 final readonly class InstructionSet implements InstructionSetInterface
 {
     use InstructionSetImpl;
+
+    /**
+     * Creates the custom instruction set, the predefined one
+     * is provided by the {@see InstructionSet::of()}.
+     *
+     * ```
+     * new InstructionSet('altivec'); // OK
+     * new InstructionSet('avx2');    // InvalidInstructionSetException
+     * ```
+     *
+     * @throws InvalidInstructionSetException in case of the name is empty
+     *         or the name of a predefined instruction set is passed
+     */
+    public function __construct(string $name)
+    {
+        if ($name === '') {
+            throw InvalidInstructionSetException::becauseNameIsEmpty();
+        }
+
+        if (self::tryFrom($name) !== null) {
+            throw InvalidInstructionSetException::becauseNameIsBuiltIn($name);
+        }
+
+        $this->name = \strtolower($name);
+    }
 
     /**
      * MultiMedia eXtensions instruction set
@@ -190,8 +215,6 @@ final readonly class InstructionSet implements InstructionSetInterface
      * it will return {@see null}.
      *
      * @api
-     *
-     * @param non-empty-string $value
      */
     public static function tryFrom(string $value): ?InstructionSetInterface
     {
@@ -204,8 +227,6 @@ final readonly class InstructionSet implements InstructionSetInterface
      * it will throw {@see \ValueError}.
      *
      * @api
-     *
-     * @param non-empty-string $value
      *
      * @throws \ValueError if there is no matching case defined
      */
@@ -230,5 +251,69 @@ final readonly class InstructionSet implements InstructionSetInterface
     public static function cases(): array
     {
         return \array_values(\array_unique(self::CASES));
+    }
+
+    /**
+     * Checks whether the name belongs to a predefined instruction set.
+     *
+     * ```
+     * InstructionSet::isBuiltin('avx2');    // true
+     * InstructionSet::isBuiltin('altivec'); // false
+     * ```
+     *
+     * @api
+     */
+    public static function isBuiltin(string $instructionSet): bool
+    {
+        return self::tryFrom($instructionSet) !== null;
+    }
+
+    /**
+     * Returns the predefined instruction set by its name,
+     * or the custom one in case of the name is unknown.
+     *
+     * ```
+     * InstructionSet::of('avx2');    // InstructionSet::AVX2
+     * InstructionSet::of('altivec'); // custom "altivec" instruction set
+     * ```
+     *
+     * @api
+     *
+     * @throws InvalidInstructionSetException in case of the name is empty
+     */
+    public static function of(\Stringable|string $instructionSet): InstructionSetInterface
+    {
+        if ($instructionSet instanceof InstructionSetInterface) {
+            return $instructionSet;
+        }
+
+        /**
+         * The set of the created (and still referenced) instruction sets.
+         *
+         * Note: The value must not be the instruction set itself, otherwise
+         *       the entry keeps its own key alive until the cycle collection.
+         *
+         * @var \WeakMap<self, true> $created
+         */
+        static $created = new \WeakMap();
+
+        $name = (string) $instructionSet;
+        $known = self::tryFrom($name);
+
+        if ($known !== null) {
+            return $known;
+        }
+
+        $name = \strtolower($name);
+
+        foreach ($created as $existing => $_) {
+            if ($existing->name === $name) {
+                return $existing;
+            }
+        }
+
+        $created[$existing = new self($name)] = true;
+
+        return $existing;
     }
 }
