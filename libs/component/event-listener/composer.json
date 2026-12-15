@@ -1,0 +1,56 @@
+{
+    "name": "boson-php/event-listener",
+    "description": "Provides event listener with the support of the dispatchers chain",
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://bosonphp.com",
+    "support": {
+        "issues": "https://github.com/boson-php/boson/issues",
+        "source": "https://github.com/boson-php/event-listener"
+    },
+    "authors": [
+        {
+            "name": "Kirill Nesmeyanov",
+            "email": "nesk@xakep.ru"
+        }
+    ],
+    "require": {
+        "php": "^8.5",
+        "boson-php/event-listener-contracts": "^0.20",
+        "psr/event-dispatcher": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Boson\\Component\\EventListener\\": "src"
+        }
+    },
+    "require-dev": {
+        "testo/testo": "^0.10.62"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Boson\\Component\\EventListener\\Tests\\": "tests"
+        }
+    },
+    "provide": {
+        "boson-php/event-listener-contracts-implementation": "^0.20",
+        "psr/event-dispatcher-implementation": "^1.0"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-master": "0.20.x-dev",
+            "dev-main": "0.20.x-dev"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "platform-check": true,
+        "bin-compat": "full",
+        "optimize-autoloader": true,
+        "preferred-install": {
+            "*": "dist"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
