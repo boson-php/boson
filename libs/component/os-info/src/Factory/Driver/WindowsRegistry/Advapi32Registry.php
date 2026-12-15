@@ -28,14 +28,10 @@ final class Advapi32Registry implements RegistryInterface
     private const int RRF_RT_REG_DWORD = 0x00000010;
 
     /**
-     * The registry root of the HKLM, the sign-extended value of the
+     * The registry root of the HKLM.
      *
-     * ```
-     *  ((HKEY)(LONG_PTR)(LONG)0x80000002)
-     * ```
-     *
-     * The negative LONG is sign-extended to the pointer of both 32-bit
-     * and 64-bit PHP, while the "0x80000002" is a float on 32-bit PHP.
+     * Note: The negative value is used, since the original
+     *       "0x80000002" is a float on 32-bit PHP.
      */
     private const int HKEY_LOCAL_MACHINE = -0x7FFFFFFE;
 
@@ -70,7 +66,7 @@ final class Advapi32Registry implements RegistryInterface
             $buffer = $this->advapi32->new(\sprintf('char[%d]', self::BUFFER_SIZE));
             $size = $this->read($name, self::RRF_RT_REG_SZ, $buffer);
         } catch (FFIException) {
-            // The library is loaded lazily, on the first call
+            // The library cannot be loaded (like on any OS except Windows)
             return '';
         }
 

@@ -8,6 +8,9 @@ use Boson\Component\OsInfo\FamilyInterface;
 
 /**
  * @phpstan-require-implements FamilyInterface
+ *
+ * @internal this is an internal library trait, please do not use it in your code
+ * @psalm-internal Boson\Component\OsInfo
  */
 trait FamilyImpl
 {

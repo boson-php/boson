@@ -7,17 +7,14 @@ namespace Boson\Component\OsInfo;
 use Boson\Contracts\ValueObject\StringValueObjectInterface;
 
 /**
- * Interface representing an OS family.
+ * Representation of an operating system family.
  *
  * @template-extends StringValueObjectInterface<non-empty-string>
  */
 interface FamilyInterface extends StringValueObjectInterface
 {
     /**
-     * Gets the name of the operating system family.
-     *
-     * The name should be a non-empty string that uniquely identifies this
-     * family within the operating system hierarchy.
+     * Gets the name of the family.
      *
      * @var non-empty-string
      */
@@ -26,16 +23,14 @@ interface FamilyInterface extends StringValueObjectInterface
     }
 
     /**
-     * Gets the parent operating system family, if any.
-     *
-     * Returns {@see null} if this family is a root family (has no parent).
+     * Gets the parent family, or {@see null} in case of a root family.
      */
     public ?self $parent {
         get;
     }
 
     /**
-     * Checks if this family is the same as or a descendant of the given family.
+     * Checks whether the family is the given one or its descendant.
      */
     public function is(FamilyInterface $family): bool;
 }

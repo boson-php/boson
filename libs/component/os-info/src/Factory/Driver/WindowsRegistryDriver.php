@@ -69,6 +69,9 @@ final readonly class WindowsRegistryDriver implements
     private const int WIN11_BUILD = 22000;
 
     public function __construct(
+        /**
+         * @internal the source of the values is replaceable for the testing purposes only
+         */
         private RegistryInterface $registry = new Advapi32Registry(self::REG_PATH_OS_INFO),
     ) {}
 

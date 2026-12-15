@@ -8,29 +8,32 @@ use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
 /**
- * Factory that attempts to detect the OS family from environment variables.
+ * Creates the family from the environment variables.
  */
 final readonly class EnvFamilyFactory implements FamilyFactoryInterface
 {
     /**
+     * The name of the environment variable which overrides the family.
+     *
      * @var non-empty-string
      */
     public const string DEFAULT_OVERRIDE_ENV_FAMILY = 'BOSON_OS_FAMILY';
 
     public function __construct(
         /**
-         * Default family factory delegate to
+         * The factory used in case of the family is not overridden.
          */
         private FamilyFactoryInterface $delegate,
         /**
+         * The names of the environment variables to read.
+         *
          * @var list<non-empty-string>
          */
         private array $envVariableNames = [],
     ) {}
 
     /**
-     * Creates an instance configured to use the default override
-     * environment variable.
+     * Creates the factory which reads the default override variable.
      */
     public static function createForOverrideEnvVariables(FamilyFactoryInterface $delegate): self
     {

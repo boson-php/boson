@@ -102,12 +102,9 @@ final readonly class Family implements FamilyInterface
     ];
 
     /**
-     * Detects the family of the current operating system, the unknown
-     * family is returned as the custom {@see Family}.
+     * Returns the family of the current operating system.
      *
-     * The result is detected once and cached for the lifetime of the
-     * process, so the "BOSON_OS_FAMILY" environment variable must be set
-     * before the first call.
+     * Note: The result is cached for the lifetime of the process.
      *
      * @api
      */

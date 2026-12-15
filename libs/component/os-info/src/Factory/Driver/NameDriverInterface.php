@@ -6,6 +6,9 @@ namespace Boson\Component\OsInfo\Factory\Driver;
 
 use Boson\Component\OsInfo\FamilyInterface;
 
+/**
+ * Provides the name of an operating system.
+ */
 interface NameDriverInterface
 {
     /**

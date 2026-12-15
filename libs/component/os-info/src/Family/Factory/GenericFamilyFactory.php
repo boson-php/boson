@@ -8,15 +8,14 @@ use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
 /**
- * Factory that creates a {@see FamilyInterface} based on
- * a provided or default OS family name.
+ * Creates the family from its name.
  */
 final readonly class GenericFamilyFactory implements FamilyFactoryInterface
 {
-    /**
-     * @param non-empty-string $name
-     */
     public function __construct(
+        /**
+         * @var non-empty-string
+         */
         private string $name = \PHP_OS_FAMILY,
     ) {}
 

@@ -6,6 +6,9 @@ namespace Boson\Component\OsInfo\Family\Factory;
 
 use Boson\Component\OsInfo\FamilyInterface;
 
+/**
+ * Creates the family of the current operating system.
+ */
 final readonly class DefaultFamilyFactory implements FamilyFactoryInterface
 {
     private FamilyFactoryInterface $factory;

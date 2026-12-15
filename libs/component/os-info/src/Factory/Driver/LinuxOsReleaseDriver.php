@@ -157,9 +157,7 @@ final class LinuxOsReleaseDriver implements
     }
 
     /**
-     * Parses the "KEY=value" lines, the value may be enclosed in the
-     * single or double quotes, the double-quoted one supports the
-     * shell escapes of the "$", the quote, the backslash and the backtick.
+     * Parses the "KEY=value" lines of the file.
      *
      * @return array<non-empty-string, string>
      */
@@ -169,7 +167,6 @@ final class LinuxOsReleaseDriver implements
 
         // The "\r\n" line ending is split into the empty lines
         foreach (\explode("\n", \str_replace("\r", "\n", $contents)) as $line) {
-            // Skips the comments and empty lines
             if (\preg_match('/^\h*([A-Z0-9_]+)=(.*?)\h*$/', $line, $matches) !== 1) {
                 continue;
             }

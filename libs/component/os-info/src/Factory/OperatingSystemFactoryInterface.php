@@ -7,13 +7,9 @@ namespace Boson\Component\OsInfo\Factory;
 use Boson\Component\OsInfo\OperatingSystem;
 
 /**
- * Interface for factories that are guaranteed to create an instance of
- * {@see OperatingSystem} based on external parameters.
+ * Creates the information about an operating system.
  */
 interface OperatingSystemFactoryInterface
 {
-    /**
-     * Creates and returns a {@see OperatingSystem} instance.
-     */
     public function createOperatingSystem(): OperatingSystem;
 }
