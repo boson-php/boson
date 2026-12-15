@@ -37,6 +37,22 @@ enum StatusCodeCategory: string
     case ServerError = 'Server Error';
 
     /**
+     * Checks whether the category is an error one (4xx or 5xx).
+     *
+     * ```
+     * StatusCodeCategory::ClientError->isError(); // true
+     * StatusCodeCategory::Redirection->isError(); // false
+     * ```
+     *
+     * @api
+     */
+    public function isError(): bool
+    {
+        return $this === self::ClientError
+            || $this === self::ServerError;
+    }
+
+    /**
      * Returns the category of the status code, or {@see null} in case of
      * the code is outside the classes defined by the RFC 9110 (6xx-9xx).
      *
