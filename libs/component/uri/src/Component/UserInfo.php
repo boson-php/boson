@@ -35,17 +35,9 @@ final readonly class UserInfo implements
      * ```
      * echo new UserInfo('user');         // "user"
      * echo new UserInfo('user', 'pass'); // "user:pass"
-     * echo new UserInfo('', 'pass');     // ":pass"
      * ```
      *
-     * The password cannot be empty, use {@see null} for a missing password.
-     *
-     * ```
-     * new UserInfo('user', ''); // InvalidUserInfoException
-     * ```
-     *
-     * The printer defines the string representation, by default the
-     * values are encoded with the minimal percent-encoding.
+     * Note: A missing password is {@see null}, not an empty string.
      *
      * @throws InvalidUserInfoException in case of the password is empty
      */
@@ -63,17 +55,8 @@ final readonly class UserInfo implements
     }
 
     /**
-     * Returns a user info instance from another implementation
-     * of the {@see UserInfoInterface}.
-     *
-     * The instance of this class is returned as is.
-     *
-     * ```
-     * $info = UserInfo::from($otherInfo);
-     *
-     * assert($info instanceof UserInfo);
-     * assert($info->equals($otherInfo));
-     * ```
+     * Creates the user info from another implementation of the
+     * {@see UserInfoInterface}. An instance of this class is returned as is.
      *
      * @api
      */
@@ -97,21 +80,10 @@ final readonly class UserInfo implements
     }
 
     /**
-     * Hides the password from the dumps (e.g. {@see var_dump()}).
+     * Hides the password from the dumps (like the {@see var_dump()}).
      *
-     * ```
-     * var_dump(new UserInfo('user', 'pass'));
-     *
-     * // object(UserInfo)#1 (2) {
-     * //   ["username"]=> string(4) "user"
-     * //   ["password"]=> string(8) "********"
-     * // }
-     * ```
-     *
-     * Note: Only the {@see var_dump()} and the {@see print_r()} are covered.
-     *       The {@see var_export()}, the {@see serialize()}, the
-     *       {@see toString()} and the {@see jsonSerialize()} still contain
-     *       the password: The last two since it is a part of the URI.
+     * Note: The string representation, the JSON, the {@see var_export()}
+     *       and the {@see serialize()} still contain the password.
      *
      * @return array{username: string, password: non-empty-string|null}
      */
@@ -131,8 +103,7 @@ final readonly class UserInfo implements
 
     /**
      * Checks whether the given value is a user info with the same
-     * (decoded) username and password. The printer is NOT compared,
-     * since it defines the representation only.
+     * (decoded) username and password. The printer is NOT compared.
      *
      * ```
      * $info = new UserInfo('user', 'pass');
@@ -151,11 +122,9 @@ final readonly class UserInfo implements
     }
 
     /**
-     * Returns the (encoded) string representation of the user info,
-     * defined by the printer.
+     * Returns the (encoded) string defined by the printer.
      *
      * ```
-     * assert(new UserInfo('user')->toString() === 'user');
      * assert(new UserInfo('user', 'p@ss')->toString() === 'user:p%40ss');
      * ```
      */
@@ -165,12 +134,7 @@ final readonly class UserInfo implements
     }
 
     /**
-     * Returns the (encoded) string representation of the user info
-     * for the {@see \json_encode()}.
-     *
-     * ```
-     * echo json_encode(new UserInfo('user', 'pass')); // "user:pass"
-     * ```
+     * The same as {@see toString()}.
      */
     public function jsonSerialize(): string
     {

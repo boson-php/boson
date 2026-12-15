@@ -8,9 +8,8 @@ use Boson\Component\Uri\Internal\Printer;
 use Boson\Contracts\Uri\Component\UserInfoInterface;
 
 /**
- * Prints the user info with the minimal percent-encoding: The characters
- * allowed by the RFC 3986 are kept as is, while the ":" (the delimiter of
- * the username and the password) is encoded in the username only.
+ * Prints the user info by the RFC 3986 rules with the minimal
+ * percent-encoding of the username and the password.
  *
  * ```
  * echo new Rfc3986UserInfoPrinter()->print(new UserInfo('a:b', 'c:d@e')); // "a%3Ab:c:d%40e"

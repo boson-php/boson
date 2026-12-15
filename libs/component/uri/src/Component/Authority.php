@@ -29,25 +29,10 @@ final readonly class Authority implements
      * Creates the authority from the (decoded) host, the port
      * and the user info.
      *
-     * The host may be empty (e.g. "file:///etc/hosts").
-     *
      * ```
-     * echo new Authority('example.com');                 // "example.com"
-     * echo new Authority('example.com', 8080);           // "example.com:8080"
-     * echo new Authority('[::1]', 8080);                 // "[::1]:8080"
-     * echo new Authority(userInfo: new UserInfo('user')); // "user@"
+     * echo new Authority('example.com');       // "example.com"
+     * echo new Authority('example.com', 8080); // "example.com:8080"
      * ```
-     *
-     * The port must be in range 0..65535, and the user info must contain
-     * a username or a password (the missing user info is {@see null}).
-     *
-     * ```
-     * new Authority('example.com', 65536);                      // InvalidAuthorityException
-     * new Authority('example.com', userInfo: new UserInfo('')); // InvalidAuthorityException
-     * ```
-     *
-     * The printer defines the string representation, by default the host
-     * is encoded with the minimal percent-encoding.
      *
      * @throws InvalidAuthorityException in case of the port is out of
      *         range or the user info contains no credentials
@@ -70,17 +55,8 @@ final readonly class Authority implements
     }
 
     /**
-     * Returns an authority instance from another implementation
-     * of the {@see AuthorityInterface}.
-     *
-     * The instance of this class is returned as is.
-     *
-     * ```
-     * $authority = Authority::from($otherAuthority);
-     *
-     * assert($authority instanceof Authority);
-     * assert($authority->equals($otherAuthority));
-     * ```
+     * Creates the authority from another implementation of the
+     * {@see AuthorityInterface}. An instance of this class is returned as is.
      *
      * @api
      */
@@ -119,15 +95,13 @@ final readonly class Authority implements
     }
 
     /**
-     * Returns a copy of the authority with the given port.
-     *
-     * The {@see null} removes the port.
+     * Returns a copy of the authority with the given port,
+     * the {@see null} removes it.
      *
      * ```
      * $authority = new Authority('example.com');
      *
-     * echo $authority->withPort(8080);                 // "example.com:8080"
-     * echo $authority->withPort(8080)->withPort(null); // "example.com"
+     * echo $authority->withPort(8080); // "example.com:8080"
      * ```
      *
      * @api
@@ -147,15 +121,13 @@ final readonly class Authority implements
     }
 
     /**
-     * Returns a copy of the authority with the given user info.
-     *
-     * The {@see null} removes the user info.
+     * Returns a copy of the authority with the given user info,
+     * the {@see null} removes it.
      *
      * ```
      * $authority = new Authority('example.com');
      *
      * echo $authority->withUserInfo(new UserInfo('user', 'pass')); // "user:pass@example.com"
-     * echo $authority->withUserInfo(null);                         // "example.com"
      * ```
      *
      * @api
@@ -185,8 +157,7 @@ final readonly class Authority implements
 
     /**
      * Checks whether the given value is an authority with the same
-     * (decoded) host, port and user info. The printer is NOT compared,
-     * since it defines the representation only.
+     * (decoded) host, port and user info. The printer is NOT compared.
      *
      * ```
      * $authority = new Authority('example.com', 8080);
@@ -210,13 +181,10 @@ final readonly class Authority implements
     }
 
     /**
-     * Returns the (encoded) string representation of the authority,
-     * defined by the printer.
+     * Returns the (encoded) string defined by the printer.
      *
      * ```
-     * $authority = new Authority('my host', 8080, new UserInfo('user', 'p@ss'));
-     *
-     * assert($authority->toString() === 'user:p%40ss@my%20host:8080');
+     * assert(new Authority('my host', 8080)->toString() === 'my%20host:8080');
      * ```
      */
     public function toString(): string
@@ -225,12 +193,7 @@ final readonly class Authority implements
     }
 
     /**
-     * Returns the (encoded) string representation of the authority
-     * for the {@see \json_encode()}.
-     *
-     * ```
-     * echo json_encode(new Authority('example.com', 8080)); // "example.com:8080"
-     * ```
+     * The same as {@see toString()}.
      */
     public function jsonSerialize(): string
     {

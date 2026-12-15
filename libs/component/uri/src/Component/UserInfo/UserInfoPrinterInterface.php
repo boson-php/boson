@@ -7,11 +7,7 @@ namespace Boson\Component\Uri\Component\UserInfo;
 use Boson\Contracts\Uri\Component\UserInfoInterface;
 
 /**
- * Prints the (encoded) string representation of the user info, i.e.
- * defines how the (decoded) username and password are percent-encoded.
- *
- * Note: Any implementation of the {@see UserInfoInterface} can be printed,
- *       not only the one which contains the printer.
+ * Prints the (encoded) string representation of the user info.
  *
  * @api
  */

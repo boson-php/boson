@@ -34,42 +34,17 @@ final class Path implements
         get => '/' . $this->relative;
     }
 
-    /**
-     * The slash inside a segment is ALWAYS encoded, so the leading and the
-     * trailing slashes of the string are the leading and the trailing
-     * empty segments (and the slash of an absolute path).
-     */
     public string $relative {
         get => \trim($this->toString(), '/');
     }
 
     /**
-     * Creates the path from the list of (decoded) segments.
-     *
-     * An empty segment means an empty part between two slashes, so the
-     * root path is a single empty segment, and the trailing slash is
-     * an empty last segment.
+     * Creates the path from the list of (decoded) segments, where an
+     * empty segment is an empty part between two slashes.
      *
      * ```
-     * echo new Path([''], true);         // "/"
+     * echo new Path([''], true);          // "/"
      * echo new Path(['users', ''], true); // "/users/"
-     * echo new Path(['a', '', 'b']);     // "a//b"
-     * ```
-     *
-     * An absolute path must contain at least one segment, and a rootless
-     * path cannot start with an empty segment (since it would be the
-     * absolute one).
-     *
-     * ```
-     * new Path([], true); // InvalidPathException
-     * new Path(['', 'a']); // InvalidPathException
-     * ```
-     *
-     * The printer defines the string representation, by default the
-     * segments are encoded with the minimal percent-encoding.
-     *
-     * ```
-     * echo new Path(['a@b', 'c d'], true); // "/a@b/c%20d"
      * ```
      *
      * @throws InvalidPathException in case of the segments are not a list
@@ -108,17 +83,8 @@ final class Path implements
     }
 
     /**
-     * Returns a path instance from another implementation
-     * of the {@see PathInterface}.
-     *
-     * The instance of this class is returned as is.
-     *
-     * ```
-     * $path = Path::from($otherPath);
-     *
-     * assert($path instanceof Path);
-     * assert($path->equals($otherPath));
-     * ```
+     * Creates the path from another implementation of the
+     * {@see PathInterface}. An instance of this class is returned as is.
      *
      * @api
      */
@@ -133,17 +99,6 @@ final class Path implements
 
     /**
      * Returns a copy of the path with the given printer.
-     *
-     * ```
-     * $path = new Path(['a', 'b'], true)->withPrinter(new class implements PathPrinterInterface {
-     *     public function print(PathInterface $path): string
-     *     {
-     *         return \implode(' > ', \iterator_to_array($path, false));
-     *     }
-     * });
-     *
-     * echo $path; // "a > b"
-     * ```
      *
      * @api
      */
@@ -166,11 +121,7 @@ final class Path implements
      * Checks whether the segment at the given index exists.
      *
      * ```
-     * $path = new Path(['users'], true);
-     *
      * assert(isset($path[0]) === true);
-     * assert(isset($path[1]) === false);
-     * assert(isset($path['users']) === false);
      * ```
      */
     public function offsetExists(mixed $offset): bool
@@ -179,14 +130,10 @@ final class Path implements
     }
 
     /**
-     * Returns the (decoded) segment at the given index, or {@see null}
-     * in case of the segment is missing. The same as {@see at()}.
+     * The same as {@see at()}.
      *
      * ```
-     * $path = new Path(['users'], true);
-     *
      * assert($path[0] === 'users');
-     * assert($path[1] === null);
      * ```
      */
     public function offsetGet(mixed $offset): ?string
@@ -246,11 +193,7 @@ final class Path implements
     /**
      * Checks whether the given value is a path with the same
      * absoluteness and the same (decoded) segments. The printer
-     * is NOT compared, since it defines the representation only.
-     *
-     * The segments are compared instead of the string representation,
-     * since another implementation may encode them differently
-     * (e.g. "%2f" instead of "%2F").
+     * is NOT compared.
      *
      * ```
      * $path = new Path(['users'], true);
@@ -270,12 +213,10 @@ final class Path implements
     }
 
     /**
-     * Returns the (encoded) string representation of the path, defined
-     * by the printer.
+     * Returns the (encoded) string defined by the printer.
      *
      * ```
-     * assert(new Path(['users', 'hello world'], true)->toString() === '/users/hello%20world');
-     * assert(new Path(['a/b'])->toString() === 'a%2Fb');
+     * assert(new Path(['users', 'a b'], true)->toString() === '/users/a%20b');
      * ```
      */
     public function toString(): string
@@ -284,12 +225,7 @@ final class Path implements
     }
 
     /**
-     * Returns the (encoded) string representation of the path
-     * for the {@see \json_encode()}.
-     *
-     * ```
-     * echo json_encode(new Path(['users', '42'], true)); // "\/users\/42"
-     * ```
+     * The same as {@see toString()}.
      */
     public function jsonSerialize(): string
     {

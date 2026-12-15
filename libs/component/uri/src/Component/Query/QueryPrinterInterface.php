@@ -8,12 +8,7 @@ use Boson\Component\Uri\Exception\InvalidQueryException;
 use Boson\Contracts\Uri\Component\QueryInterface;
 
 /**
- * Prints the (encoded) string representation of the query, i.e. defines
- * the notation of the arrays (and of the repeated names) and how the
- * (decoded) names and values are percent-encoded.
- *
- * Note: Any implementation of the {@see QueryInterface} can be printed,
- *       not only the one which contains the printer.
+ * Prints the (encoded) string representation of the query.
  *
  * @api
  */

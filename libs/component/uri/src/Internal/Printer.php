@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace Boson\Component\Uri\Internal;
 
 /**
- * Shared implementation of the printers: Percent-encodes the characters
- * of a (decoded) value which are NOT allowed in the printed component.
- *
- * The allowed characters are defined by the printer, since they depend
- * on the component and on the notation of the printer.
+ * Shared implementation of the printers, which percent-encodes
+ * the (decoded) values.
  *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Uri
@@ -17,16 +14,13 @@ namespace Boson\Component\Uri\Internal;
 abstract readonly class Printer
 {
     /**
-     * Percent-encodes the value by the {@see \rawurlencode()}, except the
-     * given characters, which are kept as is.
+     * Percent-encodes the value, except the unreserved characters
+     * and the given ones.
      *
      * ```
      * self::encode('a b/c', ['/']); // "a%20b/c"
      * self::encode('a b/c');        // "a%20b%2Fc"
      * ```
-     *
-     * Note: The letters, the digits and the "-", ".", "_" and "~" are
-     *       NEVER encoded, since they are unreserved by the RFC 3986.
      *
      * @param list<non-empty-string> $except
      */

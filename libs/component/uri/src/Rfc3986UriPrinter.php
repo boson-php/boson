@@ -8,30 +8,14 @@ use Boson\Component\Uri\Internal\Printer;
 use Boson\Contracts\Uri\UriInterface;
 
 /**
- * Combines the components into the URI by the RFC 3986 rules: The
- * authority, the path and the query are printed by the printers of the
- * components, while the fragment is printed by this printer.
+ * Prints the URI by the RFC 3986 rules with the minimal percent-encoding.
  *
  * ```
- * $uri = new Uri(
- *     scheme: Scheme::Https,
- *     authority: new Authority('example.com'),
- *     path: new Path(['a'], true),
- *     fragment: '/route?x=1',
- * );
- *
  * echo new Rfc3986UriPrinter()->print($uri); // "https://example.com/a#/route?x=1"
  * ```
  *
- * The fragment is printed with the minimal percent-encoding: The characters
- * allowed in a fragment are kept as is, since an encoded reserved character
- * is NOT equivalent to the character itself. So the "/", "?", ":", "@" and
- * the sub-delimiters are kept (e.g. the route of a frontend router).
- *
- * The first segment of a relative reference containing a colon would be
- * read as a scheme ("a:b" is the "a" scheme with the "b" path), so the
- * colons of this segment are encoded. The colons of other segments, and
- * of any segment of a URI with a scheme (e.g. "urn:isbn:0451"), are kept.
+ * Note: A colon in the first segment of a relative reference is encoded,
+ *       otherwise the segment would be read as a scheme.
  *
  * ```
  * echo new Rfc3986UriPrinter()->print(new Uri(path: new Path(['a:b', 'c:d']))); // "a%3Ab/c:d"

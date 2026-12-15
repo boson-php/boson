@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Boson\Component\Uri\Component\Query;
 
 /**
- * Prints the query as the "application/x-www-form-urlencoded" data, the
- * same way the browser submits a form and the {@see \URLSearchParams}
- * serializes it: A space is printed as "+", and all the characters except
- * the letters, digits, "*", "-", "." and "_" are percent-encoded.
+ * Prints the query as the "application/x-www-form-urlencoded" data,
+ * the same way a browser submits a form (a space is printed as "+").
  *
  * ```
  * $query = new Query(['q' => 'a+b c', 'debug' => null, 'tags' => ['x', 'y']]);
@@ -16,8 +14,7 @@ namespace Boson\Component\Uri\Component\Query;
  * echo new FormUrlEncodedQueryPrinter()->print($query); // "q=a%2Bb+c&debug&tags=x&tags=y"
  * ```
  *
- * Note: Unlike the URLSearchParams, a parameter without a value is
- *       printed as a name only.
+ * Note: A parameter without a value is printed as a name only.
  *
  * @link https://url.spec.whatwg.org/#concept-urlencoded-serializer
  *

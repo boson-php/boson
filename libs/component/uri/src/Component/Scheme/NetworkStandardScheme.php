@@ -7,20 +7,15 @@ namespace Boson\Component\Uri\Component\Scheme;
 use Boson\Component\Uri\Component\Scheme;
 
 /**
- * A built-in (standard) scheme of a network protocol (e.g. "http" or "https"),
- * available through the {@see Scheme} constants.
- *
- * Unlike other schemes, a network one ALWAYS has a known default port,
- * since the port is a part of the network transport.
+ * A built-in (standard) scheme of a network protocol (like "https"),
+ * which has a default port.
  *
  * ```
- * $scheme = Scheme::Https;
- *
- * assert($scheme instanceof NetworkStandardScheme);
- * assert($scheme->port === 443);
+ * assert(Scheme::Https->port === 443);
  * ```
  *
- * @api
+ * @internal this is an internal library class, please do not use it in your code
+ * @psalm-internal Boson\Component\Uri
  */
 final readonly class NetworkStandardScheme extends StandardScheme
 {
@@ -28,22 +23,13 @@ final readonly class NetworkStandardScheme extends StandardScheme
      * @param non-empty-string $name
      *
      * @internal the set of the built-in schemes is defined by the library,
-     *           use {@see Scheme::from()} or the {@see Scheme} constants instead
+     *           use the {@see Scheme} constants instead
      */
     public function __construct(
         string $name,
         /**
-         * Gets the default port of the network protocol.
-         *
-         * The port is implied in case of the URI does not contain
-         * the explicit one.
-         *
-         * ```
-         * $url = new Url(Scheme::Https, new Authority('example.com'));
-         *
-         * assert($url->port === null);
-         * assert(Scheme::Https->port === 443);
-         * ```
+         * Gets the default port of the network protocol, implied
+         * in case of the URI does not contain the explicit one.
          *
          * @var int<0, 65535>
          */

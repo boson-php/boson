@@ -13,32 +13,13 @@ use Boson\Contracts\Uri\Component\QueryInterface;
  * Implementation of the query component of the URI.
  *
  * ```
- * $query = new Query([
- *     'page' => '2',
- *     'debug' => null,
- *     'tags' => ['a', 'b'],
- * ]);
+ * $query = new Query(['page' => '2', 'debug' => null, 'tags' => ['a', 'b']]);
  *
  * echo $query; // "page=2&debug&tags=a&tags=b"
  * ```
  *
- * The query is an ordered list of the name-value pairs, where a value is
- * a string or {@see null}, so the same name may be repeated (e.g. the
- * "a=1&b=2&a=3"). The getters treat the repeated name as a single
- * parameter: The {@see get()} returns its last value, while the
- * {@see getAsArray()} returns all its values.
- *
- * ```
- * $query = new Query((function () {
- *     yield 'a' => '1';
- *     yield 'b' => '2';
- *     yield 'a' => '3';
- * })());
- *
- * assert($query->get('a') === '3');
- * assert($query->getAsArray('a') === ['1', '3']);
- * assert($query->toArray() === ['a' => ['1', '3'], 'b' => '2']);
- * ```
+ * Note: A name may be repeated. In this case the {@see get()} returns
+ *       its last value, while the {@see getAsArray()} returns all of them.
  *
  * @template-implements \IteratorAggregate<string, string|null>
  */
@@ -63,59 +44,20 @@ final readonly class Query implements
     private array $values;
 
     /**
-     * Creates the query from the (decoded) parameters.
+     * Creates the query from the (decoded) parameters, where a value is
+     * a string, {@see null} (a parameter without a value) or a list of
+     * them (a repeated name).
      *
      * ```
-     * echo new Query(['page' => '2']);  // "page=2"
-     * echo new Query(['debug' => null]); // "debug"
-     * echo new Query(['page' => '']);   // "page="
-     * echo new Query();                 // ""
-     * ```
-     *
-     * A list of values is the repeated name, i.e. the same as the
-     * parameters with the same name passed by a generator (the order
-     * of the parameters is kept).
-     *
-     * ```
-     * $query = new Query(['tags' => ['a', 'b']]);
-     *
-     * assert($query->equals(new Query((function () {
-     *     yield 'tags' => 'a';
-     *     yield 'tags' => 'b';
-     * })())));
-     * ```
-     *
-     * A name must be a string or an int, and a value must be a string,
-     * {@see null} or a list of them, so the numbers must be passed as
-     * strings, and a nested map cannot be passed.
-     *
-     * ```
-     * new Query(['page' => 2]);               // InvalidQueryException
-     * new Query(['user' => ['name' => 'x']]); // InvalidQueryException
-     * ```
-     *
-     * A parameter without a name must have a value, since a parameter
-     * without both a name and a value is an empty string, which cannot
-     * be read back (e.g. the "a=1&&b=2").
-     *
-     * ```
-     * echo new Query(['' => '']); // "="
-     * new Query(['' => null]);    // InvalidQueryException
-     * ```
-     *
-     * The printer defines the string representation, by default the query
-     * is printed as a submitted form (a space is "+").
-     *
-     * ```
-     * echo new Query(['q' => 'a b']);                          // "q=a+b"
-     * echo new Query(['q' => 'a b'], new Rfc3986QueryPrinter()); // "q=a%20b"
+     * echo new Query(['page' => '2']);        // "page=2"
+     * echo new Query(['debug' => null]);      // "debug"
+     * echo new Query(['tags' => ['a', 'b']]); // "tags=a&tags=b"
      * ```
      *
      * @param iterable<mixed, string|list<string|null>|null> $parameters
      *
-     * @throws InvalidQueryException in case of a name is not a string or
-     *         an int, a value is not a string, {@see null} or a list of
-     *         them, or a parameter has neither a name nor a value
+     * @throws InvalidQueryException in case of a name or a value has an
+     *         unsupported type, or a parameter has neither a name nor a value
      */
     public function __construct(
         iterable $parameters = [],
@@ -207,22 +149,13 @@ final readonly class Query implements
     }
 
     /**
-     * Returns a query instance from another implementation
-     * of the {@see QueryInterface}.
-     *
-     * The instance of this class is returned as is.
-     *
-     * ```
-     * $query = Query::from($otherQuery);
-     *
-     * assert($query instanceof Query);
-     * assert($query->equals($otherQuery));
-     * ```
+     * Creates the query from another implementation of the
+     * {@see QueryInterface}. An instance of this class is returned as is.
      *
      * @api
      *
-     * @throws InvalidQueryException in case of the query contains a value
-     *         which is not a string, {@see null} or a list of them
+     * @throws InvalidQueryException in case of the query contains
+     *         a value of an unsupported type
      */
     public static function from(QueryInterface $query): self
     {
@@ -275,10 +208,8 @@ final readonly class Query implements
     }
 
     /**
-     * Returns the value of the parameter as an integer.
-     *
-     * The default value is returned in case of the parameter is missing
-     * or its value is not an integer.
+     * The value is converted by the {@see \FILTER_VALIDATE_INT} rules, so
+     * a value with leading zeros (like "05") is NOT an integer.
      *
      * ```
      * $query = new Query(['page' => '2', 'sort' => 'name']);
@@ -286,16 +217,6 @@ final readonly class Query implements
      * assert($query->getAsInt('page') === 2);
      * assert($query->getAsInt('sort') === null);
      * assert($query->getAsInt('limit', 10) === 10);
-     * ```
-     *
-     * The value is converted by the {@see \FILTER_VALIDATE_INT} rules,
-     * so a value with leading zeros (except the "0" itself) is NOT
-     * an integer.
-     *
-     * ```
-     * $query = new Query(['page' => '05']);
-     *
-     * assert($query->getAsInt('page') === null);
      * ```
      */
     public function getAsInt(string $name, ?int $default = null): ?int
@@ -306,13 +227,8 @@ final readonly class Query implements
     }
 
     /**
-     * Returns the value of the parameter as a boolean.
-     *
-     * The values are converted by the {@see \FILTER_VALIDATE_BOOL} rules:
-     * "1", "true", "on" and "yes" are {@see true}; "0", "false", "off",
-     * "no" and an empty string are {@see false}. The default value is
-     * returned in case of the parameter is missing, has no value
-     * or its value is not a boolean.
+     * The value is converted by the {@see \FILTER_VALIDATE_BOOL} rules
+     * (like "yes" or "off"). A parameter without a value is NOT a boolean.
      *
      * ```
      * $query = new Query(['a' => 'yes', 'b' => '0', 'c' => 'abc', 'd' => null]);
@@ -364,14 +280,10 @@ final readonly class Query implements
     }
 
     /**
-     * Checks whether the query contains the parameter with the given
-     * name. The same as {@see has()}.
+     * The same as {@see has()}.
      *
      * ```
-     * $query = new Query(['page' => '2']);
-     *
      * assert(isset($query['page']) === true);
-     * assert(isset($query['limit']) === false);
      * ```
      */
     public function offsetExists(mixed $offset): bool
@@ -381,9 +293,8 @@ final readonly class Query implements
     }
 
     /**
-     * Returns the (decoded) value of the parameter, including a list
-     * of values of the repeated name, or {@see null} in case of the
-     * parameter is missing. The same as the value of the {@see toArray()}.
+     * Returns the same value as the {@see toArray()} contains, or
+     * {@see null} in case of the parameter is missing.
      *
      * ```
      * $query = new Query(['page' => '2', 'tags' => ['a', 'b']]);
@@ -441,17 +352,15 @@ final readonly class Query implements
     }
 
     /**
-     * Checks whether the given value is a query with the same name-value
-     * pairs in the same order, where a list of values is the repeated
-     * name. The printer is NOT compared, since it defines the
-     * representation only.
+     * Checks whether the given value is a query with the same parameters
+     * in the same order. The printer is NOT compared.
      *
      * ```
-     * $query = new Query(['a' => '1', 'tags' => ['x', 'y']]);
+     * $query = new Query(['a' => '1', 'b' => '2']);
      *
-     * assert($query->equals(new Query(['a' => '1', 'tags' => ['x', 'y']], new Rfc3986QueryPrinter())) === true);
-     * assert($query->equals(new Query(['tags' => ['x', 'y'], 'a' => '1'])) === false);
-     * assert($query->equals('a=1&tags=x&tags=y') === false);
+     * assert($query->equals(new Query(['a' => '1', 'b' => '2'])) === true);
+     * assert($query->equals(new Query(['b' => '2', 'a' => '1'])) === false);
+     * assert($query->equals('a=1&b=2') === false);
      * ```
      */
     public function equals(mixed $other): bool
@@ -474,13 +383,10 @@ final readonly class Query implements
     }
 
     /**
-     * Returns the (encoded) string representation of the query, defined
-     * by the printer.
+     * Returns the (encoded) string defined by the printer.
      *
      * ```
-     * $query = new Query(['q' => 'a b', 'debug' => null, 'tags' => ['x']]);
-     *
-     * assert($query->toString() === 'q=a+b&debug&tags=x');
+     * assert(new Query(['q' => 'a b'])->toString() === 'q=a+b');
      * ```
      */
     public function toString(): string
@@ -489,12 +395,7 @@ final readonly class Query implements
     }
 
     /**
-     * Returns the (encoded) string representation of the query
-     * for the {@see \json_encode()}.
-     *
-     * ```
-     * echo json_encode(new Query(['page' => '2'])); // "page=2"
-     * ```
+     * The same as {@see toString()}.
      */
     public function jsonSerialize(): string
     {

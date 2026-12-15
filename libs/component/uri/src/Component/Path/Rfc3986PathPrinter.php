@@ -8,10 +8,8 @@ use Boson\Component\Uri\Internal\Printer;
 use Boson\Contracts\Uri\Component\PathInterface;
 
 /**
- * Prints the path with the minimal percent-encoding: The characters
- * allowed in a segment by the RFC 3986 ("@", ":" and the sub-delimiters)
- * are kept as is, since an encoded reserved character is NOT equivalent
- * to the character itself.
+ * Prints the path by the RFC 3986 rules with the minimal
+ * percent-encoding of the segments.
  *
  * ```
  * echo new Rfc3986PathPrinter()->print(new Path(['a b', 'c/d', 'x:y@z+'], true)); // "/a%20b/c%2Fd/x:y@z+"

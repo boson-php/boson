@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Boson\Component\Uri\Component\Query;
 
 /**
- * Prints the query by the RFC 3986 only: Only the delimiters of the
- * parameters ("&" and "=") and the characters not allowed in a query
- * are encoded, so the "+" is a literal plus.
+ * Prints the query by the RFC 3986 rules with the minimal
+ * percent-encoding (the "+" is a literal plus).
  *
  * ```
  * $query = new Query(['q' => 'a+b c', 'debug' => null, 'tags' => ['x', 'y']]);

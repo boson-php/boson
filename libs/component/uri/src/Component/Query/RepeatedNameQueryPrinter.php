@@ -9,30 +9,17 @@ use Boson\Component\Uri\Internal\Printer;
 use Boson\Contracts\Uri\Component\QueryInterface;
 
 /**
- * Prints the "name=value" pairs of the query in their order, where a list
- * of values is printed as the repeated name (without any brackets) and
- * a parameter without a value is printed as a name only. The subclass
- * defines how a name and a value are percent-encoded.
+ * Prints the query as the "name=value" pairs, where a list of values
+ * is the repeated name and a parameter without a value is a name only.
  *
  * ```
- * $query = new Query((function () {
- *     yield 'a' => '1';
- *     yield 'tags' => ['x', 'y'];
- *     yield 'debug' => null;
- *     yield 'a' => '3';
- * })());
- *
- * echo $printer->print($query); // "a=1&tags=x&tags=y&debug&a=3"
+ * echo $printer->print(new Query(['a' => '1', 'tags' => ['x', 'y'], 'debug' => null])); // "a=1&tags=x&tags=y&debug"
  * ```
  *
- * Note: The notation cannot express a nested map or a list with keys,
- *       so such value cannot be printed.
+ * Note: A nested map cannot be expressed by this notation.
  *
- * ```
- * echo $printer->print(new Query(['user' => ['name' => 'x']])); // InvalidQueryException
- * ```
- *
- * @api
+ * @internal this is an internal library class, please do not use it in your code
+ * @psalm-internal Boson\Component\Uri
  */
 abstract readonly class RepeatedNameQueryPrinter extends Printer implements QueryPrinterInterface
 {

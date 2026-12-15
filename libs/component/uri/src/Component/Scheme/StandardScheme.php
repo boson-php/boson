@@ -10,20 +10,10 @@ use Boson\Contracts\Uri\Component\SchemeInterface;
 /**
  * A built-in (standard) scheme, available through the {@see Scheme} constants.
  *
- * ```
- * $scheme = Scheme::Data;
- *
- * assert($scheme instanceof StandardScheme);
- * assert((string) $scheme === 'data');
- * ```
- *
- * Note: To check whether a scheme is a built-in one, use the
- *       {@see Scheme::isBuiltin()} method instead of this type, since
- *       the constructor is public due to the PHP limitations.
- *
- * @api
- *
  * @phpstan-sealed NetworkStandardScheme
+ *
+ * @internal this is an internal library class, please do not use it in your code
+ * @psalm-internal Boson\Component\Uri
  */
 readonly class StandardScheme implements
     SchemeInterface,
@@ -35,7 +25,7 @@ readonly class StandardScheme implements
      * @param non-empty-string $name
      *
      * @internal the set of the built-in schemes is defined by the library,
-     *           use {@see Scheme::from()} or the {@see Scheme} constants instead
+     *           use the {@see Scheme} constants instead
      */
     public function __construct(string $name)
     {
@@ -45,11 +35,8 @@ readonly class StandardScheme implements
     /**
      * Checks whether the given value is a scheme with the same name.
      *
-     * A scheme of another type with the same name is equal too.
-     *
      * ```
      * assert(Scheme::Https->equals(Scheme::Https) === true);
-     * assert(Scheme::Https->equals(Scheme::from('HTTPS')) === true);
      * assert(Scheme::Https->equals(Scheme::Http) === false);
      * assert(Scheme::Https->equals('https') === false);
      * ```
@@ -67,12 +54,7 @@ readonly class StandardScheme implements
     }
 
     /**
-     * Returns the (encoded) string representation of the scheme
-     * for the {@see \json_encode()}.
-     *
-     * ```
-     * echo json_encode(Scheme::Https); // "https"
-     * ```
+     * The same as {@see toString()}.
      */
     final public function jsonSerialize(): string
     {
