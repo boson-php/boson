@@ -12,17 +12,12 @@ use Boson\Component\Http\Exception\InvalidHeaderValueException;
 use Boson\Contracts\Http\MessageInterface;
 
 /**
- * An immutable HTTP message: The headers and the body that are common
- * to a {@see Request} and a {@see Response}. The "with" methods return
- * the modified copy.
+ * An immutable HTTP message: The headers and the body, which is either
+ * a string or a sequence of the string chunks.
  *
- * The body is either a string or the string chunks: A list of them or
- * a sequence that is read on demand. The type of the body is specified
- * using the `TBody` template, which is a string by default.
- *
- * The message does not copy the body, so the sequence of the chunks is
- * shared between the copies of the message. Note that the sequence that
- * cannot be rewound (like a {@see \Generator}) is read only once.
+ * Note: The body is not copied, so a sequence of the chunks is shared
+ *       between the copies of the message, and the one that cannot be
+ *       rewound (like a {@see \Generator}) is read only once.
  *
  * @phpstan-import-type HeaderValuesType from HeadersMap
  * @phpstan-import-type HeadersListType from HeadersMap
@@ -33,15 +28,10 @@ use Boson\Contracts\Http\MessageInterface;
  */
 abstract readonly class Message implements MessageInterface
 {
-    /**
-     * The headers of the message, the "with" methods of the message
-     * return its copy with the modified ones.
-     */
     public HeadersMap $headers;
 
     /**
-     * @param HeadersListType $headers The header names and their
-     *        values: A value or a list of the values
+     * @param HeadersListType $headers
      *
      * @throws InvalidHeadersException in case of the headers are invalid
      * @throws InvalidBodyException in case of the body is an array
@@ -68,8 +58,7 @@ abstract readonly class Message implements MessageInterface
      *
      * @api
      *
-     * @param HeadersListType $headers The header names and their
-     *        values: A value or a list of the values
+     * @param HeadersListType $headers
      *
      * @throws InvalidHeadersException in case of the headers are invalid
      */

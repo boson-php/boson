@@ -11,8 +11,7 @@ use Boson\Component\Http\Exception\InvalidHeaderValueException;
 use Boson\Contracts\Http\Component\HeadersInterface;
 
 /**
- * An immutable collection of the HTTP headers, the "with" methods
- * return the modified copy.
+ * An immutable collection of the HTTP headers.
  *
  * ```
  * $headers = new HeadersMap([
@@ -22,7 +21,7 @@ use Boson\Contracts\Http\Component\HeadersInterface;
  * ]);
  * ```
  *
- * The header without values (like the `'Set-Cookie' => []`) is not defined.
+ * Note: The header without values is not defined.
  *
  * @phpstan-type HeaderValuesType string|int|iterable<mixed, string|int>
  * @phpstan-type HeadersListType iterable<array-key, HeaderValuesType>
@@ -37,12 +36,9 @@ final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
     private array $lines;
 
     /**
-     * @param HeadersListType $headers The header names and their
-     *        values: A value or a list of the values
+     * @param HeadersListType $headers
      *
-     * @throws InvalidHeadersException in case of the headers are a list of
-     *         the values without the names, or a header name or a header
-     *         value is invalid
+     * @throws InvalidHeadersException in case of the headers are invalid
      */
     public function __construct(iterable $headers = [])
     {
@@ -50,16 +46,14 @@ final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
     }
 
     /**
-     * Returns the given headers as is, or creates them from
-     * the headers list (like another {@see HeadersInterface}).
+     * Returns the given headers as is, or creates them
+     * from the headers list.
      *
      * @api
      *
      * @param HeadersListType $headers
      *
-     * @throws InvalidHeadersException in case of the headers are a list of
-     *         the values without the names, or a header name or a header
-     *         value is invalid
+     * @throws InvalidHeadersException in case of the headers are invalid
      */
     public static function from(iterable $headers): self
     {
@@ -116,8 +110,7 @@ final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
     }
 
     /**
-     * Returns a copy without the header, an invalid header
-     * name is never defined, so there is nothing to remove.
+     * Returns a copy without the header.
      *
      * @api
      */

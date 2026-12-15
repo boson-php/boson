@@ -36,8 +36,10 @@ final readonly class Rfc9110Syntax
 
     /**
      * Returns {@see true} in case of the value contains only the characters
-     * allowed in a header value or in a reason phrase, so it cannot break
-     * the line it is written to.
+     * allowed in a header value or in a reason phrase.
+     *
+     * Note: Such a value cannot break the line it is written to,
+     *       which prevents the header injection.
      */
     public static function isFieldValue(string $value): bool
     {

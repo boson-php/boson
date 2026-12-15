@@ -15,7 +15,7 @@ use Boson\Contracts\Http\Component\StatusCodeInterface;
 use Boson\Contracts\Http\ResponseInterface;
 
 /**
- * An immutable HTTP response, the "with" methods return the modified copy.
+ * An immutable HTTP response.
  *
  * ```
  * $html = Response::html('<h1>Hello</h1>');
@@ -24,31 +24,6 @@ use Boson\Contracts\Http\ResponseInterface;
  *
  * $response = $html->withHeader('Cache-Control', 'no-cache');
  * ```
- *
- * The body is either a string or the string chunks: A list of them or
- * a sequence that is read on demand. The type of the body is specified
- * using the `TBody` template, which is a string by default:
- *
- * ```
- * // Response<string>
- * $response = new Response('Hello');
- *
- * // Response<list<string>>
- * $response = new Response(['Hello', ' ', 'World']);
- *
- * // Response<\Traversable<mixed, string>>
- * $response = Response::stream(function () {
- *     yield 'Hello';
- *     yield ' ';
- *     yield 'World';
- * });
- * ```
- *
- * The response does not copy the body, so the sequence of the chunks is
- * shared between the copies of the response. Note that the sequence that
- * cannot be rewound (like a {@see \Generator}) is read only once, while
- * the one created by the {@see Response::stream()} from a function may
- * be read several times.
  *
  * @phpstan-import-type HeadersListType from HeadersMap
  *
@@ -71,9 +46,8 @@ final readonly class Response extends Message implements ResponseInterface
     public StatusCodeInterface $status;
 
     /**
-     * The property is declared again, since otherwise PHPStan resolves
-     * its type from the {@see ResponseInterface} instead of the parent
-     * class and loses the {@see HeadersMap} methods.
+     * Declared again, otherwise PHPStan resolves the type from the
+     * interface and loses the {@see HeadersMap} methods.
      *
      * @phpstan-ignore property.uninitializedReadonly (initialized by the parent constructor)
      */
@@ -81,8 +55,7 @@ final readonly class Response extends Message implements ResponseInterface
 
     /**
      * @param TBody $body
-     * @param HeadersListType $headers The header names and their
-     *        values: A value or a list of the values
+     * @param HeadersListType $headers
      *
      * @throws InvalidStatusCodeException in case of the status code is invalid
      * @throws InvalidHeadersException in case of the headers are invalid
@@ -100,8 +73,7 @@ final readonly class Response extends Message implements ResponseInterface
     }
 
     /**
-     * Creates the HTML response, the "text/html" content type
-     * is added in case of it is not defined.
+     * Creates the HTML response.
      *
      * @api
      *
@@ -121,8 +93,7 @@ final readonly class Response extends Message implements ResponseInterface
     }
 
     /**
-     * Creates the plain text response, the "text/plain" content
-     * type is added in case of it is not defined.
+     * Creates the plain text response.
      *
      * @api
      *
@@ -142,12 +113,11 @@ final readonly class Response extends Message implements ResponseInterface
     }
 
     /**
-     * Creates the JSON response from the data, the "application/json"
-     * content type is added in case of it is not defined.
+     * Creates the JSON response from the data.
      *
-     * The given flags replace the default ones instead of being added
-     * to them, so keep the {@see Response::DEFAULT_JSON_ENCODING_FLAGS}
-     * in case of the JSON may be embedded into HTML:
+     * Note: The given flags replace the default ones, so keep the
+     *       {@see Response::DEFAULT_JSON_ENCODING_FLAGS} in case of
+     *       the JSON may be embedded into HTML.
      *
      * ```
      * Response::json($data, flags: Response::DEFAULT_JSON_ENCODING_FLAGS | \JSON_PRETTY_PRINT);
@@ -156,7 +126,7 @@ final readonly class Response extends Message implements ResponseInterface
      * @api
      *
      * @param HeadersListType $headers
-     * @param int $flags The {@see json_encode()} flags
+     * @param int $flags the {@see json_encode()} flags
      *
      * @return self<string>
      * @throws \JsonException in case of the data cannot be encoded
@@ -181,19 +151,13 @@ final readonly class Response extends Message implements ResponseInterface
      *
      * ```
      * $response = Response::stream(function () {
-     *     $stream = fopen('/path/to/file.txt', 'rb');
-     *
-     *     while (!feof($stream)) {
-     *         yield (string) fread($stream, 65536);
-     *     }
-     *
-     *     fclose($stream);
+     *     yield 'Hello';
+     *     yield 'World';
      * });
      * ```
      *
-     * The function is called each time the body is read, so (unlike
-     * a {@see \Generator} passed as is) such a body may be read
-     * several times.
+     * Note: The body provided by a function may be read several times,
+     *       unlike a {@see \Generator} passed as is.
      *
      * @api
      *
@@ -230,9 +194,8 @@ final readonly class Response extends Message implements ResponseInterface
      * @return self<string>
      * @throws InvalidStatusCodeException in case of the status code is invalid
      *         or is not a redirection (3xx) one
-     * @throws InvalidHeadersException in case of the URL is empty or contains
-     *         the characters prohibited in the header value, or the headers
-     *         are invalid
+     * @throws InvalidHeadersException in case of the URL is not a valid
+     *         header value, or the headers are invalid
      */
     public static function redirect(
         \Stringable|string $url,

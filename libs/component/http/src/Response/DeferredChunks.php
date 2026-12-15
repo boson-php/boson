@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Boson\Component\Http\Response;
 
 /**
- * The chunks of the body provided by the function on each iteration,
- * so the body may be read several times.
+ * The chunks of the body, which may be read several times.
  *
  * @template-implements \IteratorAggregate<mixed, string>
  *

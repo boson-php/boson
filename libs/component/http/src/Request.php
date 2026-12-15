@@ -18,7 +18,7 @@ use Boson\Contracts\Uri\Factory\UrlFactoryInterface;
 use Boson\Contracts\Uri\UrlInterface;
 
 /**
- * An immutable HTTP request, the "with" methods return the modified copy.
+ * An immutable HTTP request.
  *
  * ```
  * $request = new Request('POST', 'boson://app/api/users', [
@@ -27,28 +27,6 @@ use Boson\Contracts\Uri\UrlInterface;
  *
  * $request = $request->withHeader('Authorization', 'Bearer token');
  * ```
- *
- * The body is either a string or the string chunks: A list of them or
- * a sequence that is read on demand. The type of the body is specified
- * using the `TBody` template, which is a string by default:
- *
- * ```
- * // Request<string>
- * $request = new Request('POST', 'boson://app/upload', body: 'content');
- *
- * // Request<list<string>>
- * $request = new Request('POST', 'boson://app/upload', body: ['first chunk', 'second chunk']);
- *
- * // Request<\Generator<int, string>>
- * $request = new Request('POST', 'boson://app/upload', body: (function () {
- *     yield 'first chunk';
- *     yield 'second chunk';
- * })());
- * ```
- *
- * The request does not copy the body, so the sequence of the chunks is
- * shared between the copies of the request. Note that the sequence that
- * cannot be rewound (like a {@see \Generator}) is read only once.
  *
  * @phpstan-import-type HeadersListType from HeadersMap
  *
@@ -64,21 +42,19 @@ final readonly class Request extends Message implements IncomingRequestInterface
     public UrlInterface $url;
 
     /**
-     * The property is declared again, since otherwise PHPStan resolves
-     * its type from the {@see RequestInterface} instead of the parent
-     * class and loses the {@see HeadersMap} methods.
+     * Declared again, otherwise PHPStan resolves the type from the
+     * interface and loses the {@see HeadersMap} methods.
      *
      * @phpstan-ignore property.uninitializedReadonly (initialized by the parent constructor)
      */
     public HeadersMap $headers;
 
     /**
-     * @param UrlInterface|\Stringable|string $url The absolute URL
-     * @param HeadersListType $headers The header names and their
-     *        values: A value or a list of the values
+     * @param UrlInterface|\Stringable|string $url the absolute URL
+     * @param HeadersListType $headers
      * @param TBody $body
-     * @param UrlFactoryInterface|null $urlFactory The factory of the URL
-     *        passed as a string, the WHATWG one by default
+     * @param UrlFactoryInterface|null $urlFactory the factory of the URL
+     *        passed as a string
      *
      * @throws InvalidMethodException in case of the method is invalid
      * @throws InvalidUriExceptionInterface in case of the URL is invalid
@@ -109,8 +85,8 @@ final readonly class Request extends Message implements IncomingRequestInterface
      * @template TGivenBody of string|list<string>|\Traversable<mixed, string>
      *
      * @param RequestInterface<TGivenBody> $request
-     * @param UrlFactoryInterface|null $urlFactory The factory of the URL
-     *        of another implementation, the WHATWG one by default
+     * @param UrlFactoryInterface|null $urlFactory the factory of the URL
+     *        of another implementation
      *
      * @return self<TGivenBody>
      * @throws InvalidUriExceptionInterface in case of the URL of the
@@ -145,8 +121,8 @@ final readonly class Request extends Message implements IncomingRequestInterface
     /**
      * @api
      *
-     * @param UrlFactoryInterface|null $urlFactory The factory of the URL
-     *        passed as a string, the WHATWG one by default
+     * @param UrlFactoryInterface|null $urlFactory the factory of the URL
+     *        passed as a string
      *
      * @return self<TBody>
      * @throws InvalidUriExceptionInterface in case of the URL is invalid

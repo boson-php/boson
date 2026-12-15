@@ -15,9 +15,8 @@ abstract class InvalidComponentArgumentException extends \InvalidArgumentExcepti
     private const int MAX_PRINTED_LENGTH = 64;
 
     /**
-     * Returns the shortened value that is safe to print in the text of the
-     * exception: The control characters (like the terminal escape sequences)
-     * of the invalid value must not get into the logs as is.
+     * Returns the shortened value that is safe to print in the text
+     * of the exception, without the raw control characters.
      */
     protected static function escape(string $value): string
     {
