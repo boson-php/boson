@@ -40,6 +40,13 @@ final class MethodTest
     /**
      * The behaviour of the non-standard method is not known.
      */
+    public function testIsBuiltin(): void
+    {
+        Assert::true(Method::isBuiltin('GET'));
+        Assert::true(Method::isBuiltin('post'));
+        Assert::false(Method::isBuiltin('PROPFIND'));
+    }
+
     public function testNonStandardMethodIsCreated(): void
     {
         $method = Method::of('PROPFIND');
@@ -101,6 +108,15 @@ final class MethodTest
         Assert::same(Method::of('PROPFIND'), $method);
         Assert::same(Method::of('propfind'), $method);
         Assert::notSame(Method::of('MKCOL'), $method);
+    }
+
+    public function testUnusedNonStandardMethodIsNotKept(): void
+    {
+        $reference = \WeakReference::create(Method::of('UNUSED'));
+
+        // Freed right after the last reference is removed,
+        // without waiting for the cycle collector
+        Assert::null($reference->get());
     }
 
     public function testNonStandardMethodSemantics(): void

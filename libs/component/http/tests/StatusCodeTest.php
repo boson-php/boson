@@ -83,6 +83,15 @@ final class StatusCodeTest
         Assert::notSame(StatusCode::of(299), $status);
     }
 
+    public function testUnusedNonStandardStatusCodeIsNotKept(): void
+    {
+        $reference = \WeakReference::create(StatusCode::of(297));
+
+        // Freed right after the last reference is removed,
+        // without waiting for the cycle collector
+        Assert::null($reference->get());
+    }
+
     /**
      * The names of the status codes follow the reason
      * phrases of the RFC 9110.
@@ -156,6 +165,21 @@ final class StatusCodeTest
     public function testCategoryIsDefinedByFirstDigit(int $code, ?StatusCodeCategory $expected): void
     {
         Assert::same(StatusCode::of($code)->category, $expected);
+    }
+
+    public function testErrorCategories(): void
+    {
+        Assert::false(StatusCodeCategory::Informational->isError());
+        Assert::false(StatusCodeCategory::Successful->isError());
+        Assert::false(StatusCodeCategory::Redirection->isError());
+        Assert::true(StatusCodeCategory::ClientError->isError());
+        Assert::true(StatusCodeCategory::ServerError->isError());
+    }
+
+    public function testIsBuiltin(): void
+    {
+        Assert::true(StatusCode::isBuiltin(404));
+        Assert::false(StatusCode::isBuiltin(598));
     }
 
     public function testCasesAreUniqueAndResolvable(): void
