@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\OsInfo\Tests;
 
+use Boson\Component\OsInfo\Exception\InvalidFamilyException;
 use Boson\Component\OsInfo\Family;
 use Testo\Assert;
 use Testo\Expect;
@@ -70,16 +71,15 @@ final class FamilyTest
         ]);
     }
 
-    /**
-     * The explicit parent wins over the parent of the built-in family.
-     */
-    public function testExplicitParentOverridesBuiltinParent(): void
+    public function testCustomFamilyInheritsParent(): void
     {
-        $parent = new Family('Custom');
-        $custom = new Family('Darwin', $parent);
+        $custom = new Family('Android', Family::Linux);
 
-        Assert::true($custom->is($parent));
-        Assert::false($custom->is(Family::BSD));
+        Assert::same($custom->name, 'Android');
+        Assert::true($custom->is(Family::Linux));
+        Assert::true($custom->is(Family::Unix));
+        Assert::false($custom->is(Family::Windows));
+        Assert::false(Family::Linux->is($custom));
     }
 
     public function testCreateFromGlobalsReturnsSameInstanceOnSubsequentCalls(): void
@@ -133,25 +133,43 @@ final class FamilyTest
         Assert::same(Family::Darwin->parent, Family::BSD);
     }
 
-    public function testCustomFamilyWithBuiltinNameHasBuiltinParents(): void
+    public function testCustomFamilyCannotBeBuiltin(): void
     {
-        $custom = new Family('Linux');
+        Expect::exception(InvalidFamilyException::class);
 
-        Assert::true($custom->equals(Family::Linux));
-        Assert::true($custom->is(Family::Linux));
-        Assert::true($custom->is(Family::Unix));
-        Assert::false($custom->is(Family::Windows));
+        new Family('linux');
     }
 
-    /**
-     * The name is case-insensitive like in the {@see Family::tryFrom()}.
-     */
     public function testCustomFamilyNameIsCaseInsensitive(): void
     {
-        $custom = new Family('linux');
+        Assert::true(new Family('Haiku')->equals(new Family('haiku')));
+        Assert::false(new Family('Haiku')->equals(new Family('Plan9')));
+    }
 
-        Assert::true($custom->equals(Family::Linux));
-        Assert::true($custom->is(Family::Linux));
-        Assert::true($custom->is(Family::Unix));
+    public function testIsBuiltin(): void
+    {
+        Assert::true(Family::isBuiltin('Linux'));
+        Assert::true(Family::isBuiltin('linux'));
+        Assert::false(Family::isBuiltin('Haiku'));
+    }
+
+    public function testUnusedCustomFamilyIsNotKept(): void
+    {
+        $reference = \WeakReference::create(Family::of('Unused'));
+
+        // Freed right after the last reference is removed,
+        // without waiting for the cycle collector
+        Assert::null($reference->get());
+    }
+
+    public function testCustomFamilyIsCreatedOnce(): void
+    {
+        $custom = Family::of('Haiku');
+
+        Assert::same($custom->name, 'Haiku');
+        Assert::same(Family::of('haiku'), $custom);
+        Assert::same(Family::of($custom), $custom);
+        Assert::same(Family::of('linux'), Family::Linux);
+        Assert::same(Family::of(Family::Darwin), Family::Darwin);
     }
 }
