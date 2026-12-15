@@ -15,6 +15,9 @@ use Boson\Component\CpuInfo\Factory\Driver\WindowsProcessorFeaturesDriver;
 use Boson\Component\CpuInfo\Factory\Driver\WindowsRegistryDriver;
 use Boson\Component\CpuInfo\Factory\Driver\WindowsSysInfoDriver;
 
+/**
+ * Creates the information about the CPU of the current machine.
+ */
 final readonly class DefaultCentralProcessorFactory implements CentralProcessorFactoryInterface
 {
     private CentralProcessorFactoryInterface $factory;

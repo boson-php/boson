@@ -7,15 +7,14 @@ namespace Boson\Component\CpuInfo;
 use Boson\Contracts\ValueObject\StringValueObjectInterface;
 
 /**
+ * Representation of a CPU architecture.
+ *
  * @template-extends StringValueObjectInterface<non-empty-string>
  */
 interface ArchitectureInterface extends StringValueObjectInterface
 {
     /**
-     * Gets the name of the CPU architecture
-     *
-     * The name should be a non-empty string that uniquely
-     * identifies this architecture
+     * Gets the name of the architecture.
      *
      * @var non-empty-string
      */
@@ -24,17 +23,16 @@ interface ArchitectureInterface extends StringValueObjectInterface
     }
 
     /**
-     * Gets the parent CPU architecture, if any
-     *
-     * Returns {@see null} if this arch is a root architecture (has no parent)
+     * Gets the parent architecture, or {@see null}
+     * in case of the architecture has no parent.
      */
     public ?self $parent {
         get;
     }
 
     /**
-     * Checks if this architecture is the same as or a descendant
-     * of the given architecture
+     * Checks whether the architecture is the same as
+     * or a descendant of the given one.
      */
     public function is(ArchitectureInterface $arch): bool;
 }
