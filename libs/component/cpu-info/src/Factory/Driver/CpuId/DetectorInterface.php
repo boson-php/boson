@@ -11,6 +11,10 @@ use Boson\Component\Pasm\ExecutorInterface;
 use FFI\Env\Exception\EnvironmentException;
 use FFI\Exception as FFIException;
 
+/**
+ * @internal this is an internal library interface, please do not use it in your code
+ * @psalm-internal Boson\Component\CpuInfo\Factory\Driver
+ */
 interface DetectorInterface
 {
     /**

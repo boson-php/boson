@@ -8,9 +8,7 @@ use Boson\Component\CpuInfo\Architecture\Factory\ArchitectureFactoryInterface;
 use Boson\Component\CpuInfo\ArchitectureInterface;
 use Boson\Component\CpuInfo\CentralProcessor;
 use Boson\Component\CpuInfo\Factory\CentralProcessorFactoryInterface;
-use Boson\Component\CpuInfo\Factory\Driver\CpuId\DetectorInterface;
 use Boson\Component\CpuInfo\InstructionSetInterface;
-use Boson\Component\Pasm\ExecutorInterface;
 use Testo\Assert;
 use Testo\Test;
 
@@ -58,17 +56,6 @@ final class CompatibilityTest
         };
 
         Assert::instanceOf($instructionSet, InstructionSetInterface::class);
-    }
-
-    public function testDetectorInterfaceCompatibility(): void
-    {
-        $detector = new class implements DetectorInterface {
-            public function isSupported(ArchitectureInterface $arch): bool {}
-
-            public function detect(ExecutorInterface $executor): ?InstructionSetInterface {}
-        };
-
-        Assert::instanceOf($detector, DetectorInterface::class);
     }
 
     public function testArchitectureFactoryInterfaceCompatibility(): void

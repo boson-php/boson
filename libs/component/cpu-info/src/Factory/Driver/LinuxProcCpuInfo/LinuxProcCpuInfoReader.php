@@ -10,6 +10,9 @@ namespace Boson\Component\CpuInfo\Factory\Driver\LinuxProcCpuInfo;
  * @phpstan-type ProcessorInfoType iterable<int, CoreInfoType>
  *
  * @template-implements \IteratorAggregate<int, ProcessorInfoType>
+ *
+ * @internal this is an internal library class, please do not use it in your code
+ * @psalm-internal Boson\Component\CpuInfo\Factory\Driver
  */
 final readonly class LinuxProcCpuInfoReader implements \IteratorAggregate
 {

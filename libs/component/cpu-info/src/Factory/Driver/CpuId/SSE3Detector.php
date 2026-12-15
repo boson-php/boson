@@ -8,6 +8,10 @@ use Boson\Component\CpuInfo\InstructionSet;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 use Boson\Component\Pasm\ExecutorInterface;
 
+/**
+ * @internal this is an internal library class, please do not use it in your code
+ * @psalm-internal Boson\Component\CpuInfo\Factory\Driver
+ */
 final readonly class SSE3Detector extends AMD64Detector
 {
     public function detect(ExecutorInterface $executor): ?InstructionSetInterface
