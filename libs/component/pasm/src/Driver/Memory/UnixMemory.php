@@ -59,12 +59,12 @@ final readonly class UnixMemory implements ExecutableMemoryInterface
 
     private Libc $libc;
 
-    /**
-     * @param int<-2147483648, 2147483647> $flags The {@see Libc::mmap()}
-     *        flags of the private anonymous mapping, the value of the
-     *        anonymous mapping flag differs between the systems
-     */
     private function __construct(
+        /**
+         * The {@see Libc::mmap()} flags of the private anonymous mapping.
+         *
+         * @var int<-2147483648, 2147483647>
+         */
         private int $flags,
     ) {
         // The libc is loaded on the first use only

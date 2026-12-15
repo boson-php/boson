@@ -22,9 +22,6 @@ final readonly class Libc
     private \FFI $ffi;
 
     /**
-     * The functions are looked up among the symbols already loaded into
-     * the process, PHP is linked against the libc.
-     *
      * @throws EnvironmentException in case of the FFI extension
      *         is not available
      * @throws FFIException in case of the functions cannot be found
@@ -33,6 +30,7 @@ final readonly class Libc
     {
         Runtime::assertAvailable();
 
+        // No library is specified, since PHP is already linked against the libc
         $this->ffi = \FFI::cdef(
             code: (string) \file_get_contents(__FILE__, offset: __COMPILER_HALT_OFFSET__),
         );

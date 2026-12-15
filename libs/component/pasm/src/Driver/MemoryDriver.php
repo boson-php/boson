@@ -12,16 +12,18 @@ use FFI\CData;
 /**
  * Driver which places the code into the executable memory
  * of the platform and returns the pointer to it.
+ *
+ * @internal this is an internal library class, please do not use it in your code
+ * @psalm-internal Boson\Component\Pasm
  */
 abstract class MemoryDriver implements DriverInterface
 {
     /**
-     * Compiled functions of all drivers and their memory, released
-     * along with the function.
+     * The compiled functions and their memory, released along with
+     * the function.
      *
-     * The map is shared by the process: the function returned to the
-     * caller must stay callable after the driver (and its executor) is
-     * destroyed, so the memory must not be bound to the driver lifetime.
+     * Note: Shared by the process, since a function must stay callable
+     *       after its driver is destroyed.
      *
      * @var ObservableWeakMap<CData, CData>|null
      */
@@ -69,9 +71,7 @@ abstract class MemoryDriver implements DriverInterface
     }
 
     /**
-     * Releases the memory, the failure is reported as a warning: the
-     * release is called by the GC, so an exception would be thrown at
-     * an arbitrary point of the program.
+     * Releases the memory, a failure is reported as a warning.
      *
      * @param int<0, max> $length
      */
@@ -80,6 +80,8 @@ abstract class MemoryDriver implements DriverInterface
         try {
             $allocator->release($memory, $length);
         } catch (InternalErrorException $e) {
+            // The release is called by the GC, so an exception would
+            // be thrown at an arbitrary point of the program
             \trigger_error($e->getMessage() . ', the memory of the compiled code is leaked', \E_USER_WARNING);
         }
     }
