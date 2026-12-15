@@ -20,8 +20,7 @@ namespace Boson\Component\WeakType;
  * assert(count($set) === 0);
  * ```
  *
- * The iteration goes over the snapshot of the set, so an object can be
- * detached while iterating.
+ * An object can be detached while iterating the set.
  *
  * @template TEntry of object = object
  *
@@ -72,8 +71,6 @@ final readonly class WeakSet implements
     /**
      * Removes the object from the set.
      *
-     * Does nothing in case of the object is not in the set.
-     *
      * @api
      *
      * @param TEntry $entry
@@ -109,8 +106,6 @@ final readonly class WeakSet implements
     }
 
     /**
-     * Returns the number of objects in the set.
-     *
      * @return int<0, max>
      */
     public function count(): int

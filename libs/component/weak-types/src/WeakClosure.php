@@ -12,44 +12,26 @@ use Boson\Component\WeakType\Exception\ObjectReleasedException;
  * does not keep the object alive.
  *
  * ```
- * $closure = WeakClosure::from(function (): void {
- *     $this->close();
- * });
- *
- * $closure(); // calls $this->close()
- * ```
- *
- * After the object is released, the call of the closure fails.
- *
- * ```
  * $closure = WeakClosure::from($window->close(...));
+ *
+ * $closure(); // calls $window->close()
  *
  * unset($window);
  *
  * $closure(); // ObjectReleasedException
  * ```
  *
- * The closure is called in the scope it is declared in, so it has access
- * to the private and protected members of this scope.
+ * The closure keeps the scope it is declared in.
  *
- * Note: Only the bound object is referenced weakly. The variables captured
- *       by the `use` keep their values alive, including the bound object
- *       captured explicitly.
+ * Note: Only the bound object is referenced weakly, the variables
+ *       captured by the `use` are kept alive.
  *
- * ```
- * WeakClosure::from(function () use ($window): void { ... }); // $window is kept
- * ```
+ * Note: A closure with the by-reference parameters or result, and
+ *       a bound anonymous closure with the static variables or the
+ *       variables captured by reference cannot be converted.
  *
- * Note: The arguments and the result are passed by value, and the bound
- *       anonymous closure is rebound on each call, which resets its static
- *       variables and may copy the variables captured by reference. So a
- *       closure with the by-reference parameters or result, or the bound
- *       anonymous closure with the static variables or the variables
- *       captured by reference cannot be converted.
- *
- * Note: The reflection of the resulting closure shows the `mixed ...$args`
- *       parameters and the `mixed` result instead of the original ones, so
- *       the signature should be read before the conversion.
+ * Note: The reflection of the resulting closure does not
+ *       show the original signature.
  *
  * @template-covariant TClosure of \Closure = \Closure
  */
@@ -70,9 +52,7 @@ final readonly class WeakClosure
 
     private function __construct(
         /**
-         * The original closure in case of it has no bound object, or the
-         * closure, which receives the bound object instead of the `$this`
-         * and the arguments as the array.
+         * The closure, which does not refer to the bound object.
          */
         private \Closure $callback,
         ?object $object = null,
@@ -88,15 +68,7 @@ final readonly class WeakClosure
 
     /**
      * Creates the closure, which refers to the bound object of the given
-     * closure weakly.
-     *
-     * ```
-     * $closure = WeakClosure::from($window->close(...));
-     *
-     * $closure(); // calls $window->close()
-     * ```
-     *
-     * The closure without the bound object is called as is.
+     * closure weakly. The closure without the bound object is called as is.
      *
      * @api
      *
@@ -130,15 +102,8 @@ final readonly class WeakClosure
     }
 
     /**
-     * Creates the closure, which refers to the bound object of the given
-     * closure weakly, as the {@see \Closure} instance. The same as
-     * `WeakClosure::from($callback)->toClosure()`.
-     *
-     * ```
-     * $closure = WeakClosure::create($window->close(...));
-     *
-     * $closure(); // calls $window->close()
-     * ```
+     * Creates the weak closure as the {@see \Closure} instance. The same
+     * as the {@see from()} followed by the {@see toClosure()}.
      *
      * @api
      *
@@ -146,9 +111,7 @@ final readonly class WeakClosure
      *
      * @param TArgClosure $callback
      *
-     * @return TArgClosure the closure with the same arguments and result,
-     *         which throws {@see ObjectReleasedException} in case of the
-     *         bound object has already been released
+     * @return TArgClosure the closure with the same arguments and result
      * @throws InvalidClosureException in case of the closure with the bound
      *         object cannot be converted
      */
@@ -195,8 +158,8 @@ final readonly class WeakClosure
      * Converts the closure to the one, which does not refer to the bound
      * object, and receives the object and the arguments instead.
      *
-     * The arguments are passed as the array, since a named argument would
-     * conflict with the parameter of the converted closure otherwise.
+     * Note: The arguments are passed as the array, otherwise a named
+     *       argument conflicts with the parameter of the closure.
      *
      * @return \Closure(object, array<array-key, mixed>):mixed
      */
@@ -249,11 +212,8 @@ final readonly class WeakClosure
     }
 
     /**
-     * Checks whether the method closure calls the "__call()" magic method.
-     *
-     * The closure of an undefined or inaccessible (at the place of the
-     * creation) method is the internal trampoline function, which calls
-     * the "__call()" magic method instead.
+     * Checks whether the method closure calls the "__call()" magic method,
+     * like the closure of an undefined or inaccessible method.
      */
     private static function isMagicCall(\ReflectionFunction $function, string $class): bool
     {
@@ -268,17 +228,11 @@ final readonly class WeakClosure
     }
 
     /**
-     * Returns the closure as the {@see \Closure} instance.
+     * Returns the closure as the {@see \Closure} instance. The closure
+     * without the bound object is returned as is.
      *
-     * The closure without the bound object is returned as is. Otherwise,
-     * each call returns a new closure, so the result should not be
-     * compared by the identity (e.g. to remove an event listener).
-     *
-     * ```
-     * $closure = static fn(): int => 42;
-     *
-     * assert(WeakClosure::from($closure)->toClosure() === $closure);
-     * ```
+     * Note: Each call returns a new closure, so the result
+     *       should not be compared by the identity.
      *
      * @api
      *

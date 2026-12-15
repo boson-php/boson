@@ -10,9 +10,8 @@ use Boson\Component\WeakType\Internal\Watcher;
  * The set of objects, which does not keep them alive and notifies about
  * the release of each of them.
  *
- * An object is released when it leaves the set: It is detached, collected
- * by the GC, or the set itself is destroyed. The release callback receives
- * the released object.
+ * An object is released when it is detached, collected by the GC, or
+ * the set itself is destroyed.
  *
  * ```
  * $set = new ObservableWeakSet();
@@ -24,34 +23,11 @@ use Boson\Component\WeakType\Internal\Watcher;
  * $set->detach($window); // "The window has been released"
  * ```
  *
- * The iteration goes over the snapshot of the set, so an object can be
- * detached while iterating.
+ * Note: An object without other references is released by the cycle
+ *       collector, not right after the last reference is removed.
  *
- * ```
- * foreach ($set as $window) {
- *     $set->detach($window);
- * }
- *
- * assert(count($set) === 0);
- * ```
- *
- * Note: Since the release callback receives the object, the set refers
- *       to the object until the release. So the object without other
- *       references is released by the cycle collector (automatically or
- *       by the {@see \gc_collect_cycles()}), not right after the last
- *       reference is removed. Until then, the object is still counted
- *       and iterated.
- *
- * ```
- * unset($window);       // nothing
- * \gc_collect_cycles(); // "The window has been released"
- * ```
- *
- * Note: The cycle collector runs at an arbitrary point of the program (or
- *       even at its end only), so a callback should not rely on the state
- *       of the code executed at this moment. A callback should not keep
- *       the released object, otherwise it stays in the set without the
- *       release callbacks.
+ * Note: A callback should not keep the released object and should not
+ *       rely on the moment it is called at.
  *
  * @template TEntry of object = object
  *
@@ -75,12 +51,10 @@ final readonly class ObservableWeakSet implements
      * Adds the object to the set and registers the callback, which is
      * called on the release of the object.
      *
-     * Watching an object which is already in the set registers one more
-     * callback, all of them are called on the release.
+     * An object can be watched several times, all its callbacks are called.
      *
-     * A failed callback does not prevent the other ones, the first error
-     * is thrown after all of them, while the rest errors are lost. So the
-     * callback should not throw.
+     * Note: A callback should not throw. The first error is thrown after
+     *       all the callbacks, the rest errors are lost.
      *
      * @api
      *
@@ -115,10 +89,7 @@ final readonly class ObservableWeakSet implements
     }
 
     /**
-     * Removes the object from the set, which releases it: The release
-     * callbacks of the object are called.
-     *
-     * Does nothing in case of the object is not in the set.
+     * Removes the object from the set, which releases it.
      *
      * @api
      *
@@ -130,8 +101,7 @@ final readonly class ObservableWeakSet implements
     }
 
     /**
-     * Removes all objects from the set, which releases them: The release
-     * callbacks of each object are called.
+     * Removes all objects from the set, which releases them.
      *
      * @api
      */
@@ -168,8 +138,6 @@ final readonly class ObservableWeakSet implements
     }
 
     /**
-     * Returns the number of objects in the set.
-     *
      * @return int<0, max>
      */
     public function count(): int
