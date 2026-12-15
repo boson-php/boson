@@ -172,16 +172,16 @@ final class SchemeTest
 
     public function testFromWithInvalidSchemeThrowsException(): never
     {
-        Expect::exception(InvalidSchemeException::class)
-            ->withMessage('"invalid" is not a built-in scheme');
+        Expect::exception(\ValueError::class)
+            ->withMessage('"invalid" is not a valid backing value for enum-like ' . Scheme::class);
 
         Scheme::from('invalid');
     }
 
     public function testFromWithEmptyStringThrowsException(): never
     {
-        Expect::exception(InvalidSchemeException::class)
-            ->withMessage('"" is not a built-in scheme');
+        Expect::exception(\ValueError::class)
+            ->withMessage('"" is not a valid backing value for enum-like ' . Scheme::class);
 
         Scheme::from('');
     }
@@ -387,7 +387,7 @@ final class SchemeTest
     #[DataSet(['ftp://'])]
     public function testFromWithInvalidSchemesThrowsException(string $invalidScheme): never
     {
-        Expect::exception(InvalidSchemeException::class)
+        Expect::exception(\ValueError::class)
             ->withMessageContaining($invalidScheme);
 
         Scheme::from($invalidScheme);
@@ -498,10 +498,8 @@ final class SchemeTest
     {
         $reference = \WeakReference::create(Scheme::of('unused'));
 
-        // The scheme references itself in the internal WeakMap,
-        // so it is freed by the cycle collector
-        \gc_collect_cycles();
-
+        // Freed right after the last reference is removed,
+        // without waiting for the cycle collector
         Assert::null($reference->get());
     }
 

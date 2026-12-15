@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Boson\Component\Uri\Exception;
 
 /**
- * Occurs in case of the scheme name is invalid or unknown.
+ * Occurs in case of the scheme name is invalid.
  */
 final class InvalidSchemeException extends InvalidUriComponentException
 {
@@ -22,15 +22,10 @@ final class InvalidSchemeException extends InvalidUriComponentException
         ));
     }
 
-    public static function becauseNameIsUnknown(string $name): self
-    {
-        return new self(\sprintf('"%s" is not a built-in scheme', $name));
-    }
-
     public static function becauseNameIsBuiltIn(string $name): self
     {
         return new self(\sprintf(
-            'The "%s" scheme is a built-in one, use Scheme::from() or the Scheme constants instead',
+            'The "%s" scheme is a built-in one, use Scheme::of() or the Scheme constants instead',
             $name,
         ));
     }

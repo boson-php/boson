@@ -14,26 +14,20 @@ require_once __DIR__ . '/Scheme/constants.php';
 /**
  * Implements enum-like structure representing most popular known URI schemes.
  *
- * The built-in schemes (the constants of this class) are instances of the
- * {@see StandardScheme}. A network scheme, which has a default port, is an
- * instance of the {@see NetworkStandardScheme}.
+ * The built-in schemes are the constants of this class. A network
+ * scheme constant additionally provides its default port.
  *
  * ```
- * Scheme::Https;                 // NetworkStandardScheme
- * Scheme::Https->port;           // 443
- * Scheme::from('file');          // StandardScheme
- *
- * Scheme::Https instanceof StandardScheme;  // true
- * Scheme::Https instanceof Scheme;          // false
+ * Scheme::Https->port; // 443
  * ```
  *
  * An instance of the {@see Scheme} itself is ALWAYS a custom
  * (non built-in) scheme:
  *
  * ```
- * new Scheme('mailto'); // Scheme
- * Scheme::of('mailto');  // Scheme
- * Scheme::of('https');   // Scheme::Https, i.e. NetworkStandardScheme
+ * new Scheme('mailto'); // custom scheme
+ * Scheme::of('mailto'); // custom scheme
+ * Scheme::of('https');  // Scheme::Https
  *
  * new Scheme('https');  // InvalidSchemeException
  * ```
@@ -46,10 +40,6 @@ require_once __DIR__ . '/Scheme/constants.php';
  *     // A built-in scheme
  * }
  * ```
- *
- * Note: Do not check the {@see StandardScheme} type for this purpose,
- *       since its (internal) constructor is public due to the PHP
- *       limitations, so any code can create an instance of it.
  *
  * Note: Unlike the native PHP enum, the identity of a scheme is NOT
  *       preserved by the {@see serialize()} and {@see unserialize()},
@@ -65,17 +55,6 @@ require_once __DIR__ . '/Scheme/constants.php';
  *
  * Note: Impossible to implement via native PHP enum due to lack of support
  *       for properties: https://externals.io/message/126332
- *
- * Note: The built-in schemes are NOT instances of the {@see Scheme} due to
- *       the PHP limitations:
- *
- *       - An object cannot be created in a class constant expression, so
- *         the constants refer to the global ones, created by the `define()`.
- *       - Creating an object evaluates all the constants of its class,
- *         including the inherited ones. So the {@see StandardScheme} cannot
- *         extend the {@see Scheme} (or implement an interface containing
- *         these constants): The constant would refer to the object which
- *         is being created right now.
  */
 final readonly class Scheme implements
     SchemeInterface,
@@ -180,23 +159,12 @@ final readonly class Scheme implements
      * assert((string) $scheme === 'mailto');
      * ```
      *
-     * A built-in scheme cannot be created, use the {@see Scheme::from()},
-     * {@see Scheme::tryFrom()} or {@see Scheme::of()} methods,
-     * or the constants ({@see Scheme::Http}, {@see Scheme::Https}, etc.)
-     * instead.
+     * A built-in scheme cannot be created, use the {@see Scheme::of()}
+     * method or the constants instead.
      *
      * ```
      * new Scheme('https'); // InvalidSchemeException
-     * new Scheme('');      // InvalidSchemeException
-     * ```
-     *
-     * The name must start with a letter, followed by letters, digits,
-     * plus ("+"), period (".") or hyphen ("-") characters, since the
-     * scheme is the only component which cannot be percent-encoded.
-     *
-     * ```
-     * new Scheme('a/b');  // InvalidSchemeException
-     * new Scheme('1abc'); // InvalidSchemeException
+     * new Scheme('a/b');   // InvalidSchemeException
      * ```
      *
      * @throws InvalidSchemeException in case of the name is empty, contains
@@ -232,15 +200,6 @@ final readonly class Scheme implements
      * assert(Scheme::isBuiltin('mailto') === false);
      * ```
      *
-     * Use it instead of the {@see StandardScheme} type check, which can
-     * be bypassed by creating the instance manually.
-     *
-     * ```
-     * if (Scheme::isBuiltin($uri->scheme->name)) {
-     *     // A built-in scheme
-     * }
-     * ```
-     *
      * @api
      */
     public static function isBuiltin(string $scheme): bool
@@ -262,7 +221,7 @@ final readonly class Scheme implements
      *
      * @api
      */
-    public static function tryFrom(string $value): ?StandardScheme
+    public static function tryFrom(string $value): ?SchemeInterface
     {
         return self::CASES[\strtolower($value)] ?? null;
     }
@@ -278,17 +237,21 @@ final readonly class Scheme implements
      * assert(Scheme::from('https') === Scheme::Https);
      * assert(Scheme::from('HTTPS') === Scheme::Https);
      *
-     * Scheme::from('mailto'); // InvalidSchemeException
+     * Scheme::from('mailto'); // ValueError
      * ```
      *
      * @api
      *
-     * @throws InvalidSchemeException in case of there is no matching case defined
+     * @throws \ValueError in case of there is no matching case defined
      */
-    public static function from(string $value): StandardScheme
+    public static function from(string $value): SchemeInterface
     {
         return self::tryFrom($value)
-            ?? throw InvalidSchemeException::becauseNameIsUnknown($value);
+            ?? throw new \ValueError(\sprintf(
+                '"%s" is not a valid backing value for enum-like %s',
+                $value,
+                self::class,
+            ));
     }
 
     /**
@@ -315,17 +278,20 @@ final readonly class Scheme implements
      * @throws InvalidSchemeException in case of the name is empty or
      *         contains invalid characters
      */
-    public static function of(string $value): StandardScheme|self
+    public static function of(string $value): SchemeInterface
     {
         /**
-         * The set of the created (and still referenced) schemes, where
-         * a key and a value are the same scheme. The entry is removed
-         * automatically when the scheme is no longer referenced.
+         * The set of the created (and still referenced) schemes. The entry
+         * is removed right after the scheme is no longer referenced.
          *
          * Note: A readonly class cannot declare static properties,
          *       so the set is stored in a static variable.
          *
-         * @var \WeakMap<self, self> $created
+         * Note: The value must not be the scheme itself, otherwise the
+         *       entry refers to its own key and keeps it alive until
+         *       the cycle collection.
+         *
+         * @var \WeakMap<self, true> $created
          */
         static $created = new \WeakMap();
 
@@ -337,13 +303,13 @@ final readonly class Scheme implements
 
         $name = \strtolower($value);
 
-        foreach ($created as $scheme) {
+        foreach ($created as $scheme => $_) {
             if ($scheme->name === $name) {
                 return $scheme;
             }
         }
 
-        $created[$scheme = new self($value)] = $scheme;
+        $created[$scheme = new self($value)] = true;
 
         return $scheme;
     }
@@ -360,7 +326,7 @@ final readonly class Scheme implements
      *
      * @api
      *
-     * @return non-empty-list<StandardScheme>
+     * @return non-empty-list<SchemeInterface>
      */
     public static function cases(): array
     {
@@ -380,12 +346,7 @@ final readonly class Scheme implements
     }
 
     /**
-     * Returns the (encoded) string representation of the scheme
-     * for the {@see \json_encode()}.
-     *
-     * ```
-     * echo json_encode(new Scheme('mailto')); // "mailto"
-     * ```
+     * The same as {@see toString()}.
      */
     public function jsonSerialize(): string
     {
