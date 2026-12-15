@@ -6,9 +6,22 @@ namespace Boson\Component\GlobalsProvider;
 
 use Boson\Contracts\Http\RequestInterface;
 
+/**
+ * Combines the values of several providers, a value
+ * of a later provider overrides the one of an earlier.
+ *
+ * ```
+ * $provider = new CompoundServerGlobalsProvider([
+ *     new ProcessServerGlobalsProvider(),
+ *     new RequestServerGlobalsProvider(),
+ * ]);
+ * ```
+ */
 final readonly class CompoundServerGlobalsProvider implements ServerGlobalsProviderInterface
 {
     /**
+     * The providers in the order of their application.
+     *
      * @var list<ServerGlobalsProviderInterface>
      */
     private array $providers;
@@ -26,7 +39,9 @@ final readonly class CompoundServerGlobalsProvider implements ServerGlobalsProvi
         $result = [];
 
         foreach ($this->providers as $provider) {
-            $result = [...$result, ...$provider->getServerGlobals($request)];
+            // Unlike the spread operator, it does not renumber the integer
+            // keys PHP casts the integer-like names (like the "5") to
+            $result = \array_replace($result, $provider->getServerGlobals($request));
         }
 
         return $result;

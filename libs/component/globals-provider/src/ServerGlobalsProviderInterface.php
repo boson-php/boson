@@ -7,7 +7,7 @@ namespace Boson\Component\GlobalsProvider;
 use Boson\Contracts\Http\RequestInterface;
 
 /**
- * Decode and extract PHP `$_SERVER` globals from {@see RequestInterface}.
+ * Provides the values of the PHP `$_SERVER` superglobal for a request.
  */
 interface ServerGlobalsProviderInterface
 {

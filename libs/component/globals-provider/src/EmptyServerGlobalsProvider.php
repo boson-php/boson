@@ -7,7 +7,7 @@ namespace Boson\Component\GlobalsProvider;
 use Boson\Contracts\Http\RequestInterface;
 
 /**
- * Returns empty parameters.
+ * Provides no values.
  */
 final readonly class EmptyServerGlobalsProvider implements ServerGlobalsProviderInterface
 {
