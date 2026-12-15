@@ -24,45 +24,18 @@ use Boson\Contracts\Uri\Factory\UrlFactoryInterface;
 use Uri\WhatWg\Url as WhatWgUrl;
 
 /**
- * Creates the {@see Url} using the native {@see WhatWgUrl} parser, i.e.
- * according to the WHATWG URL Standard, like a browser (and the webview)
- * does.
+ * Creates the URL according to the WHATWG URL Standard,
+ * like a browser does.
  *
  * ```
  * $factory = new WhatWgUrlFactory();
  *
- * echo $factory->createUrlFromString('https://example.com/path');        // "https://example.com/path"
- * echo $factory->createUrlFromString('about:blank');                     // "about:blank"
+ * echo $factory->createUrlFromString('HTTPS://Example.com:443/a/../b');  // "https://example.com/b"
  * echo $factory->createUrlFromString('../c', 'https://example.com/a/b'); // "https://example.com/c"
  * ```
  *
- * Unlike the {@see Rfc3986UriFactory}, the URL is normalized: The scheme
- * and the host are lowercased, the host is converted to ASCII (Punycode),
- * the default port of the scheme is omitted, the dot-segments of the path
- * are resolved, and the backslash ("\") of a special URL (e.g. "http:")
- * is a slash.
- *
- * ```
- * $url = $factory->createUrlFromString('HTTPS://Пример.рф:443/a/../b');
- *
- * assert($url->host === 'xn--e1afmkfd.xn--p1ai');
- * assert($url->port === null);
- * assert((string) $url->path === '/b');
- * ```
- *
- * The query is parsed as the "application/x-www-form-urlencoded" data
- * (like a submitted form), so the "+" is a space.
- *
- * ```
- * $url = $factory->createUrlFromString('https://example.com/?q=a+b');
- *
- * assert($url->query->get('q') === 'a b');
- * ```
- *
- * Note: A URL without an authority whose path starts with an empty
- *       segment (e.g. "foo:/.//bar") cannot be represented by the
- *       {@see Url}, since its path would be read as an authority,
- *       so such URL is rejected.
+ * Note: The URL is normalized (like the case of the host or the default
+ *       port), and the "+" of the query is a space.
  *
  * @link https://url.spec.whatwg.org/
  *
@@ -88,9 +61,8 @@ final readonly class WhatWgUrlFactory extends UriFactoryBase implements UrlFacto
 
     /**
      * @throws InvalidUriException in case of the string is not a valid URL,
-     *         a relative reference is passed without the `$base` argument,
-     *         the `$base` argument is not a valid URL, or the URL cannot be
-     *         represented by the {@see Url}
+     *         a relative reference cannot be resolved by the base URL,
+     *         or the components are not supported
      * @throws InvalidUriComponentExceptionInterface in case of the path
      *         or the query factory rejects the component
      */

@@ -11,11 +11,8 @@ use Boson\Component\Uri\Factory\Exception\InvalidUriComponentException;
 use Boson\Contracts\Uri\Factory\Component\UriPathFactoryInterface;
 
 /**
- * Creates the {@see Path} from its (encoded) string representation as is,
+ * Creates the path from its (encoded) string representation as is,
  * including the empty segments.
- *
- * The path is split by the slash ("/") character BEFORE the segments are
- * decoded, so the encoded slash ("%2F") stays inside its segment.
  *
  * ```
  * $path = new Rfc3986PathFactory()->createPathFromString('/a%2Fb//c');
@@ -23,14 +20,6 @@ use Boson\Contracts\Uri\Factory\Component\UriPathFactoryInterface;
  * assert($path->at(0) === 'a/b');
  * assert($path->at(1) === '');
  * assert($path->at(2) === 'c');
- * ```
- *
- * Only the delimiters of the following components ("?" and "#") are
- * rejected, any other character is accepted as is, and an invalid
- * percent-encoding (e.g. "%zz") is kept literally.
- *
- * ```
- * new Rfc3986PathFactory()->createPathFromString('/a?b'); // InvalidUriComponentException
  * ```
  *
  * @api

@@ -8,7 +8,7 @@ use Boson\Component\Uri\Component\Query\QueryPrinterInterface;
 use Boson\Component\Uri\Component\Query\Rfc3986QueryPrinter;
 
 /**
- * Creates the query by the RFC 3986 only, so the "+" is a literal plus.
+ * Creates the query by the RFC 3986 rules (the "+" is a literal plus).
  *
  * ```
  * $query = new Rfc3986QueryFactory()->createQueryFromString('q=a+b%20c&tags[]=x');

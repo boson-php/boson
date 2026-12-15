@@ -11,9 +11,8 @@ use Uri\WhatWg\UrlValidationError;
  * Occurs in case of the URI (or the URL) cannot be created from the
  * passed string.
  *
- * Note: The message does NOT contain the passed string, since it may
- *       contain credentials (e.g. "https://user:password@example.com"),
- *       while the messages are usually written to the logs.
+ * Note: The message does NOT contain the passed string,
+ *       since it may contain credentials.
  */
 final class InvalidUriException extends \InvalidArgumentException implements
     InvalidUriExceptionInterface
@@ -50,8 +49,8 @@ final class InvalidUriException extends \InvalidArgumentException implements
     }
 
     /**
-     * Formats the types of the errors which cause the failure, without
-     * the context, since it contains a part of the passed string.
+     * Formats the types of the errors without their context,
+     * since it contains a part of the passed string.
      *
      * @param list<UrlValidationError> $errors
      */

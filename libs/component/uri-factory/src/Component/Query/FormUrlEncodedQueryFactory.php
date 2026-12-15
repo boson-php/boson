@@ -9,8 +9,7 @@ use Boson\Component\Uri\Component\Query\QueryPrinterInterface;
 
 /**
  * Creates the query from the "application/x-www-form-urlencoded" data,
- * the same way the {@see \URLSearchParams} parses a submitted form, so
- * the "+" is a space.
+ * the same way a submitted form is parsed (the "+" is a space).
  *
  * ```
  * $query = new FormUrlEncodedQueryFactory()->createQueryFromString('q=a+b%2Bc&tags[]=x');
@@ -19,9 +18,8 @@ use Boson\Component\Uri\Component\Query\QueryPrinterInterface;
  * assert($query->get('tags[]') === 'x');
  * ```
  *
- * Note: Unlike the URLSearchParams, a parameter without a value (e.g.
- *       the "?debug") is {@see null}, not an empty string, so it is
- *       printed back as is.
+ * Note: A parameter without a value (like "?debug") is {@see null},
+ *       not an empty string.
  *
  * @link https://url.spec.whatwg.org/#concept-urlencoded-parser
  *

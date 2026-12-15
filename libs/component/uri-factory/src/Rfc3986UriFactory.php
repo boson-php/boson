@@ -26,32 +26,17 @@ use Boson\Contracts\Uri\Factory\UrlFactoryInterface;
 use Uri\Rfc3986\Uri as Rfc3986Uri;
 
 /**
- * Creates the {@see Uri} (a URI reference) and the {@see Url} using the
- * native {@see Rfc3986Uri} parser, i.e. according to the RFC 3986.
+ * Creates the URI (a URI reference) and the URL according to the RFC 3986.
  *
  * ```
  * $factory = new Rfc3986UriFactory();
  *
- * echo $factory->createUriFromString('https://example.com/path'); // "https://example.com/path"
- * echo $factory->createUriFromString('/path?key=value#top');      // "/path?key=value#top"
+ * echo $factory->createUriFromString('/path?key=value#top');             // "/path?key=value#top"
  * echo $factory->createUrlFromString('../c', 'https://example.com/a/b'); // "https://example.com/c"
  * ```
  *
- * The URI is NOT normalized: The case of the host, the dot-segments of
- * the path (except the resolved relative reference) and the default port
- * are kept as is.
- *
- * ```
- * $uri = $factory->createUriFromString('http://EXAMPLE.com:80/a/../b');
- *
- * assert($uri->host === 'EXAMPLE.com');
- * assert($uri->port === 80);
- * assert((string) $uri->path === '/a/../b');
- * ```
- *
- * The parser is strict, so the characters not allowed by the RFC 3986
- * (e.g. a space or the "[" outside an IP literal) must be percent-encoded.
- * Use the {@see WhatWgUrlFactory} to parse a URL like a browser does.
+ * Note: The URI is NOT normalized, and the characters not allowed
+ *       by the RFC 3986 must be percent-encoded.
  *
  * @link https://datatracker.ietf.org/doc/html/rfc3986
  *
@@ -79,8 +64,7 @@ final readonly class Rfc3986UriFactory extends UriFactoryBase implements
 
     /**
      * @throws InvalidUriException in case of the string is not a valid
-     *         URI reference, or its components are not supported (e.g.
-     *         the port is out of the 0..65535 range)
+     *         URI reference, or its components are not supported
      * @throws InvalidUriComponentExceptionInterface in case of the path
      *         or the query factory rejects the component
      */
@@ -115,13 +99,9 @@ final readonly class Rfc3986UriFactory extends UriFactoryBase implements
     }
 
     /**
-     * The relative reference is resolved by the RFC 3986 rules relative
-     * to the base URL, which must contain a scheme.
-     *
      * @throws InvalidUriException in case of the string is not a valid
-     *         URI reference, a relative reference is passed without the
-     *         `$base` argument, the `$base` argument is not a valid URL,
-     *         or the components are not supported
+     *         URI reference, a relative reference cannot be resolved
+     *         by the base URL, or the components are not supported
      * @throws InvalidUriComponentExceptionInterface in case of the path
      *         or the query factory rejects the component
      */

@@ -18,10 +18,7 @@ use Boson\Contracts\Uri\Factory\Component\UriQueryFactoryInterface;
 use Boson\Contracts\Uri\Factory\Exception\InvalidUriComponentExceptionInterface;
 
 /**
- * Shared implementation of the {@see Rfc3986UriFactory} and the
- * {@see WhatWgUrlFactory}: Keeps the component factories and the printers,
- * and creates the authority from the (encoded) parts returned by the
- * native parser.
+ * Shared implementation of the URI and the URL factories.
  *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Uri\Factory
@@ -54,9 +51,8 @@ abstract readonly class UriFactoryBase
     ) {}
 
     /**
-     * Creates the authority from the (encoded) parts, where the missing
-     * host means the missing authority (no double slash), e.g. the
-     * "mailto:a@b.c".
+     * Creates the authority from the (encoded) parts, where
+     * the missing host means the missing authority.
      *
      * @throws InvalidAuthorityException in case of the port is out of range
      */
@@ -79,8 +75,8 @@ abstract readonly class UriFactoryBase
     }
 
     /**
-     * Creates the query from the (encoded) string, where the missing
-     * string means the missing query (no question mark).
+     * Creates the query from the (encoded) string, where
+     * the missing string means the missing query.
      *
      * @throws InvalidUriComponentExceptionInterface in case of the query
      *         factory rejects the query
@@ -95,8 +91,7 @@ abstract readonly class UriFactoryBase
     }
 
     /**
-     * Decodes the (encoded) fragment, where the missing fragment
-     * (no number sign) is kept missing.
+     * Decodes the (encoded) fragment.
      */
     final protected static function createFragment(?string $fragment): ?string
     {

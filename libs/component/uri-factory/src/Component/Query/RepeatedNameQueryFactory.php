@@ -10,25 +10,21 @@ use Boson\Component\Uri\Factory\Exception\InvalidUriComponentException;
 use Boson\Contracts\Uri\Factory\Component\UriQueryFactoryInterface;
 
 /**
- * Creates the {@see Query} from the "name=value" pairs delimited by the
- * "&" character, where the name is delimited from the value by the first
- * "=" character. The subclass defines how a name and a value are decoded.
- *
- * The repeated names are kept in their order, so the query is printed
- * back as is, while the getters treat a repeated name as an array.
+ * Creates the query from the "name=value" pairs, where the repeated
+ * names are kept in their order.
  *
  * ```
  * $query = $factory->createQueryFromString('a=1&b=2&a=3&debug');
  *
  * assert($query->getAsArray('a') === ['1', '3']);
  * assert($query->get('debug') === null);
- * assert((string) $query === 'a=1&b=2&a=3&debug');
  * ```
  *
- * There is no special notation, so the brackets are a part of the name,
- * and an empty pair (e.g. in the "a=1&&b=2") is skipped.
+ * Note: There is no special notation, so the brackets
+ *       are a part of the name.
  *
- * @api
+ * @internal this is an internal library class, please do not use it in your code
+ * @psalm-internal Boson\Component\Uri\Factory
  */
 abstract readonly class RepeatedNameQueryFactory implements UriQueryFactoryInterface
 {
