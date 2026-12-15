@@ -6,16 +6,11 @@ namespace Boson\Component\CpuInfo;
 
 use Boson\Component\CpuInfo\Architecture\ArchitectureImpl;
 use Boson\Component\CpuInfo\Architecture\Factory\DefaultArchitectureFactory;
+use Boson\Component\CpuInfo\Exception\InvalidArchitectureException;
 
 require_once __DIR__ . '/Architecture/constants.php';
 
 /**
- * Main class representing CPU architecture information.
- *
- * Provides a set of predefined CPU architectures and methods to work
- * with them. It supports both built-in architectures (like x86, ARM, etc.)
- * and custom architectures.
- *
  * Implements enum-like structure representing predefined CPU architectures.
  *
  * Note: Impossible to implement via native PHP enum due to lack of support
@@ -24,6 +19,32 @@ require_once __DIR__ . '/Architecture/constants.php';
 final readonly class Architecture implements ArchitectureInterface
 {
     use ArchitectureImpl;
+
+    /**
+     * Creates the custom architecture, the predefined one
+     * is provided by the {@see Architecture::of()}.
+     *
+     * ```
+     * new Architecture('s390x'); // OK
+     * new Architecture('amd64'); // InvalidArchitectureException
+     * ```
+     *
+     * @throws InvalidArchitectureException in case of the name is empty
+     *         or the name of a predefined architecture is passed
+     */
+    public function __construct(string $name, ?ArchitectureInterface $parent = null)
+    {
+        if ($name === '') {
+            throw InvalidArchitectureException::becauseNameIsEmpty();
+        }
+
+        if (self::tryFromMachine($name) !== null) {
+            throw InvalidArchitectureException::becauseNameIsBuiltIn($name);
+        }
+
+        $this->name = \strtolower($name);
+        $this->parent = $parent;
+    }
 
     /**
      * Intel x86 architecture (32-bit)
@@ -157,12 +178,9 @@ final readonly class Architecture implements ArchitectureInterface
     ];
 
     /**
-     * Detects the architecture of the current machine, the unknown
-     * architecture is returned as the custom {@see Architecture}.
+     * Returns the architecture of the current machine.
      *
-     * The result is detected once and cached for the lifetime of the
-     * process, so the "BOSON_CPU_ARCH" environment variable must be set
-     * before the first call.
+     * Note: The result is cached for the lifetime of the process.
      *
      * @api
      */
@@ -180,21 +198,10 @@ final readonly class Architecture implements ArchitectureInterface
      * it will return {@see null}.
      *
      * @api
-     *
-     * @param non-empty-string $value
      */
     public static function tryFrom(string $value): ?ArchitectureInterface
     {
-        $value = \strtolower($value);
-        $case = self::CASES[$value] ?? null;
-
-        // The Linux name of the 32-bit ARM is the version, the profile
-        // and the byte order (like "armv5tel", "armv7l" or "armv8b")
-        if ($case === null && \preg_match('/^armv\d+[a-z]*$/', $value) === 1) {
-            return self::Arm;
-        }
-
-        return $case;
+        return self::CASES[\strtolower($value)] ?? null;
     }
 
     /**
@@ -203,8 +210,6 @@ final readonly class Architecture implements ArchitectureInterface
      * it will throw {@see \ValueError}.
      *
      * @api
-     *
-     * @param non-empty-string $value
      *
      * @throws \ValueError if there is no matching case defined
      */
@@ -229,5 +234,86 @@ final readonly class Architecture implements ArchitectureInterface
     public static function cases(): array
     {
         return \array_values(\array_unique(self::CASES));
+    }
+
+    /**
+     * Checks whether the name belongs to a predefined architecture.
+     *
+     * ```
+     * Architecture::isBuiltin('x86_64'); // true
+     * Architecture::isBuiltin('s390x');  // false
+     * ```
+     *
+     * @api
+     */
+    public static function isBuiltin(string $architecture): bool
+    {
+        return self::tryFromMachine($architecture) !== null;
+    }
+
+    /**
+     * Returns the predefined architecture by its name,
+     * or the custom one in case of the name is unknown.
+     *
+     * ```
+     * Architecture::of('x86_64'); // Architecture::Amd64
+     * Architecture::of('s390x');  // custom "s390x" architecture
+     * ```
+     *
+     * @api
+     *
+     * @throws InvalidArchitectureException in case of the name is empty
+     */
+    public static function of(\Stringable|string $architecture): ArchitectureInterface
+    {
+        if ($architecture instanceof ArchitectureInterface) {
+            return $architecture;
+        }
+
+        /**
+         * The set of the created (and still referenced) architectures.
+         *
+         * Note: The value must not be the architecture itself, otherwise
+         *       the entry keeps its own key alive until the cycle collection.
+         *
+         * @var \WeakMap<self, true> $created
+         */
+        static $created = new \WeakMap();
+
+        $name = (string) $architecture;
+        $known = self::tryFromMachine($name);
+
+        if ($known !== null) {
+            return $known;
+        }
+
+        $name = \strtolower($name);
+
+        foreach ($created as $existing => $_) {
+            if ($existing->name === $name) {
+                return $existing;
+            }
+        }
+
+        $created[$existing = new self($name)] = true;
+
+        return $existing;
+    }
+
+    /**
+     * Returns the predefined architecture by the machine name, which
+     * (unlike the names of the cases) is an open set of values.
+     */
+    private static function tryFromMachine(string $name): ?ArchitectureInterface
+    {
+        $case = self::tryFrom($name);
+
+        // The Linux name of the 32-bit ARM is the version, the profile
+        // and the byte order (like "armv5tel", "armv7l" or "armv8b")
+        if ($case === null && \preg_match('/^armv\d+[a-z]*$/i', $name) === 1) {
+            return self::Arm;
+        }
+
+        return $case;
     }
 }

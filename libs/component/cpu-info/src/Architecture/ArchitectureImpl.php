@@ -4,55 +4,37 @@ declare(strict_types=1);
 
 namespace Boson\Component\CpuInfo\Architecture;
 
-use Boson\Component\CpuInfo\Architecture;
 use Boson\Component\CpuInfo\ArchitectureInterface;
 
 /**
  * @phpstan-require-implements ArchitectureInterface
+ *
+ * @internal this is an internal library trait, please do not use it in your code
+ * @psalm-internal Boson\Component\CpuInfo
  */
 trait ArchitectureImpl
 {
-    public function __construct(
-        /**
-         * @var non-empty-string
-         */
-        public readonly string $name,
-        public readonly ?ArchitectureInterface $parent = null,
-    ) {}
+    /**
+     * @var non-empty-string
+     */
+    public readonly string $name;
+
+    public readonly ?ArchitectureInterface $parent;
 
     public function is(ArchitectureInterface $architecture): bool
     {
-        if ($this->equals($architecture)) {
-            return true;
-        }
-
-        // The custom architecture with the name of the built-in
-        // one (like "amd64") has the parent of the built-in one
-        $parent = $this->parent ?? Architecture::tryFrom($this->name)?->parent;
-
-        return $parent?->is($architecture) === true;
+        return $this->equals($architecture)
+            || $this->parent?->is($architecture) === true;
     }
 
     /**
-     * The aliases of the built-in architecture (like "x86_64" of the
-     * "amd64") are equal, and the name is case-insensitive like in the
-     * {@see Architecture::tryFrom()}.
+     * The name is case-insensitive.
      */
     public function equals(mixed $other): bool
     {
         return $other === $this
             || ($other instanceof ArchitectureInterface
-                && \strcasecmp(self::canonical($other->name), self::canonical($this->name)) === 0);
-    }
-
-    /**
-     * @param non-empty-string $name
-     *
-     * @return non-empty-string
-     */
-    private static function canonical(string $name): string
-    {
-        return Architecture::tryFrom($name)->name ?? $name;
+                && \strcasecmp($other->name, $this->name) === 0);
     }
 
     public function toString(): string

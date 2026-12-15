@@ -9,10 +9,11 @@ use Boson\Component\CpuInfo\Architecture\Factory\ArchitectureFactoryInterface;
 use Boson\Component\CpuInfo\Architecture\Factory\DefaultArchitectureFactory;
 use Boson\Component\CpuInfo\Architecture\Factory\EnvArchitectureFactory;
 use Boson\Component\CpuInfo\Architecture\Factory\GenericArchitectureFactory;
-use Boson\Component\CpuInfo\Architecture\Factory\InMemoryArchitectureFactory;
 use Boson\Component\CpuInfo\ArchitectureInterface;
+use Boson\Component\CpuInfo\Exception\InvalidArchitectureException;
 use Testo\Assert;
 use Testo\Data\DataSet;
+use Testo\Expect;
 use Testo\Test;
 
 #[Test]
@@ -39,8 +40,28 @@ final class ArchitectureTest
     #[DataSet(['ppc64le', Architecture::PowerPc64], 'powerpc little endian')]
     public function testNameIsResolved(string $name, ArchitectureInterface $expected): void
     {
+        Assert::same(Architecture::of($name), $expected);
+        Assert::true(Architecture::isBuiltin($name));
+    }
+
+    #[DataSet(['amd64', Architecture::Amd64], 'case name')]
+    #[DataSet(['AMD64', Architecture::Amd64], 'upper case')]
+    #[DataSet(['x86_64', Architecture::Amd64], 'alias')]
+    #[DataSet(['aarch64', Architecture::Arm64], 'arm64 alias')]
+    public function testCaseIsResolved(string $name, ArchitectureInterface $expected): void
+    {
         Assert::same(Architecture::from($name), $expected);
         Assert::same(Architecture::tryFrom($name), $expected);
+    }
+
+    /**
+     * The machine name is an open set of values, so it is resolved
+     * by the {@see Architecture::of()} only.
+     */
+    public function testMachineNameIsNotCase(): void
+    {
+        Assert::null(Architecture::tryFrom('armv5tel'));
+        Assert::same(Architecture::of('armv5tel'), Architecture::Arm);
     }
 
     public function testUnknownNameIsRejected(): void
@@ -80,37 +101,47 @@ final class ArchitectureTest
         Assert::null(Architecture::Arm->parent);
     }
 
-    public function testCustomArchitectureEqualsBuiltinWithSameName(): void
-    {
-        $custom = new Architecture('amd64');
-
-        Assert::true($custom->equals(Architecture::Amd64));
-        Assert::true(Architecture::Amd64->equals($custom));
-        Assert::true($custom->is(Architecture::Amd64));
-        Assert::true($custom->is(Architecture::x86));
-        Assert::false($custom->is(Architecture::Arm));
-        Assert::false($custom->equals(Architecture::x86));
-        Assert::false($custom->equals('amd64'));
-        Assert::same((string) $custom, 'amd64');
-        Assert::same($custom->toString(), 'amd64');
-    }
-
-    /**
-     * The alias and the case of the name are resolved like
-     * in the {@see Architecture::tryFrom()}.
-     */
+    #[DataSet(['amd64'], 'case name')]
     #[DataSet(['x86_64'], 'linux alias')]
     #[DataSet(['AMD64'], 'upper case')]
-    #[DataSet(['X64'], 'upper case alias')]
-    public function testCustomArchitectureWithAliasEqualsBuiltin(string $name): void
+    #[DataSet(['armv5tel'], 'machine name')]
+    public function testCustomArchitectureCannotBeBuiltin(string $name): void
     {
-        $custom = new Architecture($name);
+        Expect::exception(InvalidArchitectureException::class);
 
-        Assert::true($custom->equals(Architecture::Amd64));
-        Assert::true(Architecture::Amd64->equals($custom));
-        Assert::true($custom->is(Architecture::Amd64));
-        Assert::true($custom->is(Architecture::x86));
-        Assert::false($custom->equals(Architecture::x86));
+        new Architecture($name);
+    }
+
+    public function testCustomArchitecture(): void
+    {
+        $custom = new Architecture('S390X');
+
+        Assert::same($custom->name, 's390x');
+        Assert::same((string) $custom, 's390x');
+        Assert::same($custom->toString(), 's390x');
+        Assert::null($custom->parent);
+        Assert::false($custom->equals('s390x'));
+        Assert::false($custom->is(Architecture::x86));
+        Assert::false(Architecture::isBuiltin('s390x'));
+    }
+
+    public function testUnusedCustomArchitectureIsNotKept(): void
+    {
+        $reference = \WeakReference::create(Architecture::of('unused'));
+
+        // Freed right after the last reference is removed,
+        // without waiting for the cycle collector
+        Assert::null($reference->get());
+    }
+
+    public function testCustomArchitectureIsCreatedOnce(): void
+    {
+        $custom = Architecture::of('s390x');
+
+        Assert::same($custom->name, 's390x');
+        Assert::same(Architecture::of('S390X'), $custom);
+        Assert::same(Architecture::of($custom), $custom);
+        Assert::same(Architecture::of(Architecture::Amd64), Architecture::Amd64);
     }
 
     public function testUnknownArchitectureNameIsCaseInsensitive(): void
@@ -149,16 +180,14 @@ final class ArchitectureTest
         Assert::false($arch->is(Architecture::x86));
     }
 
-    /**
-     * The explicit parent wins over the parent of the built-in architecture.
-     */
-    public function testExplicitParentOverridesBuiltinParent(): void
+    public function testCustomArchitectureInheritsParent(): void
     {
-        $parent = new Architecture('custom');
-        $custom = new Architecture('amd64', $parent);
+        $custom = new Architecture('custom', Architecture::Amd64);
 
-        Assert::true($custom->is($parent));
-        Assert::false($custom->is(Architecture::x86));
+        Assert::true($custom->is(Architecture::Amd64));
+        Assert::true($custom->is(Architecture::x86));
+        Assert::false($custom->is(Architecture::Arm));
+        Assert::false(Architecture::Amd64->is($custom));
     }
 
     /**
@@ -247,26 +276,6 @@ final class ArchitectureTest
         self::withServer([EnvArchitectureFactory::DEFAULT_OVERRIDE_ENV_NAME => 'x86_64'], static function () use ($factory): void {
             Assert::same($factory->createArchitecture(), Architecture::Amd64);
         });
-    }
-
-    public function testInMemoryFactoryCreatesArchitectureOnce(): void
-    {
-        $delegate = new class implements ArchitectureFactoryInterface {
-            public int $calls = 0;
-
-            public function createArchitecture(): ArchitectureInterface
-            {
-                ++$this->calls;
-
-                return Architecture::Amd64;
-            }
-        };
-
-        $factory = new InMemoryArchitectureFactory($delegate);
-
-        Assert::same($factory->createArchitecture(), Architecture::Amd64);
-        Assert::same($factory->createArchitecture(), Architecture::Amd64);
-        Assert::same($delegate->calls, 1);
     }
 
     private static function fixed(ArchitectureInterface $arch): ArchitectureFactoryInterface

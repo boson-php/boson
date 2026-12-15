@@ -13,4 +13,13 @@ use Boson\Component\CpuInfo\ArchitectureInterface;
 final readonly class BuiltinArchitecture implements ArchitectureInterface
 {
     use ArchitectureImpl;
+
+    /**
+     * @param non-empty-string $name
+     */
+    public function __construct(string $name, ?ArchitectureInterface $parent = null)
+    {
+        $this->name = $name;
+        $this->parent = $parent;
+    }
 }

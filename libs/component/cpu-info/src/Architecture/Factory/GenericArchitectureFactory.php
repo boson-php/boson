@@ -7,9 +7,14 @@ namespace Boson\Component\CpuInfo\Architecture\Factory;
 use Boson\Component\CpuInfo\Architecture;
 use Boson\Component\CpuInfo\ArchitectureInterface;
 
+/**
+ * Creates the CPU architecture from the machine type.
+ */
 final readonly class GenericArchitectureFactory implements ArchitectureFactoryInterface
 {
     /**
+     * The name of the architecture whose machine type is unknown.
+     *
      * @var non-empty-string
      */
     public const string DEFAULT_ARCH_NAME = 'Unknown';
@@ -35,6 +40,6 @@ final readonly class GenericArchitectureFactory implements ArchitectureFactoryIn
 
         // An architecture unknown to the library (like "s390x")
         // is a valid architecture of the machine
-        return Architecture::tryFrom($name) ?? new Architecture(\strtolower($name));
+        return Architecture::of($name);
     }
 }
