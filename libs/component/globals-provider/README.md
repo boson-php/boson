@@ -5,7 +5,7 @@
 ---
 
 <p align="center">
-    <a href="https://packagist.org/packages/boson-php/globals-provider"><img src="https://poser.pugx.org/boson-php/globals-provider/require/php?style=for-the-badge" alt="PHP 8.4+"></a>
+    <a href="https://packagist.org/packages/boson-php/globals-provider"><img src="https://poser.pugx.org/boson-php/globals-provider/require/php?style=for-the-badge" alt="PHP 8.5+"></a>
     <a href="https://packagist.org/packages/boson-php/globals-provider"><img src="https://poser.pugx.org/boson-php/globals-provider/version?style=for-the-badge" alt="Latest Stable Version"></a>
     <a href="https://packagist.org/packages/boson-php/globals-provider"><img src="https://poser.pugx.org/boson-php/globals-provider/v/unstable?style=for-the-badge" alt="Latest Unstable Version"></a>
     <a href="https://raw.githubusercontent.com/boson-php/boson/blob/master/LICENSE"><img src="https://poser.pugx.org/boson-php/globals-provider/license?style=for-the-badge" alt="License MIT"></a>
@@ -51,4 +51,3 @@ composer require boson-php/globals-provider
 
 Boson is an Open Source, [community-driven project](https://github.com/boson-php/boson/graphs/contributors). 
 Join them [contributing code](https://bosonphp.com/doc/0.19/contribution).
-
