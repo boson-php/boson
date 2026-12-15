@@ -6,6 +6,9 @@ namespace Boson\Component\CpuInfo\Factory\Driver;
 
 use Boson\Component\CpuInfo\ArchitectureInterface;
 
+/**
+ * Reads the CPU information from the environment variables.
+ */
 final readonly class EnvDriver implements
     NameDriverInterface,
     VendorDriverInterface,
@@ -52,8 +55,7 @@ final readonly class EnvDriver implements
     ) {}
 
     /**
-     * Creates an instance configured to use the default override
-     * environment variable.
+     * Creates the driver which reads the default override variables.
      */
     public static function createForOverrideEnvVariables(): self
     {
@@ -86,9 +88,7 @@ final readonly class EnvDriver implements
     }
 
     /**
-     * The invalid value (like "auto" or "0") is skipped, so the next
-     * variable is read, and without a valid one the next drivers
-     * detect the real count.
+     * An invalid value (like "auto" or "0") is skipped.
      *
      * @param iterable<mixed, non-empty-string> $envVariables
      *

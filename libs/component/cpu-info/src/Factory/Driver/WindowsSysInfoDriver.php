@@ -11,8 +11,7 @@ use FFI\Env\Runtime;
 use FFI\Exception as FFIException;
 
 /**
- * Counts the processors of all processor groups, so the result
- * is correct for the systems with more than 64 logical processors.
+ * Reads the number of the CPU cores and threads of Windows.
  */
 final class WindowsSysInfoDriver implements
     ThreadsDriverInterface,
@@ -126,8 +125,8 @@ final class WindowsSysInfoDriver implements
     }
 
     /**
-     * The value is written by the system function, so it is unknown
-     * to the static analysis.
+     * The value is written by the system function,
+     * so its type is unknown.
      *
      * @return int<0, max>
      */

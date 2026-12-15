@@ -31,6 +31,9 @@ final readonly class WindowsRegistryDriver implements
     private const string REG_KEY_NAME = 'ProcessorNameString';
 
     public function __construct(
+        /**
+         * @internal the source of the values is replaceable for the testing purposes only
+         */
         private RegistryInterface $registry = new Advapi32Registry(self::REG_PATH_CPU_INFO),
     ) {}
 

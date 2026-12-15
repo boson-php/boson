@@ -8,8 +8,7 @@ use FFI\Env\Runtime;
 use FFI\Exception as FFIException;
 
 /**
- * Reads the system information using the libc "sysctlbyname()",
- * the other systems (like Linux and Windows) read nothing.
+ * Reads the system information using the libc.
  *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\CpuInfo
@@ -54,8 +53,8 @@ final class LibcSysctl implements SysctlInterface
     }
 
     /**
-     * The size is written by the system function, so it is unknown
-     * to the static analysis.
+     * The size is written by the system function,
+     * so its type is unknown.
      *
      * @return int<0, max>
      */

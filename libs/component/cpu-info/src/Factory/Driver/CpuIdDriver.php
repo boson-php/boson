@@ -28,6 +28,9 @@ use Boson\Component\Pasm\ExecutorInterface;
 use FFI\Env\Exception\EnvironmentException;
 use FFI\Exception as FFIException;
 
+/**
+ * Reads the CPU information using the CPUID instruction.
+ */
 final readonly class CpuIdDriver implements
     InstructionSetsDriverInterface,
     VendorDriverInterface
@@ -36,10 +39,6 @@ final readonly class CpuIdDriver implements
         private ExecutorInterface $executor = new Executor(),
     ) {}
 
-    /**
-     * The fallback of the systems without the vendor
-     * information (like FreeBSD on x86-64).
-     */
     public function tryGetVendor(ArchitectureInterface $arch): ?string
     {
         $detector = new VendorDetector();
@@ -91,9 +90,8 @@ final readonly class CpuIdDriver implements
             try {
                 $instructionSet = $detector->detect($this->executor);
             } catch (PasmException|EnvironmentException|FFIException) {
-                // The machine code cannot be executed in this environment
-                // (no FFI, no system functions, no executable memory),
-                // so the other drivers must detect the instruction sets.
+                // The machine code cannot be executed in this environment,
+                // so the other drivers must detect the instruction sets
                 return null;
             }
 

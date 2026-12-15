@@ -11,8 +11,7 @@ use Boson\Component\CpuInfo\Factory\Driver\Sysctl\SysctlInterface;
 use Boson\Component\CpuInfo\InstructionSet;
 
 /**
- * Reads the CPU information of macOS and BSD using the sysctl,
- * the first existing key of each list is used.
+ * Reads the CPU information of macOS and BSD using the sysctl.
  */
 final readonly class SysctlDriver implements
     NameDriverInterface,
@@ -44,8 +43,7 @@ final readonly class SysctlDriver implements
     private const string APPLE_SILICON_KEY = 'hw.optional.arm64';
 
     /**
-     * The ARM features of macOS, the first existing key of each list
-     * is used (the "FEAT_*" keys exist since macOS 12).
+     * The ARM features of macOS (the "FEAT_*" keys exist since macOS 12).
      *
      * @var array<non-empty-string, list<non-empty-string>>
      */
@@ -70,6 +68,9 @@ final readonly class SysctlDriver implements
     private const array THREADS_KEYS = ['hw.logicalcpu', 'hw.ncpu'];
 
     public function __construct(
+        /**
+         * @internal the source of the values is replaceable for the testing purposes only
+         */
         private SysctlInterface $sysctl = new LibcSysctl(),
     ) {}
 

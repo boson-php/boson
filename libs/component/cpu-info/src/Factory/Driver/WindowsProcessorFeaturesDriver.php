@@ -11,8 +11,7 @@ use Boson\Component\CpuInfo\Factory\Driver\WindowsSysInfo\ProcessorFeaturesInter
 use Boson\Component\CpuInfo\InstructionSet;
 
 /**
- * Reads the instruction sets of the ARM processors of Windows,
- * the x86 ones are detected by the {@see CpuIdDriver}.
+ * Reads the instruction sets of the ARM processors of Windows.
  */
 final readonly class WindowsProcessorFeaturesDriver implements InstructionSetsDriverInterface
 {
@@ -30,6 +29,9 @@ final readonly class WindowsProcessorFeaturesDriver implements InstructionSetsDr
     ];
 
     public function __construct(
+        /**
+         * @internal the source of the values is replaceable for the testing purposes only
+         */
         private ProcessorFeaturesInterface $features = new Kernel32ProcessorFeatures(),
     ) {}
 

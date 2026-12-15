@@ -22,9 +22,6 @@ final readonly class Libc
     private \FFI $ffi;
 
     /**
-     * The functions are looked up among the symbols already loaded into
-     * the process, PHP is linked against the libc.
-     *
      * @throws EnvironmentException in case of the FFI extension
      *         is not available
      * @throws FFIException in case of the functions cannot be found

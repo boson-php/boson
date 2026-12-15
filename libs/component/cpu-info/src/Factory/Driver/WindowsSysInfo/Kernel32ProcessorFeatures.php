@@ -8,9 +8,7 @@ use FFI\Env\Runtime;
 use FFI\Exception as FFIException;
 
 /**
- * Checks the processor features using the kernel32 library,
- * the unavailable library (like on any OS except Windows)
- * checks nothing.
+ * Checks the processor features using the kernel32 library.
  *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\CpuInfo

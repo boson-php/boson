@@ -9,6 +9,9 @@ use Boson\Component\CpuInfo\Factory\Driver\LinuxProcCpuInfo\ArmProcessorTable;
 use Boson\Component\CpuInfo\Factory\Driver\LinuxProcCpuInfo\LinuxProcCpuInfoReader;
 use Boson\Component\CpuInfo\InstructionSet;
 
+/**
+ * Reads the CPU information from the "/proc/cpuinfo" file of Linux.
+ */
 final class LinuxProcCpuInfoDriver implements
     NameDriverInterface,
     VendorDriverInterface,
@@ -61,9 +64,8 @@ final class LinuxProcCpuInfoDriver implements
             return;
         }
 
-        // The name, the vendor and the instructions are taken from the first
-        // processor, the cores and the threads are counted on all sockets
-        // (the virtual machines often have one core per socket).
+        // The cores and the threads are counted on all sockets, since
+        // the virtual machines often have one core per socket
         foreach (new LinuxProcCpuInfoReader($this->pathname) as $processors) {
             foreach ($processors as $cores) {
                 foreach ($cores as $thread) {
@@ -86,7 +88,6 @@ final class LinuxProcCpuInfoDriver implements
      */
     private function loadVendorFromSegment(array $segment): void
     {
-        // Load CPU Vendor
         if ($this->vendor !== null) {
             return;
         }

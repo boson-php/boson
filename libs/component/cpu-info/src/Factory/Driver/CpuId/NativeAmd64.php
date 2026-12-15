@@ -14,10 +14,11 @@ use Boson\Component\CpuInfo\ArchitectureInterface;
 final readonly class NativeAmd64
 {
     /**
-     * The given architecture may be overridden by the environment
-     * (like the "BOSON_CPU_ARCH" variable), so the machine of the
-     * process is also checked: the x86-64 code kills the process
-     * on another CPU, and there is no way to handle it.
+     * Checks whether the x86-64 code can be executed by the process.
+     *
+     * Note: The given architecture may be overridden, so the machine
+     *       of the process is also checked, since the x86-64 code
+     *       kills the process on another CPU.
      */
     public static function isSupported(ArchitectureInterface $arch): bool
     {
