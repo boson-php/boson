@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Boson\Component\CpuInfo;
 
-use Boson\Component\CpuInfo\Architecture\Factory\GlobalsArchitectureFactory;
 use Boson\Component\CpuInfo\Factory\DefaultCentralProcessorFactory;
 
+/**
+ * Information about a central processor.
+ */
 final readonly class CentralProcessor
 {
     /**
-     * Gets list of supported processor instructions
+     * Gets the list of supported instruction sets.
      *
      * @var list<InstructionSetInterface>
      */
@@ -21,21 +23,21 @@ final readonly class CentralProcessor
      */
     public function __construct(
         /**
-         * Gets current CPU architecture type
+         * Gets the CPU architecture.
          */
         public ArchitectureInterface $arch,
         /**
-         * Gets current CPU generic vendor name.
+         * Gets the CPU vendor name.
          *
          * @var non-empty-string
          */
         public string $vendor,
         /**
-         * Gets current CPU name.
+         * Gets the CPU name.
          *
-         * @var non-empty-string|null
+         * @var non-empty-string
          */
-        public ?string $name = null,
+        public string $name,
         /**
          * Gets the number of physical CPU cores.
          *
@@ -43,10 +45,8 @@ final readonly class CentralProcessor
          */
         public int $cores = 1,
         /**
-         * Gets the number of logical CPU cores.
-         *
-         * Note: The number of logical cores can be equal to or greater
-         *       than the number of physical cores ({@see $cores}).
+         * Gets the number of logical CPU cores, which
+         * is not less than the number of {@see $cores}.
          *
          * @var int<1, max>
          */
@@ -57,25 +57,22 @@ final readonly class CentralProcessor
     }
 
     /**
-     * Detects the CPU of the current machine using the default drivers,
-     * the unavailable information is replaced with the defaults.
+     * Returns the CPU of the current machine.
      *
-     * The result is detected once and cached for the lifetime of the
-     * process, so the "BOSON_CPU_*" environment variables must be set
-     * before the first call.
+     * Note: The result is cached for the lifetime of the process.
      *
      * @api
      */
     public static function createFromGlobals(): CentralProcessor
     {
-        static $cpu = new DefaultCentralProcessorFactory(new GlobalsArchitectureFactory())
+        static $cpu = new DefaultCentralProcessorFactory()
             ->createCentralProcessor();
 
         return $cpu;
     }
 
     /**
-     * Checks if this CPU supports the given instruction set.
+     * Checks whether the CPU supports the given instruction set.
      *
      * @api
      */

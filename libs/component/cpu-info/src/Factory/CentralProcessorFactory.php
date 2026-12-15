@@ -14,25 +14,41 @@ use Boson\Component\CpuInfo\Factory\Driver\ThreadsDriverInterface;
 use Boson\Component\CpuInfo\Factory\Driver\VendorDriverInterface;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 
+/**
+ * Creates the CPU information from the values provided by the drivers.
+ */
 final readonly class CentralProcessorFactory implements CentralProcessorFactoryInterface
 {
     /**
+     * The vendor of the CPU whose real vendor is unknown.
+     *
      * @var non-empty-string
      */
     public const string DEFAULT_UNKNOWN_VENDOR = 'unknown';
 
     /**
+     * The name of the CPU whose real name is unknown, like "Generic amd64".
+     *
+     * @var non-empty-string
+     */
+    private const string GENERIC_NAME_TEMPLATE = 'Generic %s';
+
+    /**
+     * The drivers in the order of their priority.
+     *
      * @var list<object>
      */
     private array $drivers;
 
     /**
      * @param iterable<mixed, object> $drivers
-     * @param non-empty-string $unknownVendor
      */
     public function __construct(
         private ArchitectureFactoryInterface $architectureFactory,
         iterable $drivers = [],
+        /**
+         * @var non-empty-string
+         */
         private string $unknownVendor = self::DEFAULT_UNKNOWN_VENDOR,
     ) {
         $this->drivers = \iterator_to_array($drivers, false);
@@ -44,16 +60,14 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
 
         $detectedCores = $this->getCores($arch);
 
-        // The unknown count is equal to the known one: the unknown cores
-        // of the 24 threads are 24 cores rather than 1 (like the vCPUs
-        // of a virtual machine), so the CPU is not underestimated.
+        // The unknown count is equal to the known one, so the CPU is not
+        // underestimated (like the vCPUs of a virtual machine)
         [$threads, $threadsPriority] = $this->getThreads($arch)
             ?? [$detectedCores[0] ?? 1, \PHP_INT_MAX];
         [$cores, $coresPriority] = $detectedCores ?? [$threads, \PHP_INT_MAX];
 
-        // Each core runs at least one thread: if the values come from
-        // different drivers and conflict, the value of the driver with
-        // the higher priority (like the "BOSON_CPU_*" override) wins.
+        // Each core runs at least one thread, so in case of the values
+        // conflict, the one of the driver with the higher priority wins
         if ($threads < $cores && $coresPriority < $threadsPriority) {
             $threads = $cores;
         }
@@ -71,8 +85,7 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
     }
 
     /**
-     * Returns the first non-null result of the drivers in the order
-     * of their priority, a driver of another kind returns {@see null}.
+     * Returns the first non-null result of the drivers.
      *
      * @template TResult of mixed
      *
@@ -86,8 +99,8 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
     }
 
     /**
-     * Returns the first non-null result along with the priority
-     * of its driver (the lower value is the higher priority).
+     * Returns the first non-null result of the drivers along with the
+     * priority of its driver (the lower value is the higher priority).
      *
      * @template TResult of mixed
      *
@@ -119,9 +132,18 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
     }
 
     /**
+     * @return non-empty-string
+     */
+    private function getName(ArchitectureInterface $arch): string
+    {
+        return $this->tryGetName($arch)
+            ?? \sprintf(self::GENERIC_NAME_TEMPLATE, $arch->name);
+    }
+
+    /**
      * @return non-empty-string|null
      */
-    private function getName(ArchitectureInterface $arch): ?string
+    private function tryGetName(ArchitectureInterface $arch): ?string
     {
         return $this->first(static fn(object $driver): ?string => $driver instanceof NameDriverInterface
             ? $driver->tryGetName($arch)

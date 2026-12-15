@@ -28,7 +28,7 @@ final class CentralProcessorTest
             "\nCPU: %s, %s, %s, %d cores, %d threads, [%s]\n",
             $cpu->arch,
             $cpu->vendor,
-            $cpu->name ?? 'no name',
+            $cpu->name,
             $cpu->cores,
             $cpu->threads,
             \implode(', ', $cpu->instructionSets),
@@ -64,7 +64,7 @@ final class CentralProcessorTest
         }
 
         Assert::notSame($cpu->vendor, CentralProcessorFactory::DEFAULT_UNKNOWN_VENDOR);
-        Assert::notNull($cpu->name);
+        Assert::false(\str_starts_with($cpu->name, 'Generic '));
         Assert::true($cpu->isSupports(InstructionSet::NEON));
     }
 

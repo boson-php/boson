@@ -9,12 +9,10 @@ use Boson\Component\CpuInfo\Architecture\Factory\ArchitectureFactoryInterface;
 use Boson\Component\CpuInfo\ArchitectureInterface;
 use Boson\Component\CpuInfo\CentralProcessor;
 use Boson\Component\CpuInfo\Factory\CentralProcessorFactory;
-use Boson\Component\CpuInfo\Factory\CentralProcessorFactoryInterface;
 use Boson\Component\CpuInfo\Factory\DefaultCentralProcessorFactory;
 use Boson\Component\CpuInfo\Factory\Driver\EnvDriver;
 use Boson\Component\CpuInfo\Factory\Driver\InstructionSetsDriverInterface;
 use Boson\Component\CpuInfo\Factory\Driver\VendorDriverInterface;
-use Boson\Component\CpuInfo\Factory\InMemoryCentralProcessorFactory;
 use Boson\Component\CpuInfo\InstructionSet;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 use Testo\Assert;
@@ -29,7 +27,7 @@ final class CentralProcessorFactoryTest
 
         Assert::same($cpu->arch, Architecture::Amd64);
         Assert::same($cpu->vendor, CentralProcessorFactory::DEFAULT_UNKNOWN_VENDOR);
-        Assert::null($cpu->name);
+        Assert::same($cpu->name, 'Generic amd64');
         Assert::same($cpu->cores, 1);
         Assert::same($cpu->threads, 1);
         Assert::same($cpu->instructionSets, []);
@@ -69,6 +67,7 @@ final class CentralProcessorFactoryTest
         $cpu = new CentralProcessor(
             arch: Architecture::Amd64,
             vendor: 'vendor',
+            name: 'name',
             instructionSets: ['mmx' => InstructionSet::MMX, 'sse' => InstructionSet::SSE],
         );
 
@@ -247,36 +246,17 @@ final class CentralProcessorFactoryTest
         Assert::same($driver->arch, Architecture::Arm64);
     }
 
-    public function testInMemoryFactoryCreatesProcessorOnce(): void
-    {
-        $delegate = new class implements CentralProcessorFactoryInterface {
-            public int $calls = 0;
-
-            public function createCentralProcessor(): CentralProcessor
-            {
-                ++$this->calls;
-
-                return new CentralProcessor(Architecture::Amd64, 'vendor');
-            }
-        };
-
-        $factory = new InMemoryCentralProcessorFactory($delegate);
-
-        Assert::same($factory->createCentralProcessor(), $factory->createCentralProcessor());
-        Assert::same($delegate->calls, 1);
-    }
-
     public function testProcessorSupportsEqualInstructionSet(): void
     {
         $cpu = new CentralProcessor(
             arch: Architecture::Amd64,
             vendor: 'vendor',
+            name: 'name',
             instructionSets: [InstructionSet::AVX],
         );
 
         Assert::true($cpu->isSupports(InstructionSet::AVX));
-        Assert::true($cpu->isSupports(new InstructionSet('avx')));
-        Assert::true($cpu->isSupports(new InstructionSet('AVX')));
+        Assert::true($cpu->isSupports(InstructionSet::of('avx')));
         Assert::false($cpu->isSupports(InstructionSet::AVX2));
     }
 
