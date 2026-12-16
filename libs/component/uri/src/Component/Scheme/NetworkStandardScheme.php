@@ -13,9 +13,6 @@ use Boson\Component\Uri\Component\Scheme;
  * ```
  * assert(Scheme::Https->port === 443);
  * ```
- *
- * @internal this is an internal library class, please do not use it in your code
- * @psalm-internal Boson\Component\Uri
  */
 final readonly class NetworkStandardScheme extends StandardScheme
 {

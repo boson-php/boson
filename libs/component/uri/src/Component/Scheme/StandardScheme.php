@@ -11,9 +11,6 @@ use Boson\Contracts\Uri\Component\SchemeInterface;
  * A built-in (standard) scheme, available through the {@see Scheme} constants.
  *
  * @phpstan-sealed NetworkStandardScheme
- *
- * @internal this is an internal library class, please do not use it in your code
- * @psalm-internal Boson\Component\Uri
  */
 readonly class StandardScheme implements
     SchemeInterface,
