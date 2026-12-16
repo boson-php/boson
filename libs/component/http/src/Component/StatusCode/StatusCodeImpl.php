@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Component\StatusCode;
 
-use Boson\Component\Http\Component\Rfc9110Syntax;
 use Boson\Component\Http\Exception\InvalidStatusCodeException;
+use Boson\Component\Http\Internal\Validation\ReasonPhraseRule;
+use Boson\Component\Http\Internal\Validation\StatusCodeRule;
 use Boson\Contracts\Http\Component\StatusCodeInterface;
 
 /**
@@ -38,7 +39,7 @@ trait StatusCodeImpl
      */
     private static function assertCode(int $code): int
     {
-        if ($code < 100 || $code > 999) {
+        if (!StatusCodeRule::isValid($code)) {
             throw InvalidStatusCodeException::becauseStatusCodeIsOutOfRange($code);
         }
 
@@ -52,7 +53,7 @@ trait StatusCodeImpl
     private static function assertReason(int $code, ?string $reason): ?string
     {
         // The line break in the status line allows to inject a header
-        if ($reason !== null && !Rfc9110Syntax::isFieldValue($reason)) {
+        if ($reason !== null && !ReasonPhraseRule::isValid($reason)) {
             throw InvalidStatusCodeException::becauseReasonPhraseIsInvalid($code);
         }
 

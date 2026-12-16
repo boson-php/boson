@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Component\Method;
 
-use Boson\Component\Http\Component\Rfc9110Syntax;
 use Boson\Component\Http\Exception\InvalidMethodException;
+use Boson\Component\Http\Internal\Validation\MethodNameRule;
 use Boson\Contracts\Http\Component\MethodInterface;
 
 /**
@@ -37,7 +37,7 @@ trait MethodImpl
             throw InvalidMethodException::becauseMethodIsEmpty();
         }
 
-        if (!Rfc9110Syntax::isToken($name)) {
+        if (!MethodNameRule::isValid($name)) {
             throw InvalidMethodException::becauseMethodIsInvalid($name);
         }
 

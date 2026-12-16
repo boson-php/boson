@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Component\Headers;
 
-use Boson\Component\Http\Component\Rfc9110Syntax;
 use Boson\Component\Http\Exception\InvalidHeaderNameException;
 use Boson\Component\Http\Exception\InvalidHeadersException;
 use Boson\Component\Http\Exception\InvalidHeaderValueException;
+use Boson\Component\Http\Internal\Validation\HeaderNameRule;
+use Boson\Component\Http\Internal\Validation\HeaderValueRule;
 
 /**
  * Validates and normalizes the header names and values.
@@ -29,7 +30,7 @@ final readonly class HeaderNormalizer
     {
         $name = (string) $name;
 
-        if ($name === '' || !Rfc9110Syntax::isToken($name)) {
+        if (!HeaderNameRule::isValid($name)) {
             return null;
         }
 
@@ -73,7 +74,7 @@ final readonly class HeaderNormalizer
             throw InvalidHeaderValueException::becauseHeaderValueIsNotString($name, $value);
         }
 
-        if (!Rfc9110Syntax::isFieldValue($value)) {
+        if (!HeaderValueRule::isValid($value)) {
             throw InvalidHeaderValueException::becauseHeaderValueIsInvalid($name);
         }
 
