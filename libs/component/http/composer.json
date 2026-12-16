@@ -49,6 +49,9 @@
             "includes": [
                 "extension.neon"
             ]
+        },
+        "skills": {
+            "source": "resources/skills"
         }
     },
     "config": {
