@@ -7,7 +7,7 @@ namespace Boson\Component\GlobalsProvider;
 use Boson\Contracts\Http\Component\HeadersInterface;
 use Boson\Contracts\Http\RequestInterface;
 use Boson\Contracts\Uri\Component\PathInterface;
-use Boson\Contracts\Uri\UriInterface;
+use Boson\Contracts\Uri\UrlInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -154,16 +154,11 @@ final readonly class RequestServerGlobalsProvider implements ServerGlobalsProvid
     /**
      * @return array<non-empty-uppercase-string, string>
      */
-    private function getServerInfo(UriInterface $url): array
+    private function getServerInfo(UrlInterface $url): array
     {
-        $result = [];
-        $scheme = null;
+        $scheme = $url->scheme->name;
 
-        if ($url->scheme !== null) {
-            $scheme = $url->scheme->name;
-
-            $result['REQUEST_SCHEME'] = $scheme;
-        }
+        $result = ['REQUEST_SCHEME' => $scheme];
 
         if (\in_array($scheme, self::SECURE_SCHEMES, true)) {
             $result['HTTPS'] = 'on';
@@ -185,9 +180,7 @@ final readonly class RequestServerGlobalsProvider implements ServerGlobalsProvid
             $result['HTTP_HOST'] .= ':' . $port;
         }
 
-        if ($port === null && $scheme !== null) {
-            $port = self::DEFAULT_PORTS[$scheme] ?? null;
-        }
+        $port ??= self::DEFAULT_PORTS[$scheme] ?? null;
 
         if ($port !== null) {
             $result['SERVER_PORT'] = (string) $port;
