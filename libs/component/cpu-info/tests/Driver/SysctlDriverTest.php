@@ -13,9 +13,6 @@ use Testo\Core\Exception\SkipTest;
 use Testo\Data\DataSet;
 use Testo\Test;
 
-/**
- * Compares the driver with the "sysctl" command of macOS and BSD.
- */
 #[Test]
 final class SysctlDriverTest
 {
@@ -234,8 +231,6 @@ final class SysctlDriverTest
     }
 
     /**
-     * Returns the value of the first existing key.
-     *
      * @param list<non-empty-string> $keys
      *
      * @return non-empty-string

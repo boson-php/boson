@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Boson\Component\CpuInfo\Factory\Driver\WindowsSysInfo;
 
 /**
- * Checks the processor features of Windows.
- *
  * @internal this is an internal library interface, please do not use it in your code
  * @psalm-internal Boson\Component\CpuInfo
  */

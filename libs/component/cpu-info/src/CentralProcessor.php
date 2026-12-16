@@ -6,14 +6,9 @@ namespace Boson\Component\CpuInfo;
 
 use Boson\Component\CpuInfo\Factory\DefaultCentralProcessorFactory;
 
-/**
- * Information about a central processor.
- */
 final readonly class CentralProcessor
 {
     /**
-     * Gets the list of supported instruction sets.
-     *
      * @var list<InstructionSetInterface>
      */
     public array $instructionSets;
@@ -22,30 +17,23 @@ final readonly class CentralProcessor
      * @param iterable<mixed, InstructionSetInterface> $instructionSets
      */
     public function __construct(
-        /**
-         * Gets the CPU architecture.
-         */
         public ArchitectureInterface $arch,
         /**
-         * Gets the CPU vendor name.
-         *
          * @var non-empty-string
          */
         public string $vendor,
         /**
-         * Gets the CPU name.
-         *
          * @var non-empty-string
          */
         public string $name,
         /**
-         * Gets the number of physical CPU cores.
+         * The number of physical CPU cores.
          *
          * @var int<1, max>
          */
         public int $cores = 1,
         /**
-         * Gets the number of logical CPU cores, which
+         * The number of logical CPU cores, which
          * is not less than the number of {@see $cores}.
          *
          * @var int<1, max>
@@ -59,8 +47,6 @@ final readonly class CentralProcessor
     /**
      * Returns the CPU of the current machine.
      *
-     * Note: The result is cached for the lifetime of the process.
-     *
      * @api
      */
     public static function createFromGlobals(): CentralProcessor
@@ -72,8 +58,6 @@ final readonly class CentralProcessor
     }
 
     /**
-     * Checks whether the CPU supports the given instruction set.
-     *
      * @api
      */
     public function isSupports(InstructionSetInterface $instructionSet): bool

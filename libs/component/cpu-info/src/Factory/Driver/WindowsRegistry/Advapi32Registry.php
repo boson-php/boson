@@ -8,8 +8,6 @@ use FFI\Env\Runtime;
 use FFI\Exception as FFIException;
 
 /**
- * Reads the values of the HKLM registry key using the advapi32 library.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\CpuInfo
  */
@@ -37,9 +35,6 @@ final class Advapi32Registry implements RegistryInterface
      */
     private const int BUFFER_SIZE = 255;
 
-    /**
-     * The library is loaded on the first read.
-     */
     private Advapi32 $advapi32 {
         get => $this->advapi32 ??= new Advapi32();
     }
@@ -74,7 +69,6 @@ final class Advapi32Registry implements RegistryInterface
                 pcbData: \FFI::addr($size),
             );
         } catch (FFIException) {
-            // The library is loaded lazily, on the first call
             return '';
         }
 

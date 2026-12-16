@@ -11,9 +11,6 @@ use FFI\Env\Exception\EnvironmentException;
 use FFI\Exception as FFIException;
 
 /**
- * Reads the vendor (like "GenuineIntel") of the CPUID leaf 0, which
- * is the 12 characters of the EBX, EDX and ECX registers.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\CpuInfo\Factory\Driver
  */
@@ -67,7 +64,6 @@ final readonly class VendorDetector
             $vendor .= \pack('V', self::toInt($read()));
         }
 
-        // The vendor is the printable ASCII characters
         if (\preg_match('/^[\x20-\x7E]+$/', $vendor) !== 1) {
             return null;
         }

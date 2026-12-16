@@ -6,10 +6,6 @@ namespace Boson\Component\CpuInfo\Tests\Stub;
 
 use Boson\Component\Pasm\ExecutorInterface;
 
-/**
- * Records the compiled machine code without executing it, the
- * compiled function returns the given result.
- */
 final class RecordingExecutor implements ExecutorInterface
 {
     /**

@@ -10,9 +10,6 @@ use FFI\CData;
 use FFI\Env\Runtime;
 use FFI\Exception as FFIException;
 
-/**
- * Reads the number of the CPU cores and threads of Windows.
- */
 final class WindowsSysInfoDriver implements
     ThreadsDriverInterface,
     CoresDriverInterface
@@ -22,9 +19,6 @@ final class WindowsSysInfoDriver implements
      */
     private const int RELATION_PROCESSOR_CORE = 0x00;
 
-    /**
-     * The group number to count the processors of all groups.
-     */
     private const int ALL_PROCESSOR_GROUPS = 0xFFFF;
 
     private Kernel32 $kernel32 {
@@ -40,7 +34,6 @@ final class WindowsSysInfoDriver implements
         try {
             $threads = $this->kernel32->GetActiveProcessorCount(self::ALL_PROCESSOR_GROUPS);
         } catch (FFIException) {
-            // The library is loaded lazily, on the first call
             return null;
         }
 
@@ -91,8 +84,6 @@ final class WindowsSysInfoDriver implements
     }
 
     /**
-     * Each processor core is described by one variable-sized record.
-     *
      * @return int<1, max>|null
      */
     private function countRecords(CData $buffer, int $length): ?int

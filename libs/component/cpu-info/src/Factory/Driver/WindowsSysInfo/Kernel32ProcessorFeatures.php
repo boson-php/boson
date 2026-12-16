@@ -8,16 +8,11 @@ use FFI\Env\Runtime;
 use FFI\Exception as FFIException;
 
 /**
- * Checks the processor features using the kernel32 library.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\CpuInfo
  */
 final class Kernel32ProcessorFeatures implements ProcessorFeaturesInterface
 {
-    /**
-     * The library is loaded on the first check.
-     */
     private Kernel32 $kernel32 {
         get => $this->kernel32 ??= new Kernel32();
     }

@@ -10,9 +10,6 @@ use Boson\Component\CpuInfo\Factory\Driver\Sysctl\LibcSysctl;
 use Boson\Component\CpuInfo\Factory\Driver\Sysctl\SysctlInterface;
 use Boson\Component\CpuInfo\InstructionSet;
 
-/**
- * Reads the CPU information of macOS and BSD using the sysctl.
- */
 final readonly class SysctlDriver implements
     NameDriverInterface,
     VendorDriverInterface,
@@ -21,29 +18,30 @@ final readonly class SysctlDriver implements
     InstructionSetsDriverInterface
 {
     /**
-     * The "hw.model" of macOS is the model of the Mac (like "MacBookPro18,3"),
-     * so the "machdep.cpu.brand_string" goes first.
+     * Note: The "hw.model" of macOS is the model of the Mac (like
+     *       "MacBookPro18,3"), so it is the last one.
      *
      * @var list<non-empty-string>
      */
     private const array NAME_KEYS = ['machdep.cpu.brand_string', 'hw.model'];
 
     /**
-     * Exists on the Intel Macs only.
+     * The keys exist on the Intel Macs only.
      *
      * @var list<non-empty-string>
      */
     private const array VENDOR_KEYS = ['machdep.cpu.vendor'];
 
     /**
-     * The Apple Silicon has no vendor key.
+     * The key of the flag of the Apple Silicon, which has no vendor key.
      *
      * @var non-empty-string
      */
     private const string APPLE_SILICON_KEY = 'hw.optional.arm64';
 
     /**
-     * The ARM features of macOS (the "FEAT_*" keys exist since macOS 12).
+     * The keys of the ARM features of macOS by the name of the instruction
+     * set (the "FEAT_*" keys exist since macOS 12).
      *
      * @var array<non-empty-string, list<non-empty-string>>
      */
@@ -54,15 +52,11 @@ final readonly class SysctlDriver implements
     ];
 
     /**
-     * macOS and FreeBSD.
-     *
      * @var list<non-empty-string>
      */
     private const array CORES_KEYS = ['hw.physicalcpu', 'kern.smp.cores'];
 
     /**
-     * macOS and BSD.
-     *
      * @var list<non-empty-string>
      */
     private const array THREADS_KEYS = ['hw.logicalcpu', 'hw.ncpu'];

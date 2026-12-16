@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Boson\Component\CpuInfo\Factory\Driver\Sysctl;
 
 /**
- * Reads the system information of macOS and BSD by its name.
- *
  * @internal this is an internal library interface, please do not use it in your code
  * @psalm-internal Boson\Component\CpuInfo
  */

@@ -10,8 +10,6 @@ final readonly class InMemorySysctl implements SysctlInterface
 {
     public function __construct(
         /**
-         * The raw bytes of the values by their keys.
-         *
          * @var array<non-empty-string, string>
          */
         private array $values = [],

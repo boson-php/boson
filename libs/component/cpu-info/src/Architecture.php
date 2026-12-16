@@ -180,8 +180,6 @@ final readonly class Architecture implements ArchitectureInterface
     /**
      * Returns the architecture of the current machine.
      *
-     * Note: The result is cached for the lifetime of the process.
-     *
      * @api
      */
     public static function createFromGlobals(): ArchitectureInterface
@@ -193,10 +191,6 @@ final readonly class Architecture implements ArchitectureInterface
     }
 
     /**
-     * Translates a string value into the corresponding {@see Architecture}
-     * case, if any. If there is no matching case defined,
-     * it will return {@see null}.
-     *
      * @api
      */
     public static function tryFrom(string $value): ?ArchitectureInterface
@@ -205,10 +199,6 @@ final readonly class Architecture implements ArchitectureInterface
     }
 
     /**
-     * Translates a string value into the corresponding {@see Architecture}
-     * case, if any. If there is no matching case defined,
-     * it will throw {@see \ValueError}.
-     *
      * @api
      *
      * @throws \ValueError if there is no matching case defined
@@ -271,8 +261,6 @@ final readonly class Architecture implements ArchitectureInterface
         }
 
         /**
-         * The set of the created (and still referenced) architectures.
-         *
          * Note: The value must not be the architecture itself, otherwise
          *       the entry keeps its own key alive until the cycle collection.
          *

@@ -6,9 +6,6 @@ namespace Boson\Component\CpuInfo\Factory\Driver;
 
 use Boson\Component\CpuInfo\ArchitectureInterface;
 
-/**
- * Reads the CPU information from the environment variables.
- */
 final readonly class EnvDriver implements
     NameDriverInterface,
     VendorDriverInterface,
@@ -54,9 +51,6 @@ final readonly class EnvDriver implements
         private array $threadsEnvVariableNames = [],
     ) {}
 
-    /**
-     * Creates the driver which reads the default override variables.
-     */
     public static function createForOverrideEnvVariables(): self
     {
         return new self(

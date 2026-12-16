@@ -13,8 +13,6 @@ use Boson\Component\CpuInfo\ArchitectureInterface;
 final readonly class GenericArchitectureFactory implements ArchitectureFactoryInterface
 {
     /**
-     * The name of the architecture whose machine type is unknown.
-     *
      * @var non-empty-string
      */
     public const string DEFAULT_ARCH_NAME = 'Unknown';

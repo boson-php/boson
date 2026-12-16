@@ -9,9 +9,6 @@ use Boson\Component\CpuInfo\Factory\Driver\LinuxProcCpuInfo\ArmProcessorTable;
 use Boson\Component\CpuInfo\Factory\Driver\LinuxProcCpuInfo\LinuxProcCpuInfoReader;
 use Boson\Component\CpuInfo\InstructionSet;
 
-/**
- * Reads the CPU information from the "/proc/cpuinfo" file of Linux.
- */
 final class LinuxProcCpuInfoDriver implements
     NameDriverInterface,
     VendorDriverInterface,

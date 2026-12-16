@@ -16,9 +16,9 @@ final readonly class NativeAmd64
     /**
      * Checks whether the x86-64 code can be executed by the process.
      *
-     * Note: The given architecture may be overridden, so the machine
-     *       of the process is also checked, since the x86-64 code
-     *       kills the process on another CPU.
+     * Note: The result is {@see false} on any other machine even if the
+     *       given architecture is x86-64 (like the overridden one), since
+     *       the x86-64 code kills the process on another CPU.
      */
     public static function isSupported(ArchitectureInterface $arch): bool
     {

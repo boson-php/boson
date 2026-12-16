@@ -12,8 +12,6 @@ use FFI\Exception as FFIException;
 use FFI\ParserException;
 
 /**
- * Bindings of the libc system information functions of macOS and BSD.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\CpuInfo\Factory\Driver
  */
@@ -47,8 +45,6 @@ final readonly class Libc
     }
 
     /**
-     * Retrieves the system information by its name.
-     *
      * @link https://man.freebsd.org/cgi/man.cgi?query=sysctlbyname
      *
      * @param non-empty-string $name

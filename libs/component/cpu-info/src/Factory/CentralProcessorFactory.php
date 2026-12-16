@@ -14,21 +14,14 @@ use Boson\Component\CpuInfo\Factory\Driver\ThreadsDriverInterface;
 use Boson\Component\CpuInfo\Factory\Driver\VendorDriverInterface;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 
-/**
- * Creates the CPU information from the values provided by the drivers.
- */
 final readonly class CentralProcessorFactory implements CentralProcessorFactoryInterface
 {
     /**
-     * The vendor of the CPU whose real vendor is unknown.
-     *
      * @var non-empty-string
      */
     public const string DEFAULT_UNKNOWN_VENDOR = 'unknown';
 
     /**
-     * The name of the CPU whose real name is unknown, like "Generic amd64".
-     *
      * @var non-empty-string
      */
     private const string GENERIC_NAME_TEMPLATE = 'Generic %s';
@@ -85,8 +78,6 @@ final readonly class CentralProcessorFactory implements CentralProcessorFactoryI
     }
 
     /**
-     * Returns the first non-null result of the drivers.
-     *
      * @template TResult of mixed
      *
      * @param \Closure(object):(TResult|null) $detect

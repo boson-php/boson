@@ -176,9 +176,6 @@ final class CentralProcessorFactoryTest
     }
 
     /**
-     * The first driver overrides one count, the second one
-     * detects the other count.
-     *
      * @param 'cores'|'threads' $override
      */
     private static function withConflict(string $override, string $overridden, string $detected): CentralProcessor

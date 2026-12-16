@@ -210,10 +210,6 @@ final readonly class InstructionSet implements InstructionSetInterface
     ];
 
     /**
-     * Translates a string value into the corresponding {@see InstructionSet}
-     * case, if any. If there is no matching case defined,
-     * it will return {@see null}.
-     *
      * @api
      */
     public static function tryFrom(string $value): ?InstructionSetInterface
@@ -222,10 +218,6 @@ final readonly class InstructionSet implements InstructionSetInterface
     }
 
     /**
-     * Translates a string value into the corresponding {@see InstructionSet}
-     * case, if any. If there is no matching case defined,
-     * it will throw {@see \ValueError}.
-     *
      * @api
      *
      * @throws \ValueError if there is no matching case defined
@@ -288,8 +280,6 @@ final readonly class InstructionSet implements InstructionSetInterface
         }
 
         /**
-         * The set of the created (and still referenced) instruction sets.
-         *
          * Note: The value must not be the instruction set itself, otherwise
          *       the entry keeps its own key alive until the cycle collection.
          *

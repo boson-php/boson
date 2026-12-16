@@ -28,9 +28,6 @@ use Boson\Component\Pasm\ExecutorInterface;
 use FFI\Env\Exception\EnvironmentException;
 use FFI\Exception as FFIException;
 
-/**
- * Reads the CPU information using the CPUID instruction.
- */
 final readonly class CpuIdDriver implements
     InstructionSetsDriverInterface,
     VendorDriverInterface

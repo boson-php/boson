@@ -8,8 +8,6 @@ use FFI\Env\Runtime;
 use FFI\Exception as FFIException;
 
 /**
- * Reads the system information using the libc.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\CpuInfo
  */

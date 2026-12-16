@@ -182,10 +182,6 @@ final class DetectorMachineCodeTest
         Assert::string($executor->code[0])->contains("\x25" . $state . "\x3D" . $state);
     }
 
-    /**
-     * Each register of the vendor is read by its own function, which
-     * preserves the rbx overwritten by the CPUID.
-     */
     public function testVendorCodeIsDecoded(): void
     {
         $executor = new RecordingExecutor();

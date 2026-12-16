@@ -8,9 +8,6 @@ use Boson\Component\CpuInfo\ArchitectureInterface;
 use Boson\Component\CpuInfo\Factory\Driver\WindowsRegistry\Advapi32Registry;
 use Boson\Component\CpuInfo\Factory\Driver\WindowsRegistry\RegistryInterface;
 
-/**
- * Reads the CPU vendor and name from the Windows registry.
- */
 final readonly class WindowsRegistryDriver implements
     VendorDriverInterface,
     NameDriverInterface
