@@ -2,12 +2,3 @@ parameters:
   scanFiles:
     # The enum-like constants are declared by the define() calls
     - resources/stubs/constants.stub
-  dynamicConstantNames:
-    # A predefined case is of the type its class constant declares,
-    # not of the internal class that implements it
-    - Boson\Component\OsInfo\Family::Windows
-    - Boson\Component\OsInfo\Family::Linux
-    - Boson\Component\OsInfo\Family::Unix
-    - Boson\Component\OsInfo\Family::BSD
-    - Boson\Component\OsInfo\Family::Solaris
-    - Boson\Component\OsInfo\Family::Darwin
