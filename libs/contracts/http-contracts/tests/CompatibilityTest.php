@@ -6,6 +6,7 @@ namespace Boson\Contracts\Http\Tests;
 
 use Boson\Contracts\Http\Component\HeadersInterface;
 use Boson\Contracts\Http\Component\MethodInterface;
+use Boson\Contracts\Http\Component\ProtocolInterface;
 use Boson\Contracts\Http\Component\StatusCode\StatusCodeCategoryInterface;
 use Boson\Contracts\Http\Component\StatusCodeInterface;
 use Boson\Contracts\Http\Exception\HttpExceptionInterface;
@@ -174,6 +175,32 @@ final class CompatibilityTest
     {
         Assert::true(\is_subclass_of(MethodInterface::class, StringValueObjectInterface::class));
         Assert::true(\is_subclass_of(MethodInterface::class, \Stringable::class));
+    }
+
+    #[ExpectNoAssertions]
+    public function testProtocolInterfaceCompatibility(): void
+    {
+        new class implements ProtocolInterface {
+            public string $name {
+                get {}
+            }
+
+            public ?string $version {
+                get {}
+            }
+
+            public function equals(mixed $other): bool {}
+
+            public function toString(): string {}
+
+            public function __toString(): string {}
+        };
+    }
+
+    public function testProtocolInterfaceIsStringableStringValueObject(): void
+    {
+        Assert::true(\is_subclass_of(ProtocolInterface::class, StringValueObjectInterface::class));
+        Assert::true(\is_subclass_of(ProtocolInterface::class, \Stringable::class));
     }
 
     #[ExpectNoAssertions]
