@@ -24,13 +24,6 @@ final class InvalidStatusCodeException extends InvalidComponentArgumentException
         return new self(\sprintf($message, $code));
     }
 
-    public static function becauseStatusCodeIsBuiltIn(int $code): self
-    {
-        $message = 'HTTP status code %d is predefined, use the StatusCode::of() to get it';
-
-        return new self(\sprintf($message, $code));
-    }
-
     public static function becauseStatusCodeIsNotRedirection(int $code): self
     {
         $message = 'HTTP status code of the redirect must be a redirection (3xx) one, but %d given';

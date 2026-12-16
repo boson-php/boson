@@ -20,27 +20,22 @@ final readonly class Method implements MethodInterface
 {
     use MethodImpl;
 
+    public ?bool $isIdempotent;
+
+    public ?bool $isSafe;
+
     /**
-     * Creates the non-standard method, the predefined one
-     * is provided by the {@see Method::of()}.
+     * Creates the method with the given name and semantics.
      *
      * ```
-     * new Method('PROPFIND'); // OK
-     * new Method('GET');      // InvalidMethodException
+     * new Method('PROPFIND', isIdempotent: true, isSafe: true);
      * ```
      *
      * @throws InvalidMethodException in case of the name is not a token
-     *         or the name of a predefined method is passed
      */
     public function __construct(string $name, ?bool $isIdempotent = null, ?bool $isSafe = null)
     {
-        $normalized = self::normalizeName($name);
-
-        if (self::tryFrom($normalized) !== null) {
-            throw InvalidMethodException::becauseMethodIsBuiltIn($normalized);
-        }
-
-        $this->name = $normalized;
+        $this->name = self::normalizeNameOrFail($name);
         $this->isIdempotent = $isIdempotent;
         $this->isSafe = $isSafe;
     }
@@ -738,36 +733,35 @@ final readonly class Method implements MethodInterface
     }
 
     /**
-     * Returns the given method, the predefined one by its name,
-     * or the non-standard one.
+     * Returns the method by its name. The same name is the same method.
      *
      * ```
-     * Method::of('post');     // Method::Post
-     * Method::of('propfind'); // new Method('PROPFIND')
+     * assert(Method::of('post') === Method::Post);
+     * assert(Method::of('propfind') === Method::of('PROPFIND'));
      * ```
      *
-     * The non-standard method is reused while it is referenced
-     * somewhere, so the same name returns the same instance:
+     * A non-standard method may be defined by the function:
      *
      * ```
-     * $method = Method::of('PROPFIND');
-     *
-     * assert(Method::of('PROPFIND') === $method);
-     * assert(Method::of('propfind') === $method);
+     * $method = Method::of('PROPFIND', static fn(Method $base) => new Method(
+     *     name: $base->name,
+     *     isIdempotent: true,
+     *     isSafe: true,
+     * ));
      * ```
      *
      * @api
      *
+     * @param (\Closure(self): MethodInterface)|null $otherwise defines the
+     *        method which is neither predefined nor defined yet
+     *
      * @throws InvalidMethodException in case of the method name is not a token
      */
-    public static function of(\Stringable|string $method): MethodInterface
+    public static function of(\Stringable|string $method, ?\Closure $otherwise = null): MethodInterface
     {
         if ($method instanceof MethodInterface) {
             return $method;
         }
-
-        /** @var \WeakMap<self, true> $created */
-        static $created = new \WeakMap();
 
         $name = (string) $method;
         $known = self::tryFrom($name);
@@ -775,6 +769,9 @@ final readonly class Method implements MethodInterface
         if ($known !== null) {
             return $known;
         }
+
+        /** @var \WeakMap<MethodInterface, true> $created */
+        static $created = new \WeakMap();
 
         $name = \strtoupper($name);
 
@@ -784,8 +781,20 @@ final readonly class Method implements MethodInterface
             }
         }
 
-        $created[$existing = new self($name)] = true;
+        $created[$result = self::create(new self($name), $otherwise)] = true;
 
-        return $existing;
+        return $result;
+    }
+
+    /**
+     * @param (\Closure(self): MethodInterface)|null $otherwise
+     */
+    private static function create(self $base, ?\Closure $otherwise): MethodInterface
+    {
+        if ($otherwise === null) {
+            return $base;
+        }
+
+        return $otherwise($base);
     }
 }

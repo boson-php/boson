@@ -23,25 +23,21 @@ trait MethodImpl
      */
     public readonly string $name;
 
-    public readonly ?bool $isIdempotent;
-
-    public readonly ?bool $isSafe;
-
     /**
      * @return non-empty-uppercase-string
      * @throws InvalidMethodException in case of the name is not a token
      */
-    private static function normalizeName(string $name): string
+    private static function normalizeNameOrFail(string $name): string
     {
+        if (MethodNameRule::isValid($name)) {
+            return \strtoupper($name);
+        }
+
         if ($name === '') {
             throw InvalidMethodException::becauseMethodIsEmpty();
         }
 
-        if (!MethodNameRule::isValid($name)) {
-            throw InvalidMethodException::becauseMethodIsInvalid($name);
-        }
-
-        return \strtoupper($name);
+        throw InvalidMethodException::becauseMethodIsInvalid($name);
     }
 
     public function equals(mixed $other): bool

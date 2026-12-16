@@ -7,6 +7,7 @@ namespace Boson\Component\Http\Component;
 use Boson\Component\Http\Component\StatusCode\StatusCodeCategory;
 use Boson\Component\Http\Component\StatusCode\StatusCodeImpl;
 use Boson\Component\Http\Exception\InvalidStatusCodeException;
+use Boson\Contracts\Http\Component\StatusCode\StatusCodeCategoryInterface;
 use Boson\Contracts\Http\Component\StatusCodeInterface;
 
 require_once __DIR__ . '/StatusCode/constants.php';
@@ -16,35 +17,47 @@ require_once __DIR__ . '/StatusCode/constants.php';
  *
  * Note: Impossible to implement via native PHP enum due to lack of support
  *       for properties: https://externals.io/message/126332
+ *
+ * @template-implements StatusCodeInterface<int<100, 999>>
  */
 final readonly class StatusCode implements StatusCodeInterface
 {
     use StatusCodeImpl;
 
+    public ?string $reason;
+
+    public ?StatusCodeCategoryInterface $category;
+
     /**
-     * Creates the non-standard status code, the predefined one
-     * is provided by the {@see StatusCode::of()}.
+     * Creates the status code with the given code,
+     * reason phrase and category.
      *
      * ```
-     * new StatusCode(298, 'Custom'); // OK
-     * new StatusCode(200, 'Fine');   // InvalidStatusCodeException
+     * new StatusCode(298, 'Custom');
+     * new StatusCode(404, 'Failure', StatusCodeCategory::ClientError);
      * ```
      *
      * @throws InvalidStatusCodeException in case of the code is not
-     *         a three-digit integer, the code of a predefined status
-     *         code is passed, or the reason phrase contains the
+     *         a three-digit integer or the reason phrase contains the
      *         prohibited characters (like the line break)
      */
-    public function __construct(int $code, ?string $reason = null)
+    public function __construct(int $code, ?string $reason = null, ?StatusCodeCategoryInterface $category = null)
     {
-        $this->code = self::assertCode($code);
+        self::assertValidCode($code);
+        self::assertValidReason($code, $reason);
 
-        if (self::tryFrom($code) !== null) {
-            throw InvalidStatusCodeException::becauseStatusCodeIsBuiltIn($code);
+        $this->code = $code;
+        $this->reason = $reason;
+        $this->category = $category;
+    }
+
+    public function __toString(): string
+    {
+        if ($this->reason === null || $this->reason === '') {
+            return (string) $this->code;
         }
 
-        $this->reason = self::assertReason($code, $reason);
-        $this->category = StatusCodeCategory::tryFromHttpStatusCode($code);
+        return \sprintf('%d %s', $this->code, $this->reason);
     }
 
     /**
@@ -1655,36 +1668,37 @@ final readonly class StatusCode implements StatusCodeInterface
     }
 
     /**
-     * Returns the given status code, the predefined one by its code,
-     * or the non-standard one.
+     * Returns the status code by its code. The same
+     * code is the same status code.
      *
      * ```
-     * StatusCode::of(404); // StatusCode::NotFound
-     * StatusCode::of(298); // new StatusCode(298)
+     * assert(StatusCode::of(404) === StatusCode::NotFound);
+     * assert(StatusCode::of(298) === StatusCode::of(298));
      * ```
      *
-     * The non-standard status code is reused while it is referenced
-     * somewhere, so the same code returns the same instance:
+     * A non-standard status code may be defined by the function:
      *
      * ```
-     * $status = StatusCode::of(298);
-     *
-     * assert(StatusCode::of(298) === $status);
+     * $status = StatusCode::of(298, static fn(StatusCode $base) => new StatusCode(
+     *     code: $base->code,
+     *     reason: 'Custom',
+     *     category: $base->category,
+     * ));
      * ```
      *
      * @api
      *
+     * @param (\Closure(self): StatusCodeInterface)|null $otherwise defines
+     *        the status code which is neither predefined nor defined yet
+     *
      * @throws InvalidStatusCodeException in case of the code is not
      *         a three-digit integer
      */
-    public static function of(StatusCodeInterface|int $status): StatusCodeInterface
+    public static function of(StatusCodeInterface|int $status, ?\Closure $otherwise = null): StatusCodeInterface
     {
         if ($status instanceof StatusCodeInterface) {
             return $status;
         }
-
-        /** @var \WeakMap<self, true> $created */
-        static $created = new \WeakMap();
 
         $known = self::tryFrom($status);
 
@@ -1692,14 +1706,31 @@ final readonly class StatusCode implements StatusCodeInterface
             return $known;
         }
 
+        /** @var \WeakMap<StatusCodeInterface, true> $created */
+        static $created = new \WeakMap();
+
         foreach ($created as $existing => $_) {
             if ($existing->code === $status) {
                 return $existing;
             }
         }
 
-        $created[$existing = new self($status)] = true;
+        $base = new self($status, category: StatusCodeCategory::tryFromHttpStatusCode($status));
 
-        return $existing;
+        $created[$result = self::create($base, $otherwise)] = true;
+
+        return $result;
+    }
+
+    /**
+     * @param (\Closure(self): StatusCodeInterface)|null $otherwise
+     */
+    private static function create(self $base, ?\Closure $otherwise): StatusCodeInterface
+    {
+        if ($otherwise === null) {
+            return $base;
+        }
+
+        return $otherwise($base);
     }
 }

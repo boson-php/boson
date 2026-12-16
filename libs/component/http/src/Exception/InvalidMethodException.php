@@ -17,11 +17,4 @@ final class InvalidMethodException extends InvalidComponentArgumentException
 
         return new self(\sprintf($message, self::escape($method)));
     }
-
-    public static function becauseMethodIsBuiltIn(string $method): self
-    {
-        $message = 'HTTP method "%s" is predefined, use the Method::of() to get it';
-
-        return new self(\sprintf($message, \strtoupper($method)));
-    }
 }

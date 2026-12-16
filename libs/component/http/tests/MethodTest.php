@@ -37,9 +37,6 @@ final class MethodTest
         Assert::same((string) $method, $method->name);
     }
 
-    /**
-     * The behaviour of the non-standard method is not known.
-     */
     public function testIsBuiltin(): void
     {
         Assert::true(Method::isBuiltin('GET'));
@@ -57,9 +54,6 @@ final class MethodTest
         Assert::null(Method::tryFrom('PROPFIND'));
     }
 
-    /**
-     * The case of the predefined method is normalized.
-     */
     #[DataSet(['get', Method::Get])]
     #[DataSet(['Post', Method::Post])]
     #[DataSet(['patch', Method::Patch])]
@@ -83,24 +77,19 @@ final class MethodTest
         Assert::true($method->equals(Method::of('PROPFIND')));
     }
 
-    /**
-     * The predefined method created by the constructor would lose
-     * its semantics (like the "isSafe"), so it is rejected.
-     */
     #[DataSet(['GET'], 'uppercase')]
     #[DataSet(['get'], 'lowercase')]
-    public function testPredefinedMethodIsRejectedByConstructor(string $name): never
+    public function testMethodWithPredefinedNameIsCreated(string $name): void
     {
-        Expect::exception(InvalidMethodException::class)
-            ->withMessageContaining('Method::of()');
+        $method = new Method($name);
 
-        new Method($name);
+        Assert::same($method->name, 'GET');
+        Assert::null($method->isIdempotent);
+        Assert::null($method->isSafe);
+        Assert::notSame($method, Method::Get);
+        Assert::true($method->equals(Method::Get));
     }
 
-    /**
-     * The same non-standard method is the same instance, so the methods
-     * provided by the {@see Method::of()} are comparable by the identity.
-     */
     public function testNonStandardMethodIsReused(): void
     {
         $method = Method::of('PROPFIND');
@@ -108,6 +97,7 @@ final class MethodTest
         Assert::same(Method::of('PROPFIND'), $method);
         Assert::same(Method::of('propfind'), $method);
         Assert::notSame(Method::of('MKCOL'), $method);
+        Assert::notSame(new Method('PROPFIND'), $method);
     }
 
     public function testUnusedNonStandardMethodIsNotKept(): void
@@ -117,6 +107,43 @@ final class MethodTest
         // Freed right after the last reference is removed,
         // without waiting for the cycle collector
         Assert::null($reference->get());
+    }
+
+    public function testNonStandardMethodIsCreatedByFunction(): void
+    {
+        $method = Method::of('report', static fn(Method $base): Method => new Method(
+            name: $base->name,
+            isIdempotent: true,
+            isSafe: true,
+        ));
+
+        Assert::same($method->name, 'REPORT');
+        Assert::true($method->isIdempotent);
+        Assert::true($method->isSafe);
+        Assert::same(Method::of('REPORT'), $method);
+    }
+
+    public function testReusedMethodIsNotCreatedAgain(): void
+    {
+        $method = Method::of('SEARCH');
+
+        $actual = Method::of('SEARCH', static function (): never {
+            Assert::fail('The function must not be called');
+        });
+
+        Assert::same($actual, $method);
+    }
+
+    public function testPredefinedMethodIsNotReplaced(): void
+    {
+        $otherwise = static function (): never {
+            Assert::fail('The function must not be called');
+        };
+
+        $given = new Method('PROPFIND');
+
+        Assert::same(Method::of('post', $otherwise), Method::Post);
+        Assert::same(Method::of($given, $otherwise), $given);
     }
 
     public function testNonStandardMethodSemantics(): void
