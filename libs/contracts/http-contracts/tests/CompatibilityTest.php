@@ -190,12 +190,15 @@ final class CompatibilityTest
             public function equals(mixed $other): bool {}
 
             public function toInteger(): int {}
+
+            public function __toString(): string {}
         };
     }
 
-    public function testStatusCodeInterfaceIsIntValueObject(): void
+    public function testStatusCodeInterfaceIsStringableIntValueObject(): void
     {
         Assert::true(\is_subclass_of(StatusCodeInterface::class, IntValueObjectInterface::class));
+        Assert::true(\is_subclass_of(StatusCodeInterface::class, \Stringable::class));
     }
 
     #[ExpectNoAssertions]

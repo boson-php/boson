@@ -16,7 +16,7 @@ use Boson\Contracts\ValueObject\IntValueObjectInterface;
  *
  * @template-extends IntValueObjectInterface<int<100, 999>>
  */
-interface StatusCodeInterface extends IntValueObjectInterface
+interface StatusCodeInterface extends IntValueObjectInterface, \Stringable
 {
     /**
      * Gets an integer value of the status code (e.g., `200`, `404`).
@@ -37,4 +37,11 @@ interface StatusCodeInterface extends IntValueObjectInterface
      * @link https://httpwg.org/specs/rfc9110.html#status.codes
      */
     public ?string $reason { get; }
+
+    /**
+     * Returns a string representation of a status code
+     *
+     * @return non-empty-string
+     */
+    public function __toString(): string;
 }
