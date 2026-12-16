@@ -80,9 +80,6 @@ final readonly class ObservableWeakMap implements
     }
 
     /**
-     * Returns the value associated with the key, or {@see null} in case
-     * of the key is not in the map.
-     *
      * @api
      *
      * @param TKey $key
@@ -99,8 +96,6 @@ final readonly class ObservableWeakMap implements
     }
 
     /**
-     * Checks whether the key is in the map.
-     *
      * @api
      *
      * @param TKey $key

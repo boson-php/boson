@@ -77,8 +77,6 @@ final readonly class ObservableWeakSet implements
     }
 
     /**
-     * Checks whether the object is in the set.
-     *
      * @api
      *
      * @param TEntry $entry

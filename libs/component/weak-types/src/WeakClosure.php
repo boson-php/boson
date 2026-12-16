@@ -38,22 +38,13 @@ use Boson\Component\WeakType\Exception\ObjectReleasedException;
 final readonly class WeakClosure
 {
     /**
-     * The weak reference to the bound object, or {@see null} in case of
-     * the closure has no bound object.
-     *
      * @var \WeakReference<object>|null
      */
     private ?\WeakReference $object;
 
-    /**
-     * The type of the bound object, used for the error message.
-     */
     private string $type;
 
     private function __construct(
-        /**
-         * The closure, which does not refer to the bound object.
-         */
         private \Closure $callback,
         ?object $object = null,
     ) {
@@ -155,9 +146,6 @@ final readonly class WeakClosure
     }
 
     /**
-     * Converts the closure to the one, which does not refer to the bound
-     * object, and receives the object and the arguments instead.
-     *
      * Note: The arguments are passed as the array, otherwise a named
      *       argument conflicts with the parameter of the closure.
      *
@@ -177,8 +165,7 @@ final readonly class WeakClosure
      */
     private static function unbindAnonymous(\Closure $callback): \Closure
     {
-        // A closure using the "$this" cannot be unbound, so it is
-        // rebound to a dummy object instead. The scope is preserved.
+        // A closure using the "$this" cannot be unbound
         $callback = $callback->bindTo(new \stdClass());
 
         return static fn(object $object, array $args): mixed
@@ -186,13 +173,11 @@ final readonly class WeakClosure
     }
 
     /**
-     * The method closure cannot be rebound to another object, so the
-     * method is called by the reflection instead.
-     *
      * @return \Closure(object, array<array-key, mixed>):mixed
      */
     private static function unbindMethod(\ReflectionFunction $function): \Closure
     {
+        // The method closure cannot be rebound to another object
         $name = $function->getName();
 
         // @phpstan-ignore property.nonObject (a method closure always has a scope, the class declaring the method)
@@ -251,8 +236,6 @@ final readonly class WeakClosure
     }
 
     /**
-     * Calls the closure with the bound object.
-     *
      * @throws ObjectReleasedException in case of the bound object has
      *         already been released
      */

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Boson\Component\WeakType\Internal;
 
 /**
- * Calls the release callbacks of the reference on destruction, i.e. when
- * the collection releases the watcher (and the reference with it).
+ * Holds the reference and calls its release callbacks
+ * when the watcher is destroyed.
  *
  * @template TReference of object
  *

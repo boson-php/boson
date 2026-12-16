@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Component\WeakType\Exception;
 
-/**
- * Occurs in case of the closure cannot be converted to the weak one.
- */
 final class InvalidClosureException extends \InvalidArgumentException
 {
     public static function becauseParameterIsPassedByReference(string $parameter): self

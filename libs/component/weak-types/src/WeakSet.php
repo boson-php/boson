@@ -41,8 +41,6 @@ final readonly class WeakSet implements
     }
 
     /**
-     * Adds the object to the set.
-     *
      * @api
      *
      * @param TEntry $entry
@@ -57,8 +55,6 @@ final readonly class WeakSet implements
     }
 
     /**
-     * Checks whether the object is in the set.
-     *
      * @api
      *
      * @param TEntry $entry
@@ -69,8 +65,6 @@ final readonly class WeakSet implements
     }
 
     /**
-     * Removes the object from the set.
-     *
      * @api
      *
      * @param TEntry $entry
@@ -81,8 +75,6 @@ final readonly class WeakSet implements
     }
 
     /**
-     * Removes all objects from the set.
-     *
      * @api
      */
     public function clear(): void
