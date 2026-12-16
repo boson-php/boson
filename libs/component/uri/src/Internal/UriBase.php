@@ -17,8 +17,6 @@ use Boson\Contracts\Uri\Component\SchemeInterface;
 use Boson\Contracts\Uri\UriInterface;
 
 /**
- * Shared implementation of the URI and the URL.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Uri
  *
@@ -131,8 +129,6 @@ abstract class UriBase implements
     }
 
     /**
-     * Returns a copy of the URI with the given path.
-     *
      * ```
      * echo $uri; // "https://example.com"
      *
@@ -191,8 +187,6 @@ abstract class UriBase implements
     }
 
     /**
-     * Returns a copy of the URI with the given printer.
-     *
      * @api
      */
     final public function withPrinter(UriPrinterInterface $printer): static
@@ -214,8 +208,7 @@ abstract class UriBase implements
             throw IncompatibleUriComponentsException::becausePathIsNotAbsolute($this->path->toString());
         }
 
-        // "http:" + "//evil.com/x" = "http://evil.com/x", i.e. the absolute
-        // path whose first segment is empty (but not the root path "/")
+        // "http:" + "//evil.com/x" = "http://evil.com/x"
         if ($this->authority === null
             && $this->path->isAbsolute
             && $this->path->at(0) === ''
@@ -250,9 +243,6 @@ abstract class UriBase implements
                     || $other->query?->equals($this->query) === true));
     }
 
-    /**
-     * Returns the (encoded) string defined by the printer.
-     */
     final public function toString(): string
     {
         return $this->printer->print($this);

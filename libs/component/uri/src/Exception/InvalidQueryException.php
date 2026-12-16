@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Exception;
 
-/**
- * Occurs in case of the query parameters are invalid.
- */
 final class InvalidQueryException extends InvalidUriComponentException
 {
     public static function becauseValueIsInvalid(string $name, mixed $value): self

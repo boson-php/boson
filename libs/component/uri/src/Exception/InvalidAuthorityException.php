@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Exception;
 
-/**
- * Occurs in case of the authority is invalid.
- */
 final class InvalidAuthorityException extends InvalidUriComponentException
 {
     public static function becausePortIsOutOfRange(int $port): self

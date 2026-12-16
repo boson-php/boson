@@ -50,9 +50,6 @@ interface PathInterface extends
 {
     /**
      * Indicates whether the path is absolute (starts with a leading slash).
-     *
-     * An absolute path starts with a slash ("/") character (e.g. "/users/profile"),
-     * while a relative path does not (e.g. "users/profile").
      */
     public bool $isAbsolute {
         get;

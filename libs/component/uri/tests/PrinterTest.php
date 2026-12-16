@@ -46,9 +46,6 @@ final class PrinterTest
         })());
     }
 
-    /**
-     * Prints the segments delimited by the " > ".
-     */
     private static function pathPrinter(): PathPrinterInterface
     {
         return new class implements PathPrinterInterface {
@@ -59,9 +56,6 @@ final class PrinterTest
         };
     }
 
-    /**
-     * Prints the names of the parameters only.
-     */
     private static function queryPrinter(): QueryPrinterInterface
     {
         return new class implements QueryPrinterInterface {
@@ -72,9 +66,6 @@ final class PrinterTest
         };
     }
 
-    /**
-     * Prints the path of the URI only.
-     */
     private static function uriPrinter(): UriPrinterInterface
     {
         return new class implements UriPrinterInterface {

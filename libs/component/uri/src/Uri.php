@@ -25,8 +25,6 @@ use Boson\Contracts\Uri\Component\SchemeInterface;
 final class Uri extends UriBase
 {
     /**
-     * Creates the URI reference from the components.
-     *
      * Note: The path of a URI with an authority must be empty or absolute,
      *       and the path of a URI without an authority cannot start with "//".
      *

@@ -7,20 +7,14 @@ namespace Boson\Component\Uri\Tests\Stub;
 use Boson\Contracts\Uri\Component\QueryInterface;
 
 /**
- * Another implementation of the {@see QueryInterface}, which iterates
- * over the given name-value pairs as is, including the array values
- * allowed by the contract (e.g. a nested map).
- *
- * Only the iteration is implemented, since the printers use it only.
- *
  * @template-implements \IteratorAggregate<string, string|array<array-key, mixed>|null>
  */
 final readonly class QueryStub implements QueryInterface, \IteratorAggregate
 {
-    /**
-     * @param list<array{string, string|array<array-key, mixed>|null}> $pairs
-     */
     public function __construct(
+        /**
+         * @var list<array{string, string|array<array-key, mixed>|null}>
+         */
         private array $pairs,
     ) {}
 

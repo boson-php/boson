@@ -98,8 +98,6 @@ final class Path implements
     }
 
     /**
-     * Returns a copy of the path with the given printer.
-     *
      * @api
      */
     public function withPrinter(PathPrinterInterface $printer): self
@@ -118,8 +116,6 @@ final class Path implements
     }
 
     /**
-     * Checks whether the segment at the given index exists.
-     *
      * ```
      * assert(isset($path[0]) === true);
      * ```
@@ -146,8 +142,6 @@ final class Path implements
     }
 
     /**
-     * The path is immutable, so the segment cannot be changed.
-     *
      * ```
      * $path[0] = 'users'; // BadMethodCallException
      * ```
@@ -159,8 +153,6 @@ final class Path implements
     }
 
     /**
-     * The path is immutable, so the segment cannot be removed.
-     *
      * ```
      * unset($path[0]); // BadMethodCallException
      * ```
@@ -172,8 +164,6 @@ final class Path implements
     }
 
     /**
-     * Returns an iterator over the (decoded) segments.
-     *
      * ```
      * foreach (new Path(['users', '42'], true) as $index => $segment) {
      *     echo "$index: $segment"; // "0: users", "1: 42"
@@ -213,8 +203,6 @@ final class Path implements
     }
 
     /**
-     * Returns the (encoded) string defined by the printer.
-     *
      * ```
      * assert(new Path(['users', 'a b'], true)->toString() === '/users/a%20b');
      * ```

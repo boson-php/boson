@@ -23,8 +23,6 @@ use Boson\Contracts\Uri\UrlInterface;
 final class Url extends UriBase implements UrlInterface
 {
     /**
-     * Creates the URL from the components.
-     *
      * Note: The path of a URL with an authority must be empty or absolute,
      *       and the path of a URL without an authority cannot start with "//".
      *
@@ -49,8 +47,6 @@ final class Url extends UriBase implements UrlInterface
     }
 
     /**
-     * Returns a copy of the URL with the given scheme.
-     *
      * ```
      * echo $url; // "https://example.com"
      *

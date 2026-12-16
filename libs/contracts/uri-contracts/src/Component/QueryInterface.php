@@ -96,9 +96,7 @@ interface QueryInterface extends
 
     /**
      * Returns the number of the distinct parameter names, i.e. the same
-     * as the number of the {@see toArray()} elements. A repeated name is
-     * counted once, so the result may be less than the number of the
-     * iterated parameters.
+     * as the number of the {@see toArray()} elements.
      *
      * ```
      * // query = "a=1&b=2&a=3"

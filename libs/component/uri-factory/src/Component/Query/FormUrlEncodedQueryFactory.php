@@ -34,7 +34,6 @@ final readonly class FormUrlEncodedQueryFactory extends RepeatedNameQueryFactory
 
     protected function decode(string $nameOrValue): string
     {
-        // The "urldecode()" decodes the "+" as a space
         return \urldecode($nameOrValue);
     }
 }

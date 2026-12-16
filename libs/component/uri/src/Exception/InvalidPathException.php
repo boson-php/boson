@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Exception;
 
-/**
- * Occurs in case of the path segments are invalid.
- */
 final class InvalidPathException extends InvalidUriComponentException
 {
     public static function becauseAbsolutePathHasNoSegments(): self

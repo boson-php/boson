@@ -6,10 +6,6 @@ namespace Boson\Component\Uri\Factory\Exception;
 
 use Boson\Contracts\Uri\Factory\Exception\InvalidUriComponentExceptionInterface;
 
-/**
- * Occurs in case of the URI component cannot be created from the
- * passed string.
- */
 final class InvalidUriComponentException extends \InvalidArgumentException implements
     InvalidUriComponentExceptionInterface
 {

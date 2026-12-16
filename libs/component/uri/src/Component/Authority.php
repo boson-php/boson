@@ -26,9 +26,6 @@ final readonly class Authority implements
     public ?int $port;
 
     /**
-     * Creates the authority from the (decoded) host, the port
-     * and the user info.
-     *
      * ```
      * echo new Authority('example.com');       // "example.com"
      * echo new Authority('example.com', 8080); // "example.com:8080"
@@ -146,8 +143,6 @@ final readonly class Authority implements
     }
 
     /**
-     * Returns a copy of the authority with the given printer.
-     *
      * @api
      */
     public function withPrinter(AuthorityPrinterInterface $printer): self
@@ -167,8 +162,7 @@ final readonly class Authority implements
      * assert($authority->equals('example.com:8080') === false);
      * ```
      *
-     * Note: The host is compared as is, so the hosts in a different
-     *       case are NOT equal.
+     * Note: The comparison of the host is case-sensitive.
      */
     public function equals(mixed $other): bool
     {
@@ -181,8 +175,6 @@ final readonly class Authority implements
     }
 
     /**
-     * Returns the (encoded) string defined by the printer.
-     *
      * ```
      * assert(new Authority('my host', 8080)->toString() === 'my%20host:8080');
      * ```

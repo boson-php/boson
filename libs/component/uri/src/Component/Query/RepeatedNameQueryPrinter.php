@@ -59,8 +59,5 @@ abstract readonly class RepeatedNameQueryPrinter extends Printer implements Quer
         return $this->printValue($name) . '=' . $this->printValue($value);
     }
 
-    /**
-     * Percent-encodes the (decoded) name or value of the parameter.
-     */
     abstract protected function printValue(string $nameOrValue): string;
 }

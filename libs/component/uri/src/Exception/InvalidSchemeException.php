@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Exception;
 
-/**
- * Occurs in case of the scheme name is invalid.
- */
 final class InvalidSchemeException extends InvalidUriComponentException
 {
     public static function becauseNameIsEmpty(): self

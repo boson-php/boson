@@ -106,8 +106,6 @@ final readonly class Scheme implements
     public const NetworkStandardScheme Ftp = Scheme\FTP;
 
     /**
-     * Gopher protocol.
-     *
      * @link https://datatracker.ietf.org/doc/html/rfc4266
      *
      * @noinspection PhpUndefinedConstantInspection
@@ -115,8 +113,6 @@ final readonly class Scheme implements
     public const NetworkStandardScheme Gopher = Scheme\GOPHER;
 
     /**
-     * WebSocket protocol.
-     *
      * @link https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
      *
      * @noinspection PhpUndefinedConstantInspection
@@ -190,8 +186,6 @@ final readonly class Scheme implements
     }
 
     /**
-     * Checks whether the given scheme name is a built-in one.
-     *
      * The name is case-insensitive.
      *
      * ```
@@ -229,7 +223,7 @@ final readonly class Scheme implements
     /**
      * Translates a string value into the corresponding {@see Scheme}
      * case, if any. If there is no matching case defined,
-     * it will throw {@see InvalidSchemeException}.
+     * it will throw {@see \ValueError}.
      *
      * The name is case-insensitive.
      *
@@ -263,8 +257,7 @@ final readonly class Scheme implements
      * assert(Scheme::of('mailto') instanceof Scheme);
      * ```
      *
-     * The custom scheme is reused while it is referenced somewhere, so
-     * the same name returns the same instance:
+     * The same (case-insensitive) name returns the same instance:
      *
      * ```
      * $scheme = Scheme::of('mailto');
@@ -281,15 +274,7 @@ final readonly class Scheme implements
     public static function of(string $value): SchemeInterface
     {
         /**
-         * The set of the created (and still referenced) schemes. The entry
-         * is removed right after the scheme is no longer referenced.
-         *
-         * Note: A readonly class cannot declare static properties,
-         *       so the set is stored in a static variable.
-         *
-         * Note: The value must not be the scheme itself, otherwise the
-         *       entry refers to its own key and keeps it alive until
-         *       the cycle collection.
+         * The value must not be the scheme itself, otherwise it is kept alive.
          *
          * @var \WeakMap<self, true> $created
          */

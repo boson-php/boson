@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Boson\Component\Uri\Internal;
 
 /**
- * Shared implementation of the printers, which percent-encodes
- * the (decoded) values.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Uri
  */

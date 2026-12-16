@@ -18,8 +18,6 @@ use Boson\Contracts\Uri\Factory\Component\UriQueryFactoryInterface;
 use Boson\Contracts\Uri\Factory\Exception\InvalidUriComponentExceptionInterface;
 
 /**
- * Shared implementation of the URI and the URL factories.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Uri\Factory
  *
@@ -28,32 +26,14 @@ use Boson\Contracts\Uri\Factory\Exception\InvalidUriComponentExceptionInterface;
 abstract readonly class UriFactoryBase
 {
     public function __construct(
-        /**
-         * Parses the path of the URI.
-         */
         protected UriPathFactoryInterface $paths,
-        /**
-         * Parses the query of the URI.
-         */
         private UriQueryFactoryInterface $queries,
-        /**
-         * The printer of the created URIs.
-         */
         protected UriPrinterInterface $printer,
-        /**
-         * The printer of the created authorities.
-         */
         private AuthorityPrinterInterface $authorityPrinter,
-        /**
-         * The printer of the created user infos.
-         */
         private UserInfoPrinterInterface $userInfoPrinter,
     ) {}
 
     /**
-     * Creates the authority from the (encoded) parts, where
-     * the missing host means the missing authority.
-     *
      * @throws InvalidAuthorityException in case of the port is out of range
      */
     final protected function createAuthority(
@@ -75,9 +55,6 @@ abstract readonly class UriFactoryBase
     }
 
     /**
-     * Creates the query from the (encoded) string, where
-     * the missing string means the missing query.
-     *
      * @throws InvalidUriComponentExceptionInterface in case of the query
      *         factory rejects the query
      */
@@ -90,9 +67,6 @@ abstract readonly class UriFactoryBase
         return $this->queries->createQueryFromString($query);
     }
 
-    /**
-     * Decodes the (encoded) fragment.
-     */
     final protected static function createFragment(?string $fragment): ?string
     {
         if ($fragment === null) {
@@ -102,10 +76,6 @@ abstract readonly class UriFactoryBase
         return \rawurldecode($fragment);
     }
 
-    /**
-     * An empty user info (e.g. "http://@example.com") and an empty
-     * password (e.g. "http://user:@example.com") are omitted.
-     */
     private function createUserInfo(?string $username, ?string $password): ?UserInfo
     {
         $username = \rawurldecode($username ?? '');

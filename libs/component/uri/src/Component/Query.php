@@ -29,16 +29,11 @@ final readonly class Query implements
     \JsonSerializable
 {
     /**
-     * The ordered list of the (decoded) parameters as the name-value pairs.
-     *
      * @var list<array{string, string|null}>
      */
     private array $parameters;
 
     /**
-     * The values by their names, where a repeated name is a list of its
-     * values, i.e. the result of the {@see toArray()}.
-     *
      * @var array<array-key, string|non-empty-list<string|null>|null>
      */
     private array $values;
@@ -68,9 +63,6 @@ final readonly class Query implements
     }
 
     /**
-     * Converts the parameters into the list of the name-value pairs, where
-     * the name is ALWAYS a string, and a list of values is the repeated name.
-     *
      * @param iterable<mixed, mixed> $parameters
      *
      * @return list<array{string, string|null}>
@@ -102,9 +94,6 @@ final readonly class Query implements
     }
 
     /**
-     * The value type is NOT checked by PHP itself, while the wrong one
-     * (e.g. an int) is lost by the encoding and breaks the getters.
-     *
      * @return list<string|null>
      * @throws InvalidQueryException in case of the value is invalid
      */
@@ -114,6 +103,8 @@ final readonly class Query implements
             return [$value];
         }
 
+        // The value type is NOT checked by PHP itself, while the wrong one
+        // (e.g. an int) is lost by the encoding and breaks the getters
         if (!\is_array($value) || !\array_is_list($value)) {
             throw InvalidQueryException::becauseValueIsInvalid($name, $value);
         }
@@ -129,9 +120,6 @@ final readonly class Query implements
     }
 
     /**
-     * Groups the values by the names, where a repeated name is a list
-     * of its values.
-     *
      * @param list<array{string, string|null}> $parameters
      *
      * @return array<array-key, string|non-empty-list<string|null>|null>
@@ -170,8 +158,6 @@ final readonly class Query implements
     }
 
     /**
-     * Returns a copy of the query with the given printer.
-     *
      * ```
      * $query = new Query(['q' => 'a b']);
      *
@@ -199,7 +185,6 @@ final readonly class Query implements
 
         $value = $this->values[$name];
 
-        // The last value of the repeated name
         if (\is_array($value)) {
             return $value[\array_key_last($value)];
         }
@@ -208,8 +193,7 @@ final readonly class Query implements
     }
 
     /**
-     * The value is converted by the {@see \FILTER_VALIDATE_INT} rules, so
-     * a value with leading zeros (like "05") is NOT an integer.
+     * A value with leading zeros (like "05") is NOT an integer.
      *
      * ```
      * $query = new Query(['page' => '2', 'sort' => 'name']);
@@ -227,8 +211,8 @@ final readonly class Query implements
     }
 
     /**
-     * The value is converted by the {@see \FILTER_VALIDATE_BOOL} rules
-     * (like "yes" or "off"). A parameter without a value is NOT a boolean.
+     * The boolean words (like "yes" or "off") are recognized as well.
+     * A parameter without a value is NOT a boolean.
      *
      * ```
      * $query = new Query(['a' => 'yes', 'b' => '0', 'c' => 'abc', 'd' => null]);
@@ -314,8 +298,6 @@ final readonly class Query implements
     }
 
     /**
-     * The query is immutable, so the parameter cannot be changed.
-     *
      * ```
      * $query['page'] = '2'; // BadMethodCallException
      * ```
@@ -327,8 +309,6 @@ final readonly class Query implements
     }
 
     /**
-     * The query is immutable, so the parameter cannot be removed.
-     *
      * ```
      * unset($query['page']); // BadMethodCallException
      * ```
@@ -383,8 +363,6 @@ final readonly class Query implements
     }
 
     /**
-     * Returns the (encoded) string defined by the printer.
-     *
      * ```
      * assert(new Query(['q' => 'a b'])->toString() === 'q=a+b');
      * ```

@@ -27,9 +27,6 @@ use Boson\Contracts\Uri\Factory\Component\UriPathFactoryInterface;
 final readonly class Rfc3986PathFactory implements UriPathFactoryInterface
 {
     public function __construct(
-        /**
-         * The printer of the created paths.
-         */
         private PathPrinterInterface $printer = new Rfc3986PathPrinter(),
     ) {}
 

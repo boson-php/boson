@@ -30,8 +30,6 @@ final readonly class UserInfo implements
     public ?string $password;
 
     /**
-     * Creates the user info from the (decoded) username and password.
-     *
      * ```
      * echo new UserInfo('user');         // "user"
      * echo new UserInfo('user', 'pass'); // "user:pass"
@@ -70,8 +68,6 @@ final readonly class UserInfo implements
     }
 
     /**
-     * Returns a copy of the user info with the given printer.
-     *
      * @api
      */
     public function withPrinter(UserInfoPrinterInterface $printer): self
@@ -122,8 +118,6 @@ final readonly class UserInfo implements
     }
 
     /**
-     * Returns the (encoded) string defined by the printer.
-     *
      * ```
      * assert(new UserInfo('user', 'p@ss')->toString() === 'user:p%40ss');
      * ```

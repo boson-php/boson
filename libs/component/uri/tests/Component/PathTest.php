@@ -316,7 +316,6 @@ final class PathTest
     {
         $path = new Path(['a/b'], true);
 
-        // Another implementation that encodes the segment in lowercase
         $other = $this->createForeignPath(['a/b'], '/a%2fb');
 
         Assert::true($path->equals($other));
@@ -352,10 +351,10 @@ final class PathTest
             public string $absolute;
             public string $relative;
 
-            /**
-             * @param list<string> $segments
-             */
             public function __construct(
+                /**
+                 * @var list<string>
+                 */
                 private array $segments,
                 private string $string,
             ) {

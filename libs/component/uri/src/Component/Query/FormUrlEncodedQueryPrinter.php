@@ -23,9 +23,9 @@ namespace Boson\Component\Uri\Component\Query;
 final readonly class FormUrlEncodedQueryPrinter extends RepeatedNameQueryPrinter
 {
     /**
-     * The characters allowed by the "application/x-www-form-urlencoded"
-     * serializer, which are encoded by the {@see \rawurlencode()}, and the
-     * space, which is printed as "+".
+     * The characters of a parameter that are never percent-encoded: The
+     * ones allowed by the "application/x-www-form-urlencoded" serializer
+     * and the space, which is printed as "+".
      *
      * @var list<non-empty-string>
      */
@@ -33,9 +33,7 @@ final readonly class FormUrlEncodedQueryPrinter extends RepeatedNameQueryPrinter
 
     protected function printValue(string $nameOrValue): string
     {
-        // The literal "+" is encoded, so a space is printed as "+", while
-        // the "~" is kept by the rawurlencode(), but encoded by the form
-        // serializer (a "~" of the result is ALWAYS the literal one)
+        // The "~" is an unreserved character, but the form serializer encodes it
         return \strtr(self::encode($nameOrValue, self::PARAMETER), [
             ' ' => '+',
             '~' => '%7E',

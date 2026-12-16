@@ -498,8 +498,7 @@ final class SchemeTest
     {
         $reference = \WeakReference::create(Scheme::of('unused'));
 
-        // Freed right after the last reference is removed,
-        // without waiting for the cycle collector
+        // Regression: Must be freed without the cycle collector
         Assert::null($reference->get());
     }
 

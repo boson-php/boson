@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Component\Uri\Exception;
 
-/**
- * Occurs in case of the user info is invalid.
- */
 final class InvalidUserInfoException extends InvalidUriComponentException
 {
     public static function becausePasswordIsEmpty(): self

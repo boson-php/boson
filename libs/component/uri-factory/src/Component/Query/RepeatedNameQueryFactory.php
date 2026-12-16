@@ -29,9 +29,6 @@ use Boson\Contracts\Uri\Factory\Component\UriQueryFactoryInterface;
 abstract readonly class RepeatedNameQueryFactory implements UriQueryFactoryInterface
 {
     public function __construct(
-        /**
-         * The printer of the created queries.
-         */
         private QueryPrinterInterface $printer,
     ) {}
 
@@ -63,7 +60,6 @@ abstract readonly class RepeatedNameQueryFactory implements UriQueryFactoryInter
             $parts = \explode('=', $pair, 2);
             $value = null;
 
-            // A parameter without the "=" has no value
             if (isset($parts[1])) {
                 $value = $this->decode($parts[1]);
             }
@@ -72,8 +68,5 @@ abstract readonly class RepeatedNameQueryFactory implements UriQueryFactoryInter
         }
     }
 
-    /**
-     * Decodes the (encoded) name or value of the parameter.
-     */
     abstract protected function decode(string $nameOrValue): string;
 }

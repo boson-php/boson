@@ -8,9 +8,6 @@ use Boson\Contracts\Uri\Factory\Exception\InvalidUriExceptionInterface;
 use Uri\WhatWg\UrlValidationError;
 
 /**
- * Occurs in case of the URI (or the URL) cannot be created from the
- * passed string.
- *
  * Note: The message does NOT contain the passed string,
  *       since it may contain credentials.
  */
