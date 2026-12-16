@@ -9,14 +9,12 @@ use Boson\Component\Http\Component\Method;
 use Boson\Component\Http\Exception\InvalidBodyException;
 use Boson\Component\Http\Exception\InvalidMethodException;
 use Boson\Component\Http\Request;
-use Boson\Component\Uri\Factory\Rfc3986UriFactory;
 use Boson\Component\Uri\Factory\WhatWgUrlFactory;
 use Boson\Contracts\Http\Component\HeadersInterface;
 use Boson\Contracts\Http\Component\MethodInterface;
 use Boson\Contracts\Http\RequestInterface;
 use Boson\Contracts\Uri\Factory\Exception\InvalidUriExceptionInterface;
 use Boson\Contracts\Uri\Factory\UrlFactoryInterface;
-use Boson\Contracts\Uri\UriInterface;
 use Boson\Contracts\Uri\UrlInterface;
 use Testo\Assert;
 use Testo\Data\DataSet;
@@ -79,9 +77,6 @@ final class RequestTest
         Assert::same(new Request(url: $url)->url, $url);
     }
 
-    /**
-     * The URL passed as a string is created by the given factory.
-     */
     public function testUrlFactoryIsUsed(): void
     {
         $factory = new class implements UrlFactoryInterface {
@@ -176,22 +171,6 @@ final class RequestTest
         Assert::same($request->body, 'body');
     }
 
-    /**
-     * The request with a relative target is not a complete request.
-     */
-    public function testFromRequestWithRelativeUrlIsRejected(): never
-    {
-        $other = self::request(new Rfc3986UriFactory()->createUriFromString('/api'));
-
-        Expect::exception(InvalidUriExceptionInterface::class);
-
-        Request::from($other);
-    }
-
-    /**
-     * The body read on demand is a sequence of the string chunks, which
-     * is not read by the request itself and is shared between its copies.
-     */
     public function testBodyOfChunksIsNotRead(): void
     {
         $body = (static function (): \Generator {
@@ -261,7 +240,7 @@ final class RequestTest
     /**
      * @return RequestInterface<string>
      */
-    private static function request(UriInterface $url): RequestInterface
+    private static function request(UrlInterface $url): RequestInterface
     {
         return new readonly class ($url) implements RequestInterface {
             public MethodInterface $method;
@@ -269,7 +248,7 @@ final class RequestTest
             public string $body;
 
             public function __construct(
-                public UriInterface $url,
+                public UrlInterface $url,
             ) {
                 $this->method = Method::Put;
                 $this->headers = new HeadersMap(['Set-Cookie' => ['a=1', 'b=2']]);

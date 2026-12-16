@@ -11,7 +11,6 @@ use Boson\Component\Http\Exception\InvalidHeadersException;
 use Boson\Component\Http\Exception\InvalidMethodException;
 use Boson\Component\Uri\Factory\WhatWgUrlFactory;
 use Boson\Contracts\Http\Component\MethodInterface;
-use Boson\Contracts\Http\IncomingRequestInterface;
 use Boson\Contracts\Http\RequestInterface;
 use Boson\Contracts\Uri\Factory\Exception\InvalidUriExceptionInterface;
 use Boson\Contracts\Uri\Factory\UrlFactoryInterface;
@@ -33,17 +32,16 @@ use Boson\Contracts\Uri\UrlInterface;
  * @template-covariant TBody of string|list<string>|\Traversable<mixed, string> = string
  *
  * @template-extends Message<TBody>
- * @template-implements IncomingRequestInterface<TBody>
+ * @template-implements RequestInterface<TBody>
  */
-final readonly class Request extends Message implements IncomingRequestInterface
+final readonly class Request extends Message implements RequestInterface
 {
     public MethodInterface $method;
 
     public UrlInterface $url;
 
     /**
-     * Declared again, otherwise PHPStan resolves the type from the
-     * interface and loses the {@see HeadersMap} methods.
+     * Redeclared to keep the {@see HeadersMap} type for PHPStan.
      *
      * @phpstan-ignore property.uninitializedReadonly (initialized by the parent constructor)
      */
@@ -77,22 +75,18 @@ final readonly class Request extends Message implements IncomingRequestInterface
     }
 
     /**
-     * Returns the given request as is, or creates it from another
-     * implementation of the {@see RequestInterface}.
+     * Returns the request of this class for the given one. An instance
+     * of this class is returned as is.
      *
      * @api
      *
      * @template TGivenBody of string|list<string>|\Traversable<mixed, string>
      *
      * @param RequestInterface<TGivenBody> $request
-     * @param UrlFactoryInterface|null $urlFactory the factory of the URL
-     *        of another implementation
      *
      * @return self<TGivenBody>
-     * @throws InvalidUriExceptionInterface in case of the URL of the
-     *         request is a relative reference
      */
-    public static function from(RequestInterface $request, ?UrlFactoryInterface $urlFactory = null): self
+    public static function from(RequestInterface $request): self
     {
         if ($request instanceof self) {
             return $request;
@@ -103,7 +97,6 @@ final readonly class Request extends Message implements IncomingRequestInterface
             url: $request->url,
             headers: $request->headers,
             body: $request->body,
-            urlFactory: $urlFactory,
         );
     }
 
@@ -134,9 +127,6 @@ final readonly class Request extends Message implements IncomingRequestInterface
     }
 
     /**
-     * Returns a copy with the given body, which may
-     * be of a type other than the current one.
-     *
      * @api
      *
      * @template TGivenBody of string|list<string>|\Traversable<mixed, string>
