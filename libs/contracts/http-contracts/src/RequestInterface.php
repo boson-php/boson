@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace Boson\Contracts\Http;
 
 use Boson\Contracts\Http\Component\MethodInterface;
-use Boson\Contracts\Uri\UriInterface;
 use Boson\Contracts\Uri\UrlInterface;
 
 /**
- * Representation of an HTTP request.
- *
- * The target of the request ({@see $url}) may be a relative reference,
- * which is resolved when sending. A request whose target is ALWAYS
- * a {@see UrlInterface URL} is the {@see IncomingRequestInterface}.
+ * Representation of an HTTP request: The method, the target, the headers
+ * and the body, i.e. everything that is defined by the sender.
  *
  * @link https://httpwg.org/specs/rfc9110.html#message.abstraction
  *
@@ -33,10 +29,10 @@ interface RequestInterface extends MessageInterface
     /**
      * Gets a target of the request.
      *
-     * The value is either a {@see UrlInterface URL}
-     * or a relative reference.
+     * The target is ALWAYS an absolute {@see UrlInterface URL}
+     * and never a relative reference.
      *
      * @link https://httpwg.org/specs/rfc9110.html#target.resource
      */
-    public UriInterface $url { get; }
+    public UrlInterface $url { get; }
 }

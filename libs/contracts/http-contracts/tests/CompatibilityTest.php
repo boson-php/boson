@@ -15,7 +15,6 @@ use Boson\Contracts\Http\IncomingRequestInterface;
 use Boson\Contracts\Http\MessageInterface;
 use Boson\Contracts\Http\RequestInterface;
 use Boson\Contracts\Http\ResponseInterface;
-use Boson\Contracts\Uri\UriInterface;
 use Boson\Contracts\Uri\UrlInterface;
 use Boson\Contracts\ValueObject\IntValueObjectInterface;
 use Boson\Contracts\ValueObject\StringValueObjectInterface;
@@ -52,7 +51,7 @@ final class CompatibilityTest
                 get {}
             }
 
-            public UriInterface $url {
+            public UrlInterface $url {
                 get {}
             }
 
