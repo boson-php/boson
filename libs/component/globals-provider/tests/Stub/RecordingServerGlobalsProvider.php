@@ -7,9 +7,6 @@ namespace Boson\Component\GlobalsProvider\Tests\Stub;
 use Boson\Component\GlobalsProvider\ServerGlobalsProviderInterface;
 use Boson\Contracts\Http\RequestInterface;
 
-/**
- * Returns the given values and records the received requests.
- */
 final class RecordingServerGlobalsProvider implements ServerGlobalsProviderInterface
 {
     /**

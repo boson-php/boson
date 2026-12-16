@@ -241,9 +241,6 @@ final class RequestServerGlobalsProviderTest
         Assert::same($globals['HTTP_PROXY_AUTHORIZATION'], 'Basic dGVzdA==');
     }
 
-    /**
-     * The values of a repeated header are combined into a single one.
-     */
     public function testRepeatedHeaderIsCombined(): void
     {
         $globals = new RequestServerGlobalsProvider()
@@ -256,10 +253,6 @@ final class RequestServerGlobalsProviderTest
         Assert::same($globals['HTTP_COOKIE'], 'a=1; b=2');
     }
 
-    /**
-     * The content headers are meta-variables of the CGI,
-     * so they are available without the prefix too.
-     */
     public function testContentHeadersAreMetaVariables(): void
     {
         $globals = new RequestServerGlobalsProvider()
@@ -274,10 +267,6 @@ final class RequestServerGlobalsProviderTest
         Assert::same($globals['HTTP_CONTENT_LENGTH'], '42');
     }
 
-    /**
-     * The conflicting values of a header that allows only one value
-     * are not combined into a list.
-     */
     public function testConflictingSingleValueHeaderIsIgnored(): void
     {
         $globals = new RequestServerGlobalsProvider()

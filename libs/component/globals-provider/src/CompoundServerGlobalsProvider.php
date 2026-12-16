@@ -20,8 +20,6 @@ use Boson\Contracts\Http\RequestInterface;
 final readonly class CompoundServerGlobalsProvider implements ServerGlobalsProviderInterface
 {
     /**
-     * The providers in the order of their application.
-     *
      * @var list<ServerGlobalsProviderInterface>
      */
     private array $providers;

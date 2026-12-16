@@ -34,8 +34,6 @@ use Psr\Clock\ClockInterface;
 final readonly class RequestServerGlobalsProvider implements ServerGlobalsProviderInterface
 {
     /**
-     * The ports of the schemes which are not a part of the URL.
-     *
      * @var array<non-empty-lowercase-string, int<1, 65535>>
      */
     private const array DEFAULT_PORTS = [
@@ -46,8 +44,6 @@ final readonly class RequestServerGlobalsProvider implements ServerGlobalsProvid
     ];
 
     /**
-     * The schemes of the encrypted connections.
-     *
      * @var list<non-empty-lowercase-string>
      */
     private const array SECURE_SCHEMES = ['https', 'wss'];
@@ -62,8 +58,6 @@ final readonly class RequestServerGlobalsProvider implements ServerGlobalsProvid
     private const array META_HEADERS = ['CONTENT_TYPE', 'CONTENT_LENGTH'];
 
     /**
-     * The headers which allow only one value.
-     *
      * @var list<non-empty-uppercase-string>
      */
     private const array SINGLE_VALUE_HEADERS = ['HOST', 'CONTENT_TYPE', 'CONTENT_LENGTH'];

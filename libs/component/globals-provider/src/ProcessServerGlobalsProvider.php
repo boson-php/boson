@@ -23,8 +23,6 @@ use Boson\Contracts\Http\RequestInterface;
 final readonly class ProcessServerGlobalsProvider implements ServerGlobalsProviderInterface
 {
     /**
-     * The values provided for any request.
-     *
      * @var array<non-empty-string, scalar>
      */
     private array $server;

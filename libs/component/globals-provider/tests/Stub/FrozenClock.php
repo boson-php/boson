@@ -6,9 +6,6 @@ namespace Boson\Component\GlobalsProvider\Tests\Stub;
 
 use Psr\Clock\ClockInterface;
 
-/**
- * Always returns the given time.
- */
 final readonly class FrozenClock implements ClockInterface
 {
     public function __construct(
