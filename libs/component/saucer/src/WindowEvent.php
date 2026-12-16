@@ -8,9 +8,8 @@ namespace Boson\Component\Saucer;
  * Identifiers of the window events accepted by `saucer_window_on()`
  * and `saucer_window_once()`.
  *
- * Each event expects its own callback signature, see the description of
- * the corresponding constant. The first argument of every callback is the
- * window pointer and the last one is the user data passed on subscription.
+ * The first argument of every callback is the window pointer and
+ * the last one is the user data passed on subscription.
  *
  * Passing an identifier which is not declared here terminates the process.
  */

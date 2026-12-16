@@ -7,9 +7,6 @@ namespace Boson\Component\Saucer\Loader;
 use Boson\Component\Saucer\Exception\Environment\UnsupportedArchitectureException;
 use Boson\Component\Saucer\Exception\Environment\UnsupportedOperatingSystemException;
 
-/**
- * Bundled builds of the library, the value is the file name.
- */
 enum Library: string
 {
     case WindowsX64 = 'libboson-windows-x86_64.dll';
@@ -39,8 +36,6 @@ enum Library: string
     private const array ARM64_MACHINES = ['arm64', 'aarch64'];
 
     /**
-     * Selects the build for the running PHP process.
-     *
      * @throws UnsupportedOperatingSystemException in case of there is no
      *         build for the current operating system
      * @throws UnsupportedArchitectureException in case of there is no

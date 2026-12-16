@@ -8,9 +8,6 @@ use Boson\Component\Saucer\SaucerInterface;
 use FFI\CType;
 
 /**
- * Introspects the C header embedded in the {@see \Boson\Component\Saucer\Saucer}
- * without loading the native library.
- *
  * Function prototypes cannot be declared without the library (their symbols
  * are resolved on declaration), so each of them is declared as a typedef of
  * the function pointer, which FFI describes with {@see CType}.
@@ -32,8 +29,6 @@ final class CHeader
     private static ?array $functions = null;
 
     /**
-     * Values of the C enum constants.
-     *
      * @return array<non-empty-string, int>
      */
     public static function enums(): array
@@ -62,8 +57,6 @@ final class CHeader
     }
 
     /**
-     * Types of the C functions.
-     *
      * @return array<non-empty-string, CType>
      */
     public static function functions(): array
@@ -135,7 +128,6 @@ final class CHeader
         $source = (string) \file_get_contents($file);
         $header = \substr($source, (int) \strpos($source, '__halt_compiler();') + \strlen('__halt_compiler();'));
 
-        // Remove comments
         $header = (string) \preg_replace('~//[^\n]*~', '', $header);
 
         $result = [];

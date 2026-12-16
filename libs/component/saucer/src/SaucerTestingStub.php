@@ -8,8 +8,6 @@ use FFI\CData;
 use FFI\CType;
 
 /**
- * An {@see SaucerInterface} implementation for testing purposes only.
- *
  * Every method call is passed to the handler registered for the method,
  * a call of the method without a handler fails. The handler receives the
  * call arguments and its result is returned from the call, so it must
@@ -28,9 +26,8 @@ final class SaucerTestingStub implements SaucerInterface
     private array $implementations = [];
 
     /**
-     * Handles the next call of the method only. The handler is removed
-     * before it is invoked, and the method falls back to its default
-     * implementation (see {@see addDefaultMethod()}) afterwards.
+     * Handles the next call of the method only, the following calls
+     * are handled by the default handler (see {@see addDefaultMethod()}).
      *
      * @param non-empty-string $method
      * @param callable|null $callable Handler receiving the call arguments,

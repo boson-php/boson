@@ -51,9 +51,7 @@ final readonly class Saucer implements SaucerInterface
     }
 
     /**
-     * Loads the library bundled for the current environment. Pass a
-     * configured detector (like `new LibraryDetector(localDirectory: ...)`)
-     * to override any part of the detection.
+     * Loads the library bundled for the current environment.
      *
      * @throws UnsupportedOperatingSystemException in case of there is no
      *         bundled library for the current operating system

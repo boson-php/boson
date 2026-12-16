@@ -8,7 +8,6 @@ use Boson\Component\Saucer\ApplicationEvent;
 use Boson\Component\Saucer\Backend;
 use Boson\Component\Saucer\PermissionType;
 use Boson\Component\Saucer\Policy;
-use Boson\Component\Saucer\Saucer;
 use Boson\Component\Saucer\SchemeError;
 use Boson\Component\Saucer\ScriptTime;
 use Boson\Component\Saucer\State;
@@ -21,10 +20,6 @@ use Testo\Assert;
 use Testo\Data\DataProvider;
 use Testo\Test;
 
-/**
- * Checks that the hand-written constant classes match the enums
- * of the C header embedded in {@see Saucer}.
- */
 #[Test]
 final class ConstantsTest
 {

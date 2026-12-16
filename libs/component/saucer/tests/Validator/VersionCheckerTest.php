@@ -14,7 +14,6 @@ final class VersionCheckerTest
 {
     public function testLibraryWithoutVersionIsRejected(): never
     {
-        // The library without any definitions does not provide the version
         $library = \FFI::cdef();
 
         Expect::exception(UnsupportedVersionException::class)

@@ -8,9 +8,8 @@ namespace Boson\Component\Saucer;
  * Identifiers of the webview events accepted by `saucer_webview_on()`
  * and `saucer_webview_once()`.
  *
- * Each event expects its own callback signature, see the description of
- * the corresponding constant. The first argument of every callback is the
- * webview pointer and the last one is the user data passed on subscription.
+ * The first argument of every callback is the webview pointer and
+ * the last one is the user data passed on subscription.
  *
  * Pointer arguments (url, icon, navigation, permission request) and string
  * arguments are valid only until the callback returns. Keep a copy instead

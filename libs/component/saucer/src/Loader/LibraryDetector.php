@@ -59,8 +59,8 @@ final class LibraryDetector implements \Stringable
 
     public function __construct(
         /**
-         * Build of the library, detected from the globals
-         * on access if {@see null}.
+         * Build of the library, or {@see null} to detect
+         * the build of the current environment.
          */
         private readonly ?Library $library = null,
         /**

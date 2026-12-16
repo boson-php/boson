@@ -10,8 +10,7 @@ use FFI\ParserException;
 
 /**
  * Bindings of the C API of the library. Every method (except {@see new()}
- * and {@see cast()}) calls the C function of the same name, the signatures
- * are kept in sync with the C header embedded in {@see Saucer}.
+ * and {@see cast()}) represents the C function of the same name.
  *
  * @phpstan-type SaucerScreenType CData
  * @phpstan-type SaucerScreenTypePtr CData
@@ -75,8 +74,6 @@ interface SaucerInterface
      */
     public function cast(CType|string $type, CData|int|float|bool|null $ptr): CData;
 
-    // BOSON MODULE
-
     /**
      * @return non-empty-string
      */
@@ -102,8 +99,6 @@ interface SaucerInterface
      * @internal This is an unstable API and may change in the future
      */
     public function boson_error_code_canceled(): int;
-
-    // LOOP MODULE
 
     /**
      * @param SaucerLoopType $loop
@@ -131,8 +126,6 @@ interface SaucerInterface
      * @param SaucerLoopType $loop
      */
     public function saucer_loop_quit(CData $loop): void;
-
-    // DESKTOP MODULE
 
     /**
      * @return SaucerPickerOptionsType
@@ -214,8 +207,6 @@ interface SaucerInterface
      * @param SaucerDesktopType $desktop
      */
     public function saucer_desktop_open(CData $desktop, string $path): void;
-
-    // SAUCER
 
     /**
      * @param SaucerScreenType $screen
