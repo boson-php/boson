@@ -1,8 +1,7 @@
+includes:
+  - extension.neon
 parameters:
   level: max
-  scanFiles:
-    # The enum-like constants are declared by the define() calls
-    - resources/stubs/constants.stub
   strictRules:
     allRules: true
   fileExtensions:

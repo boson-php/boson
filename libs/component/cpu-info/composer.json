@@ -39,6 +39,11 @@
         "branch-alias": {
             "dev-master": "0.20.x-dev",
             "dev-main": "0.20.x-dev"
+        },
+        "phpstan": {
+            "includes": [
+                "extension.neon"
+            ]
         }
     },
     "config": {
