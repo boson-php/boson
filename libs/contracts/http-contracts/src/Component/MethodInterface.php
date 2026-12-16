@@ -51,9 +51,6 @@ interface MethodInterface extends StringValueObjectInterface, \Stringable
     /**
      * Returns the name of the HTTP method.
      *
-     * The result is ALWAYS the same as the result
-     * of the {@see toString()} method.
-     *
      * @return non-empty-string
      */
     public function __toString(): string;
