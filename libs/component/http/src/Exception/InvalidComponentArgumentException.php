@@ -9,9 +9,6 @@ use Boson\Contracts\Http\Exception\InvalidComponentArgumentExceptionInterface;
 abstract class InvalidComponentArgumentException extends \InvalidArgumentException implements
     InvalidComponentArgumentExceptionInterface
 {
-    /**
-     * The length of the invalid value printed in the text of the exception.
-     */
     private const int MAX_PRINTED_LENGTH = 64;
 
     /**

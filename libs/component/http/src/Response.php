@@ -46,8 +46,7 @@ final readonly class Response extends Message implements ResponseInterface
     public StatusCodeInterface $status;
 
     /**
-     * Declared again, otherwise PHPStan resolves the type from the
-     * interface and loses the {@see HeadersMap} methods.
+     * Redeclared to keep the {@see HeadersMap} type for PHPStan.
      *
      * @phpstan-ignore property.uninitializedReadonly (initialized by the parent constructor)
      */
@@ -73,8 +72,6 @@ final readonly class Response extends Message implements ResponseInterface
     }
 
     /**
-     * Creates the HTML response.
-     *
      * @api
      *
      * @param HeadersListType $headers
@@ -93,8 +90,6 @@ final readonly class Response extends Message implements ResponseInterface
     }
 
     /**
-     * Creates the plain text response.
-     *
      * @api
      *
      * @param HeadersListType $headers
@@ -113,8 +108,6 @@ final readonly class Response extends Message implements ResponseInterface
     }
 
     /**
-     * Creates the JSON response from the data.
-     *
      * Note: The given flags replace the default ones, so keep the
      *       {@see Response::DEFAULT_JSON_ENCODING_FLAGS} in case of
      *       the JSON may be embedded into HTML.
@@ -156,8 +149,7 @@ final readonly class Response extends Message implements ResponseInterface
      * });
      * ```
      *
-     * Note: The body provided by a function may be read several times,
-     *       unlike a {@see \Generator} passed as is.
+     * Note: The body provided by a function may be read several times.
      *
      * @api
      *
@@ -183,8 +175,6 @@ final readonly class Response extends Message implements ResponseInterface
     }
 
     /**
-     * Creates the redirect response with the "Location" header.
-     *
      * @api
      *
      * @link https://httpwg.org/specs/rfc9110.html#status.3xx
@@ -218,8 +208,8 @@ final readonly class Response extends Message implements ResponseInterface
     }
 
     /**
-     * Returns the given response as is, or creates it from another
-     * implementation of the {@see ResponseInterface}.
+     * Returns the response of this class for the given one. An instance
+     * of this class is returned as is.
      *
      * @api
      *
@@ -254,9 +244,6 @@ final readonly class Response extends Message implements ResponseInterface
     }
 
     /**
-     * Returns a copy with the given body, which may
-     * be of a type other than the current one.
-     *
      * @api
      *
      * @template TGivenBody of string|list<string>|\Traversable<mixed, string>

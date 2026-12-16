@@ -77,9 +77,6 @@ final class ResponseTest
         Assert::same($response->headers->toArray(), ['content-type' => [$contentType]]);
     }
 
-    /**
-     * The defined content type is not replaced.
-     */
     public function testNamedConstructorKeepsDefinedContentType(): void
     {
         $response = Response::json(
@@ -95,9 +92,6 @@ final class ResponseTest
         ]);
     }
 
-    /**
-     * The JSON is safe to be embedded into HTML by default.
-     */
     public function testJsonIsHtmlSafe(): void
     {
         $response = Response::json(['html' => '<script>alert("xss")</script>']);
@@ -246,10 +240,6 @@ final class ResponseTest
         Assert::same($response->body, 'body');
     }
 
-    /**
-     * The body read on demand is a sequence of the string chunks,
-     * which is not read by the response itself.
-     */
     public function testBodyOfChunksIsNotRead(): void
     {
         $body = (static function (): \Generator {
@@ -264,10 +254,6 @@ final class ResponseTest
         Assert::same(\iterator_to_array($response->body, false), ['first', 'second']);
     }
 
-    /**
-     * The response does not copy the body, so it is shared
-     * between the copies of the response.
-     */
     public function testBodyIsSharedBetweenCopies(): void
     {
         $body = new \ArrayIterator(['first', 'second']);
@@ -305,10 +291,6 @@ final class ResponseTest
         Assert::same(Response::stream(['first', 'second'])->body, ['first', 'second']);
     }
 
-    /**
-     * The function is not called until the body is read and is called
-     * each time it is read, so the body may be read several times.
-     */
     public function testStreamOfFunctionIsDeferredAndRereadable(): void
     {
         $calls = 0;
@@ -327,10 +309,6 @@ final class ResponseTest
         Assert::same($calls, 2);
     }
 
-    /**
-     * The function may return any sequence of the chunks,
-     * like an array instead of a generator.
-     */
     public function testStreamOfFunctionReturningList(): void
     {
         $response = Response::stream(static fn(): array => ['first', 'second']);
