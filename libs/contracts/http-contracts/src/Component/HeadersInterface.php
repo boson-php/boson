@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Contracts\Http\Component;
 
-use Boson\Contracts\Http\Exception\InvalidComponentArgumentExceptionInterface;
-
 /**
  * A read-only collection of the HTTP headers and their values.
  *
@@ -62,11 +60,12 @@ interface HeadersInterface extends \Traversable, \Countable
      * The method returns {@see null} in case of the header is not defined
      * and the default value is not passed.
      *
-     * @param non-empty-string $name case-insensitive header name
+     * An invalid header name is never defined, so the method returns
+     * the default value for it instead of throwing an exception.
+     *
+     * @param string $name case-insensitive header name
      *
      * @return ($default is null ? string|\Stringable|null : string|\Stringable)
-     * @throws InvalidComponentArgumentExceptionInterface in case of
-     *         the header name is not valid
      */
     public function first(string $name, string|\Stringable|null $default = null): string|\Stringable|null;
 
@@ -75,11 +74,12 @@ interface HeadersInterface extends \Traversable, \Countable
      *
      * The method returns an empty list in case of the header is not defined.
      *
-     * @param non-empty-string $name case-insensitive header name
+     * An invalid header name is never defined, so the method returns
+     * an empty list for it instead of throwing an exception.
+     *
+     * @param string $name case-insensitive header name
      *
      * @return list<string|\Stringable>
-     * @throws InvalidComponentArgumentExceptionInterface in case of
-     *         the header name is not valid
      */
     public function all(string $name): array;
 
