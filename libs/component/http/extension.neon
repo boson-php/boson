@@ -1,0 +1,4 @@
+parameters:
+  scanFiles:
+    # The enum-like constants are declared by the define() calls
+    - resources/stubs/constants.stub

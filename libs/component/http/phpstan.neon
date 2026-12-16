@@ -1,7 +1,7 @@
+includes:
+  - extension.neon
 parameters:
   level: max
-  scanFiles:
-    - resources/stubs/constants.stub
   strictRules:
     allRules: true
   fileExtensions:
