@@ -11,7 +11,7 @@ use Boson\Contracts\ValueObject\StringValueObjectInterface;
  *
  * @template-extends StringValueObjectInterface<non-empty-string>
  */
-interface FamilyInterface extends StringValueObjectInterface
+interface FamilyInterface extends StringValueObjectInterface, \Stringable
 {
     /**
      * Gets the name of the family.

@@ -11,7 +11,7 @@ use Boson\Contracts\ValueObject\StringValueObjectInterface;
  *
  * @template-extends StringValueObjectInterface<non-empty-string>
  */
-interface ArchitectureInterface extends StringValueObjectInterface
+interface ArchitectureInterface extends StringValueObjectInterface, \Stringable
 {
     /**
      * Gets the name of the architecture.

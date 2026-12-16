@@ -11,7 +11,7 @@ use Boson\Contracts\ValueObject\StringValueObjectInterface;
  *
  * @template-extends StringValueObjectInterface<non-empty-string>
  */
-interface InstructionSetInterface extends StringValueObjectInterface
+interface InstructionSetInterface extends StringValueObjectInterface, \Stringable
 {
     /**
      * Gets the name of the instruction set.
