@@ -13,10 +13,6 @@ use Testo\Expect;
 use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
 
-/**
- * Executes the real machine code using the driver of the current
- * operating system, the code is provided for x86-64 and AArch64.
- */
 #[Test]
 final class ExecutionTest
 {
@@ -136,9 +132,6 @@ final class ExecutionTest
         Assert::same($function(), 42);
     }
 
-    /**
-     * A failed release of the function memory is reported as a warning.
-     */
     public function testReleasedFunctionsAreUnmappedWithoutWarnings(): void
     {
         $executor = new Executor();

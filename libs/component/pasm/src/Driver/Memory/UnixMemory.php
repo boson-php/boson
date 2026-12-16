@@ -9,41 +9,22 @@ use Boson\Component\Pasm\Exception\InternalErrorException;
 use FFI\CData;
 
 /**
- * Executable memory of the Unix-like systems based on the {@see Libc::mmap()}.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Pasm
  */
 final readonly class UnixMemory implements ExecutableMemoryInterface
 {
-    /**
-     * Memory protection flag: readable.
-     */
     private const int PROT_READ = 0x01;
 
-    /**
-     * Memory protection flag: writable.
-     */
     private const int PROT_WRITE = 0x02;
 
-    /**
-     * Memory protection flag: executable.
-     */
     private const int PROT_EXEC = 0x04;
 
-    /**
-     * The {@see Libc::mmap()} flag: private mapping.
-     */
     private const int MAP_PRIVATE = 0x02;
 
-    /**
-     * The {@see Libc::mmap()} failure return value.
-     */
     private const int MAP_FAILED = -0x01;
 
     /**
-     * The `MAP_ANONYMOUS` flag of the Linux.
-     *
      * @link https://man7.org/linux/man-pages/man2/mmap.2.html
      */
     private const int LINUX_MAP_ANONYMOUS = 0x20;
@@ -61,13 +42,10 @@ final readonly class UnixMemory implements ExecutableMemoryInterface
 
     private function __construct(
         /**
-         * The {@see Libc::mmap()} flags of the private anonymous mapping.
-         *
          * @var int<-2147483648, 2147483647>
          */
         private int $flags,
     ) {
-        // The libc is loaded on the first use only
         $this->libc = new \ReflectionClass(Libc::class)
             ->newLazyProxy(static fn(): Libc => new Libc());
     }

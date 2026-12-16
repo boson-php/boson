@@ -16,11 +16,6 @@ use Testo\Expect;
 use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
 
-/**
- * Checks each operation of the executable memory of the current operating
- * system separately, without executing any code, so a failure points to
- * the failed operation and the tests run on any CPU architecture.
- */
 #[Test]
 final class NativeMemoryTest
 {
@@ -109,10 +104,6 @@ final class NativeMemoryTest
         }
     }
 
-    /**
-     * Exceeds the address space, so the allocation fails
-     * (`MAP_FAILED` of the `mmap`, `NULL` of the `VirtualAlloc`).
-     */
     public function testHugeAllocationIsRejected(): never
     {
         Expect::exception(InternalErrorException::class)

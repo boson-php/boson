@@ -9,10 +9,6 @@ use Boson\Component\Pasm\Exception\InternalErrorException;
 use FFI\CData;
 use FFI\ParserException;
 
-/**
- * Memory backed by the PHP-owned buffers, which records the calls
- * and fails the requested operations.
- */
 final class TestingMemory implements ExecutableMemoryInterface
 {
     /**
@@ -21,8 +17,6 @@ final class TestingMemory implements ExecutableMemoryInterface
     public private(set) array $calls = [];
 
     /**
-     * Code found in the memory at the moment of protection.
-     *
      * @var list<string>
      */
     public private(set) array $protectedCode = [];
@@ -64,8 +58,7 @@ final class TestingMemory implements ExecutableMemoryInterface
             throw InternalErrorException::becauseInternalErrorOccurs('allocation failed');
         }
 
-        // The buffer is kept alive here, the pointer
-        // to it is returned like the native memory
+        // The returned pointer does not own the buffer
         $buffer = \FFI::cdef()->new(\sprintf('uint8_t[%d]', \max(1, $length)));
         $this->buffers[] = $buffer;
 
@@ -100,7 +93,6 @@ final class TestingMemory implements ExecutableMemoryInterface
             throw new ParserException('cast failed');
         }
 
-        // A callable pointer to the buffer, which must never be called
         $function = \FFI::cdef()->cast($signature, $memory);
 
         $this->lastFunction = \WeakReference::create($function);

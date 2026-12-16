@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Component\Pasm\Tests\Stub;
 
-/**
- * Machine code of the test functions for the current architecture,
- * x86-64 (both calling conventions) and AArch64 are supported.
- */
 final readonly class MachineCode
 {
     public const string X86_64 = 'x86-64';
@@ -152,9 +148,6 @@ final readonly class MachineCode
     }
 
     /**
-     * Prepends the code with the no-op instructions of at least
-     * the given size, so the code spans several memory pages.
-     *
      * @param int<0, max> $size
      */
     public static function withPadding(string $code, int $size): string

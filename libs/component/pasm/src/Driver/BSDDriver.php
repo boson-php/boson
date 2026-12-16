@@ -6,9 +6,6 @@ namespace Boson\Component\Pasm\Driver;
 
 use Boson\Component\Pasm\Driver\Memory\UnixMemory;
 
-/**
- * BSD driver for executing and compiling assembly (machine) code.
- */
 final class BSDDriver extends MemoryDriver
 {
     public bool $isSupported {

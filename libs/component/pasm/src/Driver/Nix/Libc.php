@@ -12,8 +12,6 @@ use FFI\Exception as FFIException;
 use FFI\ParserException;
 
 /**
- * Bindings of the libc memory management functions.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Pasm\Driver
  */

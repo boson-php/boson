@@ -11,10 +11,6 @@ use FFI\ParserException;
 use Testo\Assert;
 use Testo\Test;
 
-/**
- * Checks the lifecycle of the compiled function memory
- * without executing any native code.
- */
 #[Test]
 final class MemoryDriverTest
 {
@@ -91,8 +87,7 @@ final class MemoryDriverTest
     }
 
     /**
-     * The function must stay callable after its driver is destroyed,
-     * otherwise its memory is released while the function is alive.
+     * The function must stay callable after its driver is destroyed.
      */
     public function testFunctionOutlivesDriver(): void
     {

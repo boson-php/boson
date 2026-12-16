@@ -9,14 +9,9 @@ use Boson\Component\Pasm\Exception\NoAvailableDriverException;
 use FFI\Env\Exception\EnvironmentException;
 use FFI\ParserException;
 
-/**
- * Interface for components capable of compiling assembly (machine) code
- */
 interface ExecutorInterface
 {
     /**
-     * Compiles the given assembly code and returns an executable callable.
-     *
      * ```
      * $cpuid = $executor->compile('int32_t(*)()',
      *      code: "\x53"                 // push rbx (callee-saved, cpuid overwrites it)

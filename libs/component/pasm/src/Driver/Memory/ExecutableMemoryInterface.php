@@ -9,10 +9,7 @@ use FFI\CData;
 use FFI\ParserException;
 
 /**
- * Platform-specific management of the memory for the executable code.
- *
- * The memory is allocated writable and then made executable, so the code
- * is never writable and executable at the same time.
+ * The memory is never writable and executable at the same time.
  *
  * @internal this is an internal library interface, please do not use it in your code
  * @psalm-internal Boson\Component\Pasm
@@ -38,8 +35,6 @@ interface ExecutableMemoryInterface
     public function protect(CData $memory, int $length): void;
 
     /**
-     * Releases the memory previously allocated by {@see allocate()}.
-     *
      * @param int<0, max> $length number of bytes in the region
      *
      * @throws InternalErrorException in case of release fails
@@ -47,8 +42,6 @@ interface ExecutableMemoryInterface
     public function release(CData $memory, int $length): void;
 
     /**
-     * Casts the memory to the function pointer of the given signature.
-     *
      * @param non-empty-string $signature
      *
      * @throws ParserException in case of the signature is not a valid

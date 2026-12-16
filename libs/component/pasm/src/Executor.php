@@ -12,14 +12,9 @@ use Boson\Component\Pasm\Driver\WindowsDriver;
 use Boson\Component\Pasm\Exception\NoAvailableDriverException;
 use FFI\Env\Runtime;
 
-/**
- * Executes assembly (machine) code using available drivers.
- */
 final readonly class Executor implements ExecutorInterface
 {
     /**
-     * List of available drivers for code execution.
-     *
      * @var list<DriverInterface>
      */
     private array $drivers;
@@ -45,9 +40,6 @@ final readonly class Executor implements ExecutorInterface
         ];
     }
 
-    /**
-     * Selects the first supported driver from the list.
-     */
     private function select(): ?DriverInterface
     {
         return \array_find($this->drivers, static fn(DriverInterface $driver): bool => $driver->isSupported);

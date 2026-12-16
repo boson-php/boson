@@ -6,9 +6,6 @@ namespace Boson\Component\Pasm\Tests\Stub;
 
 use Boson\Component\Pasm\Driver\DriverInterface;
 
-/**
- * Driver which does not execute anything, but records the compiled code.
- */
 final class TestingDriver implements DriverInterface
 {
     /**

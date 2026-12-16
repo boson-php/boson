@@ -9,8 +9,6 @@ use Boson\Component\Pasm\Exception\InternalErrorException;
 use FFI\CData;
 
 /**
- * Executable memory of the Windows based on the {@see Kernel32::VirtualAlloc()}.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Pasm
  */
@@ -54,7 +52,6 @@ final readonly class WindowsMemory implements ExecutableMemoryInterface
 
     public function __construct()
     {
-        // The kernel32 is loaded on the first use only
         $this->kernel32 = new \ReflectionClass(Kernel32::class)
             ->newLazyProxy(static fn(): Kernel32 => new Kernel32());
     }

@@ -6,9 +6,6 @@ namespace Boson\Component\Pasm\Driver;
 
 use Boson\Component\Pasm\Driver\Memory\WindowsMemory;
 
-/**
- * Windows driver for executing and compiling assembly (machine) code.
- */
 final class WindowsDriver extends MemoryDriver
 {
     public bool $isSupported {

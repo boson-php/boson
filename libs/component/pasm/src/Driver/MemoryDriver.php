@@ -10,18 +10,12 @@ use Boson\Component\WeakType\ObservableWeakMap;
 use FFI\CData;
 
 /**
- * Driver which places the code into the executable memory
- * of the platform and returns the pointer to it.
- *
  * @internal this is an internal library class, please do not use it in your code
  * @psalm-internal Boson\Component\Pasm
  */
 abstract class MemoryDriver implements DriverInterface
 {
     /**
-     * The compiled functions and their memory, released along with
-     * the function.
-     *
      * Note: Shared by the process, since a function must stay callable
      *       after its driver is destroyed.
      *
@@ -71,8 +65,6 @@ abstract class MemoryDriver implements DriverInterface
     }
 
     /**
-     * Releases the memory, a failure is reported as a warning.
-     *
      * @param int<0, max> $length
      */
     private static function release(ExecutableMemoryInterface $allocator, CData $memory, int $length): void
