@@ -94,18 +94,6 @@ interface HeadersInterface extends \Traversable, \Countable
     public function has(string $name): bool;
 
     /**
-     * Returns {@see true} in case of the header contains
-     * the given (case-sensitive) value.
-     *
-     * An invalid header name or value is never defined, so the method
-     * returns {@see false} for it instead of throwing an exception.
-     *
-     * @param string $name case-insensitive header name
-     * @param string $value case-sensitive header value
-     */
-    public function contains(string $name, string $value): bool;
-
-    /**
      * Returns all the headers as an array, where a key is a header
      * name and a value is a list of all the values of this header.
      *

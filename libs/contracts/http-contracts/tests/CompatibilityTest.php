@@ -138,8 +138,6 @@ final class CompatibilityTest
 
             public function has(string $name): bool {}
 
-            public function contains(string $name, string $value): bool {}
-
             public function toArray(): array {}
 
             public function count(): int {}
