@@ -77,6 +77,14 @@ final class CompatibilityTest
                 get {}
             }
 
+            public ProtocolInterface $protocol {
+                get {}
+            }
+
+            public string|\Stringable $remoteAddress {
+                get {}
+            }
+
             public HeadersInterface $headers {
                 get {}
             }
