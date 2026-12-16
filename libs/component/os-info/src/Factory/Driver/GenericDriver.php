@@ -7,18 +7,11 @@ namespace Boson\Component\OsInfo\Factory\Driver;
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
-/**
- * Reads the information provided by PHP, the fallback
- * of the systems without the specific drivers.
- */
 final readonly class GenericDriver implements
     NameDriverInterface,
     VersionDriverInterface
 {
     public function __construct(
-        /**
-         * The release of the kernel, like the {@see php_uname()} "r" mode.
-         */
         private ?string $release = null,
     ) {}
 
@@ -31,11 +24,6 @@ final readonly class GenericDriver implements
         return \php_uname('s');
     }
 
-    /**
-     * Returns the release of the kernel as the version of the system.
-     *
-     * @return non-empty-string|null
-     */
     public function tryGetVersion(FamilyInterface $family): ?string
     {
         // The kernels of Linux and Darwin are versioned separately of the systems

@@ -119,9 +119,6 @@ final class WindowsRegistryDriverTest
         Assert::null($driver->tryGetEdition(Family::Linux));
     }
 
-    /**
-     * Reads the real registry of Windows.
-     */
     public function testVersionOfCurrentSystemMatchesPhp(): void
     {
         if (\PHP_OS_FAMILY !== 'Windows') {

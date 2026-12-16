@@ -11,8 +11,7 @@ use Testo\Assert;
 use Testo\Test;
 
 /**
- * Detects the operating system of the current machine with the default
- * drivers, the output is useful to debug the CI runners.
+ * The output is useful to debug the CI runners.
  */
 #[Test]
 final class CurrentOperatingSystemTest

@@ -11,15 +11,9 @@ use Testo\Core\Exception\SkipTest;
 use Testo\Data\DataSet;
 use Testo\Test;
 
-/**
- * Reads the real information of Windows provided by PHP.
- */
 #[Test]
 final class WindowsGenericDriverTest
 {
-    /**
-     * The name is the product name of the "build 22631 (Windows 11 Pro)".
-     */
     public function testNameIsRead(): void
     {
         self::requireWindows();

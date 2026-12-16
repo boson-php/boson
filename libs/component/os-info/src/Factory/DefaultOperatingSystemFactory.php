@@ -15,9 +15,6 @@ use Boson\Component\OsInfo\Family\Factory\DefaultFamilyFactory;
 use Boson\Component\OsInfo\Family\Factory\FamilyFactoryInterface;
 use Boson\Component\OsInfo\OperatingSystem;
 
-/**
- * Creates the information about the current operating system.
- */
 final readonly class DefaultOperatingSystemFactory implements OperatingSystemFactoryInterface
 {
     private OperatingSystemFactoryInterface $factory;

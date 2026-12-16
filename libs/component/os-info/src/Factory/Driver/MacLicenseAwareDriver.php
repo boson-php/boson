@@ -7,9 +7,6 @@ namespace Boson\Component\OsInfo\Factory\Driver;
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
-/**
- * Reads the codename of macOS from the license agreement file.
- */
 final readonly class MacLicenseAwareDriver implements
     CodenameDriverInterface
 {

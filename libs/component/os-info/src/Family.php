@@ -11,9 +11,6 @@ use Boson\Component\OsInfo\Family\FamilyImpl;
 require_once __DIR__ . '/Family/constants.php';
 
 /**
- * Implements enum-like structure representing predefined
- * operating system families.
- *
  * Note: Impossible to implement via native PHP enum due to lack of support
  *       for properties: https://externals.io/message/126332
  */
@@ -48,43 +45,31 @@ final readonly class Family implements FamilyInterface
     }
 
     /**
-     * Represents the Windows family of operating systems.
-     *
      * @noinspection PhpUndefinedConstantInspection
      */
     public const FamilyInterface Windows = Family\WINDOWS;
 
     /**
-     * Represents the Linux family of operating systems.
-     *
      * @noinspection PhpUndefinedConstantInspection
      */
     public const FamilyInterface Linux = Family\LINUX;
 
     /**
-     * Represents the Unix family of operating systems.
-     *
      * @noinspection PhpUndefinedConstantInspection
      */
     public const FamilyInterface Unix = Family\UNIX;
 
     /**
-     * BSD operating system family.
-     *
      * @noinspection PhpUndefinedConstantInspection
      */
     public const FamilyInterface BSD = Family\BSD;
 
     /**
-     * Solaris operating system family.
-     *
      * @noinspection PhpUndefinedConstantInspection
      */
     public const FamilyInterface Solaris = Family\SOLARIS;
 
     /**
-     * Darwin operating system family.
-     *
      * @noinspection PhpUndefinedConstantInspection
      */
     public const FamilyInterface Darwin = Family\DARWIN;
@@ -103,8 +88,6 @@ final readonly class Family implements FamilyInterface
 
     /**
      * Returns the family of the current operating system.
-     *
-     * Note: The result is cached for the lifetime of the process.
      *
      * @api
      */
@@ -196,15 +179,7 @@ final readonly class Family implements FamilyInterface
         }
 
         /**
-         * The set of the created (and still referenced) families. The entry
-         * is removed right after the family is no longer referenced.
-         *
-         * Note: A readonly class cannot declare static properties,
-         *       so the set is stored in a static variable.
-         *
-         * Note: The value must not be the family itself, otherwise the
-         *       entry refers to its own key and keeps it alive until
-         *       the cycle collection.
+         * A value referring to its own key (the family) keeps the key alive.
          *
          * @var \WeakMap<self, true> $created
          */

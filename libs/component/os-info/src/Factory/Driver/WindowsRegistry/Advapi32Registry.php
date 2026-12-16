@@ -17,19 +17,11 @@ use FFI\Exception as FFIException;
  */
 final class Advapi32Registry implements RegistryInterface
 {
-    /**
-     * Restricts the type of the value to the REG_SZ.
-     */
     private const int RRF_RT_REG_SZ = 0x00000002;
 
-    /**
-     * Restricts the type of the value to the REG_DWORD.
-     */
     private const int RRF_RT_REG_DWORD = 0x00000010;
 
     /**
-     * The registry root of the HKLM.
-     *
      * Note: The negative value is used, since the original
      *       "0x80000002" is a float on 32-bit PHP.
      */
@@ -40,17 +32,12 @@ final class Advapi32Registry implements RegistryInterface
      */
     private const int BUFFER_SIZE = 255;
 
-    /**
-     * The library is loaded on the first read.
-     */
     private Advapi32 $advapi32 {
         get => $this->advapi32 ??= new Advapi32();
     }
 
     public function __construct(
         /**
-         * The path of the key, like "SOFTWARE\Microsoft\Windows NT\CurrentVersion"
-         *
          * @var non-empty-string
          */
         private readonly string $key,
@@ -125,9 +112,6 @@ final class Advapi32Registry implements RegistryInterface
     }
 
     /**
-     * The value is written by the system function, so it is unknown
-     * to the static analysis.
-     *
      * @return int<0, max>
      */
     private static function toSize(mixed $value): int

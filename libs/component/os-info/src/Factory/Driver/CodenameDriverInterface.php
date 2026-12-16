@@ -6,9 +6,6 @@ namespace Boson\Component\OsInfo\Factory\Driver;
 
 use Boson\Component\OsInfo\FamilyInterface;
 
-/**
- * Provides the codename of an operating system.
- */
 interface CodenameDriverInterface
 {
     /**

@@ -19,9 +19,6 @@ final class LinuxOsReleaseDriver implements
     EditionDriverInterface
 {
     /**
-     * The "/usr/lib/os-release" is read if the "/etc/os-release"
-     * does not exist.
-     *
      * @var non-empty-list<non-empty-string>
      */
     private const array OS_RELEASE_PATHNAMES = [
@@ -63,8 +60,6 @@ final class LinuxOsReleaseDriver implements
 
     public function __construct(
         /**
-         * The first readable file of the list is read.
-         *
          * @var list<non-empty-string>
          */
         private readonly array $pathnames = self::OS_RELEASE_PATHNAMES,
@@ -157,8 +152,6 @@ final class LinuxOsReleaseDriver implements
     }
 
     /**
-     * Parses the "KEY=value" lines of the file.
-     *
      * @return array<non-empty-string, string>
      */
     private static function parse(string $contents): array

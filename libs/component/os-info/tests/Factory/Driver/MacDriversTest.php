@@ -156,9 +156,6 @@ final class MacDriversTest
         Assert::null(new MacLicenseAwareDriver(self::STUBS . '/missing.rtf')->tryGetCodename(Family::Darwin));
     }
 
-    /**
-     * Reads the real files of the macOS CI runners.
-     */
     public function testRealSystemVersionIsRead(): void
     {
         self::requireDarwin();

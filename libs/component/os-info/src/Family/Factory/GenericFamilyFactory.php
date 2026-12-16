@@ -7,9 +7,6 @@ namespace Boson\Component\OsInfo\Family\Factory;
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
-/**
- * Creates the family from its name.
- */
 final readonly class GenericFamilyFactory implements FamilyFactoryInterface
 {
     public function __construct(

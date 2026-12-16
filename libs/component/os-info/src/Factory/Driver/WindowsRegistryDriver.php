@@ -10,9 +10,6 @@ use Boson\Component\OsInfo\Factory\Driver\WindowsRegistry\RegistryInterface;
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
-/**
- * Reads the Windows version information from the registry.
- */
 final readonly class WindowsRegistryDriver implements
     NameDriverInterface,
     VersionDriverInterface,

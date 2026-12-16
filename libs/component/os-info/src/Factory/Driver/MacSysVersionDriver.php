@@ -7,18 +7,12 @@ namespace Boson\Component\OsInfo\Factory\Driver;
 use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\FamilyInterface;
 
-/**
- * Reads the "SystemVersion.plist" file of macOS.
- */
 final class MacSysVersionDriver implements
     NameDriverInterface,
     VersionDriverInterface,
     CodenameDriverInterface
 {
     /**
-     * The codenames by the major version, or by the minor
-     * one of the "10.x" versions.
-     *
      * Note: The numeric keys (like "11") are converted to integers,
      *       which are found by the numeric strings as well.
      *
@@ -111,8 +105,6 @@ final class MacSysVersionDriver implements
     }
 
     /**
-     * The XML plist is supported only.
-     *
      * @param non-empty-string $key
      *
      * @return non-empty-string|null

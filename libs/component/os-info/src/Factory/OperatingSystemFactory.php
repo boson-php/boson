@@ -12,21 +12,14 @@ use Boson\Component\OsInfo\Family\Factory\FamilyFactoryInterface;
 use Boson\Component\OsInfo\FamilyInterface;
 use Boson\Component\OsInfo\OperatingSystem;
 
-/**
- * Creates the information about an operating system using the drivers.
- */
 final readonly class OperatingSystemFactory implements OperatingSystemFactoryInterface
 {
     /**
-     * The name of the operating system whose name is not detected.
-     *
      * @var non-empty-string
      */
     public const string DEFAULT_UNKNOWN_NAME = 'unknown';
 
     /**
-     * The drivers in the order of their priority.
-     *
      * @var list<object>
      */
     private array $drivers;
@@ -59,8 +52,6 @@ final readonly class OperatingSystemFactory implements OperatingSystemFactoryInt
     }
 
     /**
-     * Returns the first non-null result of the drivers.
-     *
      * @template TResult of mixed
      *
      * @param \Closure(object):(TResult|null) $detect

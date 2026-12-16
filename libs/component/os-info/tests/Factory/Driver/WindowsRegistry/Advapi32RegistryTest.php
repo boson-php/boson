@@ -9,9 +9,6 @@ use Testo\Assert;
 use Testo\Core\Exception\SkipTest;
 use Testo\Test;
 
-/**
- * Reads the real registry of Windows.
- */
 #[Test]
 final class Advapi32RegistryTest
 {

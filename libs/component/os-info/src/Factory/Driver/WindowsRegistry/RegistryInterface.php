@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Boson\Component\OsInfo\Factory\Driver\WindowsRegistry;
 
 /**
- * Reads the values of a Windows registry key.
- *
  * @internal this is an internal library interface, please do not use it in your code
  * @psalm-internal Boson\Component\OsInfo
  */

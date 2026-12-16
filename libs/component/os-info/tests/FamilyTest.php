@@ -92,24 +92,19 @@ final class FamilyTest
 
     public function testFamilyHierarchy(): void
     {
-        // Linux is a descendant of Unix
         Assert::true(Family::Linux->is(Family::Unix));
 
-        // BSD is a descendant of Unix
         Assert::true(Family::BSD->is(Family::Unix));
 
         // Solaris is a System V descendant of Unix, not BSD
         Assert::false(Family::Solaris->is(Family::BSD));
         Assert::true(Family::Solaris->is(Family::Unix));
 
-        // Darwin is a descendant of BSD and Unix
         Assert::true(Family::Darwin->is(Family::BSD));
         Assert::true(Family::Darwin->is(Family::Unix));
 
-        // Windows is not a descendant of Unix
         Assert::false(Family::Windows->is(Family::Unix));
 
-        // Unix is not a descendant of Linux
         Assert::false(Family::Unix->is(Family::Linux));
     }
 
