@@ -9,7 +9,7 @@ use Boson\Contracts\ValueObject\ValueObjectInterface;
 /**
  * Representation of an identifier of any kind.
  */
-interface IdInterface extends ValueObjectInterface
+interface IdInterface extends ValueObjectInterface, \Stringable
 {
     /**
      * A string representation of identifier
