@@ -202,12 +202,10 @@ namespace PHPSTORM_META {
     expectedArguments(\Boson\Contracts\Http\Component\HeadersInterface::first(), 0, argumentsSet('boson_http_header_name'));
     expectedArguments(\Boson\Contracts\Http\Component\HeadersInterface::all(), 0, argumentsSet('boson_http_header_name'));
     expectedArguments(\Boson\Contracts\Http\Component\HeadersInterface::has(), 0, argumentsSet('boson_http_header_name'));
-    expectedArguments(\Boson\Contracts\Http\Component\HeadersInterface::contains(), 0, argumentsSet('boson_http_header_name'));
 
     expectedArguments(\Boson\Component\Http\Component\HeadersMap::first(), 0, argumentsSet('boson_http_header_name'));
     expectedArguments(\Boson\Component\Http\Component\HeadersMap::all(), 0, argumentsSet('boson_http_header_name'));
     expectedArguments(\Boson\Component\Http\Component\HeadersMap::has(), 0, argumentsSet('boson_http_header_name'));
-    expectedArguments(\Boson\Component\Http\Component\HeadersMap::contains(), 0, argumentsSet('boson_http_header_name'));
 
     expectedArguments(\Boson\Component\Http\Component\HeadersMap::withHeader(), 0, argumentsSet('boson_http_header_name'));
     expectedArguments(\Boson\Component\Http\Component\HeadersMap::withAddedHeader(), 0, argumentsSet('boson_http_header_name'));

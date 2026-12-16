@@ -19,7 +19,7 @@ final class InvalidHeaderValueException extends InvalidHeadersException
 
     public static function becauseHeaderValueIsNotString(string $name, mixed $value): self
     {
-        $message = 'The value of the "%s" header must be a string or an integer, but %s given';
+        $message = 'The value of the "%s" header must be a string, a stringable object or an integer, but %s given';
 
         return new self(\sprintf($message, $name, \get_debug_type($value)));
     }

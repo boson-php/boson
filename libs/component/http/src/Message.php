@@ -15,9 +15,8 @@ use Boson\Contracts\Http\MessageInterface;
  * An immutable HTTP message: The headers and the body, which is either
  * a string or a sequence of the string chunks.
  *
- * Note: The body is not copied, so a sequence of the chunks is shared
- *       between the copies of the message, and the one that cannot be
- *       rewound (like a {@see \Generator}) is read only once.
+ * Note: A sequence of the chunks that cannot be rewound
+ *       (like a {@see \Generator}) is read only once.
  *
  * @phpstan-import-type HeaderValuesType from HeadersMap
  * @phpstan-import-type HeadersListType from HeadersMap
@@ -78,7 +77,7 @@ abstract readonly class Message implements MessageInterface
      * @throws InvalidHeaderNameException in case of the header name is invalid
      * @throws InvalidHeaderValueException in case of a header value is invalid
      */
-    public function withHeader(string $name, string|int|iterable $values): static
+    public function withHeader(string $name, string|int|\Stringable|iterable $values): static
     {
         return clone($this, ['headers' => $this->headers->withHeader($name, $values)]);
     }
@@ -92,14 +91,12 @@ abstract readonly class Message implements MessageInterface
      * @throws InvalidHeaderNameException in case of the header name is invalid
      * @throws InvalidHeaderValueException in case of the header value is invalid
      */
-    public function withAddedHeader(string $name, string|int $value): static
+    public function withAddedHeader(string $name, string|int|\Stringable $value): static
     {
         return clone($this, ['headers' => $this->headers->withAddedHeader($name, $value)]);
     }
 
     /**
-     * Returns a copy without the header.
-     *
      * @api
      */
     public function withoutHeader(string $name): static
@@ -114,9 +111,6 @@ abstract readonly class Message implements MessageInterface
     }
 
     /**
-     * Returns a copy with the given body, which may
-     * be of a type other than the current one.
-     *
      * @api
      *
      * @template TGivenBody of string|list<string>|\Traversable<mixed, string>

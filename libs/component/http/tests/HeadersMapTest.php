@@ -38,10 +38,6 @@ final class HeadersMapTest
         ]);
     }
 
-    /**
-     * The names differing only in case (like the keys of a generator,
-     * or the pairs of another headers list) are the same header.
-     */
     public function testDuplicateNamesAreMerged(): void
     {
         $lines = (static function (): \Generator {
@@ -52,10 +48,6 @@ final class HeadersMapTest
         Assert::same(new HeadersMap($lines)->all('X-Custom'), ['first', 'second', 'third']);
     }
 
-    /**
-     * The iteration over the headers provides the same name once per each
-     * of its values, so another headers list is merged back.
-     */
     public function testCreateFromAnotherHeaders(): void
     {
         $original = new HeadersMap(['Set-Cookie' => ['a=1', 'b=2']]);
@@ -91,22 +83,6 @@ final class HeadersMapTest
 
         Assert::same($headers->all('X-Custom'), ['value1', 'value2']);
         Assert::same($headers->all('Non-Existent'), []);
-    }
-
-    /**
-     * The name is case-insensitive, while the value is case-sensitive.
-     */
-    public function testContainsHeader(): void
-    {
-        $headers = new HeadersMap([
-            'X-Custom' => ['Value1', 'value2'],
-        ]);
-
-        Assert::true($headers->contains('X-Custom', 'Value1'));
-        Assert::true($headers->contains('x-custom', 'value2'));
-        Assert::false($headers->contains('X-Custom', 'value1'));
-        Assert::false($headers->contains('X-Custom', 'value3'));
-        Assert::false($headers->contains('Non-Existent', 'value'));
     }
 
     /**
@@ -158,9 +134,6 @@ final class HeadersMapTest
         Assert::same($headers->first('CoNtEnT-tYpE'), 'application/json');
     }
 
-    /**
-     * The leading and trailing whitespaces are not part of the value.
-     */
     public function testHeaderValueIsTrimmed(): void
     {
         $headers = new HeadersMap(['X-Custom' => " \t value \t "]);
@@ -195,10 +168,6 @@ final class HeadersMapTest
         new HeadersMap($headers);
     }
 
-    /**
-     * An invalid header name is never defined, so the checks
-     * return {@see false} instead of throwing an exception.
-     */
     #[DataSet([''], 'empty')]
     #[DataSet(['X Custom'], 'space')]
     #[DataSet(["X-Custom\r\n"], 'line break')]
@@ -208,26 +177,10 @@ final class HeadersMapTest
         $headers = new HeadersMap(['X-Custom' => 'value']);
 
         Assert::false($headers->has($name));
-        Assert::false($headers->contains($name, 'value'));
+        Assert::null($headers->first($name));
+        Assert::same($headers->first($name, 'default'), 'default');
+        Assert::same($headers->all($name), []);
         Assert::same($headers->withoutHeader($name), $headers);
-    }
-
-    #[DataSet([''], 'empty')]
-    #[DataSet(['X Custom'], 'space')]
-    public function testInvalidHeaderNameIsRejectedByFirst(string $name): never
-    {
-        Expect::exception(InvalidHeaderNameException::class);
-
-        new HeadersMap()->first($name);
-    }
-
-    #[DataSet([''], 'empty')]
-    #[DataSet(['X Custom'], 'space')]
-    public function testInvalidHeaderNameIsRejectedByAll(string $name): never
-    {
-        Expect::exception(InvalidHeaderNameException::class);
-
-        new HeadersMap()->all($name);
     }
 
     #[DataSet([['' => 'value']], 'empty')]
@@ -278,7 +231,7 @@ final class HeadersMapTest
     public function testInvalidHeaderNameIsEscaped(): void
     {
         try {
-            new HeadersMap()->all("X-\x1b[31mRed");
+            new HeadersMap(["X-\x1b[31mRed" => 'value']);
         } catch (InvalidHeaderNameException $e) {
             Assert::false(\str_contains($e->getMessage(), "\x1b"));
             Assert::string($e->getMessage())->contains('X-\\033[31mRed');
@@ -304,9 +257,85 @@ final class HeadersMapTest
         ]);
     }
 
-    /**
-     * The header without values is not defined.
-     */
+    public function testStringableValueIsKeptAsIs(): void
+    {
+        $type = self::stringable('text/html; charset=utf-8');
+        $cookie = self::stringable('b=2');
+
+        $headers = new HeadersMap(['Content-Type' => $type, 'Set-Cookie' => ['a=1', $cookie]])
+            ->withAddedHeader('Set-Cookie', $cookie)
+            ->withHeader('X-Custom', $type);
+
+        Assert::same($headers->first('content-type'), $type);
+        Assert::same((string) $headers->first('content-type'), 'text/html; charset=utf-8');
+        Assert::same($headers->all('set-cookie'), ['a=1', $cookie, $cookie]);
+        Assert::same($headers->first('x-custom'), $type);
+        Assert::same($headers->first('x-missing', $type), $type);
+        Assert::same(\iterator_to_array($headers, false), [$type, 'a=1', $cookie, $cookie, $type]);
+        Assert::count($headers, 5);
+    }
+
+    public function testStringableValueIsStringInArray(): void
+    {
+        $headers = new HeadersMap([
+            'Content-Type' => self::stringable('text/html'),
+            'Set-Cookie' => ['a=1', self::stringable('b=2')],
+        ]);
+
+        Assert::same($headers->toArray(), [
+            'content-type' => ['text/html'],
+            'set-cookie' => ['a=1', 'b=2'],
+        ]);
+    }
+
+    public function testStringableSequenceIsSingleValue(): void
+    {
+        $value = new class extends \ArrayIterator implements \Stringable {
+            public function __construct()
+            {
+                parent::__construct(['a', 'b']);
+            }
+
+            public function __toString(): string
+            {
+                return 'a, b';
+            }
+        };
+
+        Assert::same(new HeadersMap(['Accept' => $value])->all('accept'), [$value]);
+    }
+
+    #[DataSet(["value\r\nX-Injected: value"], 'line break')]
+    #[DataSet(["value\0"], 'nul')]
+    public function testInvalidStringableValueIsRejected(string $value): never
+    {
+        Expect::exception(InvalidHeaderValueException::class);
+
+        new HeadersMap(['X-Custom' => self::stringable($value)]);
+    }
+
+    public function testNonStringableObjectIsRejected(): never
+    {
+        Expect::exception(InvalidHeaderValueException::class)
+            ->withMessage('The value of the "x-custom" header must be a string, a stringable object or an integer, but stdClass given');
+
+        new HeadersMap(['X-Custom' => new \stdClass()]);
+    }
+
+    private static function stringable(string $value): \Stringable
+    {
+        return new readonly class ($value) implements \Stringable {
+            public function __construct(
+                private string $value,
+            ) {}
+
+            public function __toString(): string
+            {
+                return $this->value;
+            }
+        };
+    }
+
     public function testHeaderWithoutValuesIsNotDefined(): void
     {
         $headers = new HeadersMap(['X-Empty' => [], 'X-Custom' => 'value']);

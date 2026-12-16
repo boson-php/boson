@@ -23,15 +23,15 @@ use Boson\Contracts\Http\Component\HeadersInterface;
  *
  * Note: The header without values is not defined.
  *
- * @phpstan-type HeaderValuesType string|int|iterable<mixed, string|int>
+ * @phpstan-type HeaderValuesType string|int|\Stringable|iterable<mixed, string|int|\Stringable>
  * @phpstan-type HeadersListType iterable<array-key, HeaderValuesType>
  *
- * @template-implements \IteratorAggregate<non-empty-lowercase-string, string>
+ * @template-implements \IteratorAggregate<non-empty-lowercase-string, string|\Stringable>
  */
 final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
 {
     /**
-     * @var array<int|non-empty-lowercase-string, non-empty-list<string>>
+     * @var array<int|non-empty-lowercase-string, non-empty-list<string|\Stringable>>
      */
     private array $lines;
 
@@ -42,12 +42,12 @@ final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
      */
     public function __construct(iterable $headers = [])
     {
-        $this->lines = HeaderNormalizer::normalizeLines($headers);
+        $this->lines = HeaderNormalizer::normalizeLinesOrFail($headers);
     }
 
     /**
-     * Returns the given headers as is, or creates them
-     * from the headers list.
+     * Returns the headers map of the given headers list. An instance
+     * of this class is returned as is.
      *
      * @api
      *
@@ -75,10 +75,10 @@ final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
      * @throws InvalidHeaderNameException in case of the header name is invalid
      * @throws InvalidHeaderValueException in case of a header value is invalid
      */
-    public function withHeader(string $name, string|int|iterable $values): self
+    public function withHeader(string $name, string|int|\Stringable|iterable $values): self
     {
-        $normalized = HeaderNormalizer::normalizeName($name);
-        $values = HeaderNormalizer::normalizeValues($normalized, $values);
+        $normalized = HeaderNormalizer::normalizeNameOrFail($name);
+        $values = HeaderNormalizer::normalizeValuesOrFail($normalized, $values);
 
         if ($values === []) {
             return $this->withoutHeader($name);
@@ -99,19 +99,17 @@ final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
      * @throws InvalidHeaderNameException in case of the header name is invalid
      * @throws InvalidHeaderValueException in case of the header value is invalid
      */
-    public function withAddedHeader(string $name, string|int $value): self
+    public function withAddedHeader(string $name, string|int|\Stringable $value): self
     {
-        $normalized = HeaderNormalizer::normalizeName($name);
+        $normalized = HeaderNormalizer::normalizeNameOrFail($name);
 
         $lines = $this->lines;
-        $lines[$normalized][] = HeaderNormalizer::normalizeValue($normalized, $value);
+        $lines[$normalized][] = HeaderNormalizer::normalizeValueOrFail($normalized, $value);
 
         return clone($this, ['lines' => $lines]);
     }
 
     /**
-     * Returns a copy without the header.
-     *
      * @api
      */
     public function withoutHeader(string $name): self
@@ -128,14 +126,26 @@ final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
         return clone($this, ['lines' => $lines]);
     }
 
-    public function first(string $name, ?string $default = null): ?string
+    public function first(string $name, string|\Stringable|null $default = null): string|\Stringable|null
     {
-        return $this->all($name)[0] ?? $default;
+        $headers = $this->all($name);
+
+        foreach ($headers as $header) {
+            return $header;
+        }
+
+        return $default;
     }
 
     public function all(string $name): array
     {
-        return $this->lines[HeaderNormalizer::normalizeName($name)] ?? [];
+        $normalized = HeaderNormalizer::tryNormalizeName($name);
+
+        if ($normalized === null) {
+            return [];
+        }
+
+        return $this->lines[$normalized] ?? [];
     }
 
     public function has(string $name): bool
@@ -146,19 +156,8 @@ final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
             && \array_key_exists($normalized, $this->lines);
     }
 
-    public function contains(string $name, string $value): bool
-    {
-        $normalized = HeaderNormalizer::tryNormalizeName($name);
-
-        if ($normalized === null) {
-            return false;
-        }
-
-        return \in_array($value, $this->lines[$normalized] ?? [], true);
-    }
-
     /**
-     * @return \Generator<non-empty-lowercase-string, string>
+     * @return \Generator<non-empty-lowercase-string, string|\Stringable>
      */
     public function getIterator(): \Generator
     {
@@ -173,7 +172,13 @@ final readonly class HeadersMap implements HeadersInterface, \IteratorAggregate
 
     public function toArray(): array
     {
-        return $this->lines;
+        $result = [];
+
+        foreach ($this->lines as $name => $values) {
+            $result[$name] = \array_map(\strval(...), $values);
+        }
+
+        return $result;
     }
 
     public function count(): int
