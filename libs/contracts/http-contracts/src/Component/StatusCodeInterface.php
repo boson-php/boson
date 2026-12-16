@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Contracts\Http\Component;
 
+use Boson\Contracts\Http\Component\StatusCode\StatusCodeCategoryInterface;
 use Boson\Contracts\ValueObject\IntValueObjectInterface;
 
 /**
@@ -46,6 +47,16 @@ interface StatusCodeInterface extends IntValueObjectInterface, \Stringable
      * @link https://httpwg.org/specs/rfc9110.html#status.codes
      */
     public ?string $reason { get; }
+
+    /**
+     * Gets a category of the status code.
+     *
+     * Property contains {@see null} in case of the category
+     * of the status code is not known.
+     *
+     * @link https://httpwg.org/specs/rfc9110.html#status.codes
+     */
+    public ?StatusCodeCategoryInterface $category { get; }
 
     /**
      * Returns a string representation of a status code

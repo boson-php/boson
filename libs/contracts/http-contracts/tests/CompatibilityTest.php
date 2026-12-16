@@ -6,6 +6,7 @@ namespace Boson\Contracts\Http\Tests;
 
 use Boson\Contracts\Http\Component\HeadersInterface;
 use Boson\Contracts\Http\Component\MethodInterface;
+use Boson\Contracts\Http\Component\StatusCode\StatusCodeCategoryInterface;
 use Boson\Contracts\Http\Component\StatusCodeInterface;
 use Boson\Contracts\Http\Exception\HttpExceptionInterface;
 use Boson\Contracts\Http\Exception\InvalidComponentArgumentExceptionInterface;
@@ -176,6 +177,32 @@ final class CompatibilityTest
     }
 
     #[ExpectNoAssertions]
+    public function testStatusCodeCategoryInterfaceCompatibility(): void
+    {
+        new class implements StatusCodeCategoryInterface {
+            public string $name {
+                get {}
+            }
+
+            public ?bool $isError {
+                get {}
+            }
+
+            public function equals(mixed $other): bool {}
+
+            public function toString(): string {}
+
+            public function __toString(): string {}
+        };
+    }
+
+    public function testStatusCodeCategoryInterfaceIsStringableStringValueObject(): void
+    {
+        Assert::true(\is_subclass_of(StatusCodeCategoryInterface::class, StringValueObjectInterface::class));
+        Assert::true(\is_subclass_of(StatusCodeCategoryInterface::class, \Stringable::class));
+    }
+
+    #[ExpectNoAssertions]
     public function testStatusCodeInterfaceCompatibility(): void
     {
         new class implements StatusCodeInterface {
@@ -184,6 +211,10 @@ final class CompatibilityTest
             }
 
             public ?string $reason {
+                get {}
+            }
+
+            public ?StatusCodeCategoryInterface $category {
                 get {}
             }
 
