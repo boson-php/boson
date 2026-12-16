@@ -15,6 +15,26 @@ namespace Boson\Component\Http\Component\Method {
 
 }
 
+namespace Boson\Component\Http\Component\Protocol {
+
+    const HTTP_1_0 = new HttpProtocol('1.0');
+    const HTTP_1_1 = new HttpProtocol('1.1');
+    const HTTP_2_0 = new HttpProtocol('2');
+    const HTTP_3_0 = new HttpProtocol('3');
+
+}
+
+namespace Boson\Component\Http\Component\StatusCode\Category {
+
+    const INFORMATIONAL = new HttpStatusCodeCategory('Informational', false);
+    const SUCCESSFUL = new HttpStatusCodeCategory('Successful', false);
+    const REDIRECTION = new HttpStatusCodeCategory('Redirection', false);
+    const CLIENT_ERROR = new HttpStatusCodeCategory('Client Error', true);
+    const SERVER_ERROR = new HttpStatusCodeCategory('Server Error', true);
+    const INTERNAL = new HttpStatusCodeCategory('Internal', null);
+
+}
+
 namespace Boson\Component\Http\Component\StatusCode {
 
     // Reserved keyword

@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace Boson\Component\Http\Tests;
 
 use Boson\Component\Http\Component\Method;
+use Boson\Component\Http\Component\Protocol;
 use Boson\Component\Http\Component\StatusCode;
+use Boson\Component\Http\Component\StatusCode\StatusCodeCategory;
 use Boson\Contracts\Http\Component\MethodInterface;
+use Boson\Contracts\Http\Component\ProtocolInterface;
+use Boson\Contracts\Http\Component\StatusCode\StatusCodeCategoryInterface;
 use Boson\Contracts\Http\Component\StatusCodeInterface;
 use Testo\Assert;
 use Testo\Test;
 
 /**
- * Each predefined method and status code is declared in several places:
+ * Each predefined method, protocol and status code is declared in several places:
  * The define() call, the class constant, the list of the cases, the stub
  * of the static analysis and the IDE metadata, so they must not diverge.
  */
@@ -59,6 +63,58 @@ final class ConstantsSyncTest
         }
 
         $actual = \array_map(static fn(array $match): array => [$match[1], $match[2] === 'true', $match[3] === 'true'], $matches);
+
+        Assert::same($actual, $expected);
+    }
+
+    /**
+     * An alias is a constant of an already declared case,
+     * so it does not add a case.
+     */
+    public function testProtocolConstantsAreCases(): void
+    {
+        $constants = [];
+
+        foreach (self::constants(Protocol::class, ProtocolInterface::class) as $constant) {
+            if (!\in_array($constant, $constants, true)) {
+                $constants[] = $constant;
+            }
+        }
+
+        Assert::same($constants, Protocol::cases());
+    }
+
+    public function testProtocolAliases(): void
+    {
+        Assert::same(Protocol::Http2, Protocol::Http20);
+        Assert::same(Protocol::Http3, Protocol::Http30);
+    }
+
+    public function testProtocolStubMatchesCases(): void
+    {
+        \preg_match_all("/new HttpProtocol\('([^']+)'\)/", self::read(self::STUB), $matches);
+
+        $expected = \array_map(static fn(ProtocolInterface $case): ?string => $case->version, Protocol::cases());
+
+        Assert::same($matches[1], $expected);
+    }
+
+    public function testStatusCodeCategoryConstantsAreCases(): void
+    {
+        Assert::same(self::constants(StatusCodeCategory::class, StatusCodeCategoryInterface::class), StatusCodeCategory::cases());
+    }
+
+    public function testStatusCodeCategoryStubMatchesCases(): void
+    {
+        \preg_match_all("/new HttpStatusCodeCategory\('([^']+)', (true|false|null)\)/", self::read(self::STUB), $matches, \PREG_SET_ORDER);
+
+        $expected = [];
+
+        foreach (StatusCodeCategory::cases() as $case) {
+            $expected[] = [$case->name, \json_encode($case->isError)];
+        }
+
+        $actual = \array_map(static fn(array $match): array => [$match[1], $match[2]], $matches);
 
         Assert::same($actual, $expected);
     }
