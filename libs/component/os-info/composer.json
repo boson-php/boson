@@ -21,7 +21,7 @@
         "ffi/env": "^1.0"
     },
     "suggest": {
-        "ext-ffi": "Required to read the Windows version, codename and edition from the registry"
+        "ext-ffi": "Required to read the Windows codename from the registry"
     },
     "autoload": {
         "psr-4": {
