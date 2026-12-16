@@ -132,7 +132,7 @@ final class CompatibilityTest
     public function testHeadersInterfaceCompatibility(): void
     {
         new class implements HeadersInterface, \IteratorAggregate {
-            public function first(string $name, ?string $default = null): ?string {}
+            public function first(string $name, string|\Stringable|null $default = null): string|\Stringable|null {}
 
             public function all(string $name): array {}
 
