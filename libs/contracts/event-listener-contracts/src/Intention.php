@@ -33,14 +33,8 @@ namespace Boson\Contracts\EventListener;
  */
 abstract class Intention extends Event
 {
-    /**
-     * Gets the cancellation status of the intention.
-     */
     public private(set) bool $isCancelled = false;
 
-    /**
-     * Cancels the intention, so the action will NOT be performed.
-     */
     public function cancel(): void
     {
         $this->isCancelled = true;

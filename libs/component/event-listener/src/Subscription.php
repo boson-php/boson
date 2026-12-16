@@ -34,9 +34,6 @@ final class Subscription implements SubscriptionInterface
          */
         public readonly string $event,
         /**
-         * The function that removes the listener, or {@see null}
-         * in case of the subscription is cancelled.
-         *
          * @var (\Closure(): void)|null
          */
         private ?\Closure $canceller,

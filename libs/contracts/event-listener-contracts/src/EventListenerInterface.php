@@ -7,8 +7,6 @@ namespace Boson\Contracts\EventListener;
 use Psr\EventDispatcher\ListenerProviderInterface;
 
 /**
- * Provides a registry of the event listeners.
- *
  * A listener is added using the {@see addEventListener()} method and
  * removed using the {@see SubscriptionInterface::cancel()} method of the
  * returned subscription.
@@ -16,11 +14,9 @@ use Psr\EventDispatcher\ListenerProviderInterface;
 interface EventListenerInterface extends ListenerProviderInterface
 {
     /**
-     * Adds an event listener that listens on the specified event.
-     *
      * @template TArgEvent of object
      *
-     * @param class-string<TArgEvent> $event the event (class) name
+     * @param class-string<TArgEvent> $event
      * @param callable(TArgEvent):mixed $listener the listener callback,
      *        the returned value of which is ignored
      *
@@ -29,8 +25,6 @@ interface EventListenerInterface extends ListenerProviderInterface
     public function addEventListener(string $event, callable $listener): SubscriptionInterface;
 
     /**
-     * Returns the listeners of the specified event.
-     *
      * @template TArgEvent of object
      *
      * @param class-string<TArgEvent>|TArgEvent $event

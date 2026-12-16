@@ -36,21 +36,13 @@ use Psr\EventDispatcher\StoppableEventInterface;
 final class EventListener implements EventListenerInterface, EventDispatcherInterface
 {
     /**
-     * The listeners by the event class and the identifier of the subscription.
-     *
      * @var array<class-string, array<int, callable(never): mixed>>
      */
     private array $listeners = [];
 
-    /**
-     * The identifier of the last subscription, which is never reused.
-     */
     private int $lastSubscriptionId = 0;
 
     public function __construct(
-        /**
-         * The dispatcher that receives an event after the own listeners.
-         */
         private readonly ?EventDispatcherInterface $parent = null,
     ) {}
 
