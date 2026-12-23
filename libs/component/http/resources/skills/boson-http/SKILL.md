@@ -121,6 +121,20 @@ $type = (string) $headers->first('content-type');
 \str_starts_with($type, 'text/html');
 ```
 
+Do not check the class of a header value. To get a decoded header, use a reader (`Boson\Component\Http\Component\Headers\HeaderReaderInterface`): it takes the headers and returns its own type, whatever is stored. For a value followed by parameters (`Content-Type`, `Content-Disposition`):
+
+```php
+use Boson\Component\Http\Component\Headers\ParameterizedHeader\ParameterizedHeaderReader;
+
+// content-type: text/html; charset=utf-8
+$type = new ParameterizedHeaderReader('content-type')->read($headers);
+
+$type?->value;                 // "text/html", lowercase; $type is null without the header
+$type?->parameters['charset']; // "utf-8", the parameter names are lowercase
+```
+
+Quoted parameters follow the RFC 9110 (`\"` is a quote). Pass `new WhatWgParameterizedHeaderFactory()` as the second argument to read them the way a browser writes multipart forms (`%22` is a quote).
+
 ## Methods, status codes and protocols
 
 `Method`, `StatusCode` and `Protocol` (namespace `Boson\Component\Http\Component`) look like enums but are classes with constants, so non-standard values are possible. Use `of()` when the value may be anything:

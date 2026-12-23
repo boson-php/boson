@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Http\Body\Exception;
 
+/**
+ * Occurs in case of the body is larger than the allowed size.
+ */
 final class OutOfMemoryException extends BodyDecoderException
 {
     /**
@@ -14,6 +17,6 @@ final class OutOfMemoryException extends BodyDecoderException
     {
         $message = \sprintf('Payload size of %d bytes exceeds available %d bytes', $actual, $supported);
 
-        return new self($message, 0, $prev);
+        return new self($message, previous: $prev);
     }
 }

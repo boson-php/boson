@@ -15,8 +15,9 @@
         }
     ],
     "require": {
-        "php": "^8.4",
-        "boson-php/http": "^0.20"
+        "php": "^8.5",
+        "boson-php/http": "^0.20",
+        "boson-php/http-contracts": "^0.20"
     },
     "autoload": {
         "psr-4": {
@@ -24,7 +25,8 @@
         }
     },
     "require-dev": {
-        "phpunit/phpunit": "^12.0"
+        "testo/error-handler": "^0.1.2",
+        "testo/testo": "^0.10.62"
     },
     "autoload-dev": {
         "psr-4": {
@@ -35,6 +37,9 @@
         "branch-alias": {
             "dev-master": "0.20.x-dev",
             "dev-main": "0.20.x-dev"
+        },
+        "skills": {
+            "source": "resources/skills"
         }
     },
     "config": {
