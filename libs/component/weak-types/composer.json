@@ -34,6 +34,9 @@
         "branch-alias": {
             "dev-master": "0.19.x-dev",
             "dev-main": "0.19.x-dev"
+        },
+        "skills": {
+            "source": "resources/skills"
         }
     },
     "config": {
