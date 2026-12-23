@@ -136,7 +136,6 @@ final readonly class MultipartFormDataDecoder implements SpecializedBodyDecoderI
                     // Flush segment pair
                     if ($headers !== null) {
                         yield $headers => $body;
-                        $headers = null;
                     }
 
                     $iterator->next();
