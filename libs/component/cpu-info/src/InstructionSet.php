@@ -193,6 +193,6 @@ final class InstructionSet implements InstructionSetInterface
      */
     public static function cases(): array
     {
-        return \array_values(self::CASES);
+        return \array_values(\array_unique(self::CASES));
     }
 }
