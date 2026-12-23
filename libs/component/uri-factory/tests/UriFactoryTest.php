@@ -8,20 +8,22 @@ use Boson\Component\Uri\Factory\Component\UriPathFactory;
 use Boson\Component\Uri\Factory\Component\UriQueryFactory;
 use Boson\Component\Uri\Factory\Component\UriSchemeFactory;
 use Boson\Component\Uri\Factory\Exception\InvalidUriException;
+use Boson\Component\Uri\Factory\Exception\InvalidUriSchemeComponentException;
 use Boson\Component\Uri\Factory\UriFactory;
 use Boson\Component\Uri\Uri;
-use PHPUnit\Framework\Attributes\Before;
-use PHPUnit\Framework\Attributes\Group;
-use Boson\Component\Uri\Factory\Exception\InvalidUriSchemeComponentException;
 use Boson\Contracts\Uri\Component\SchemeInterface;
 use Boson\Contracts\Uri\Factory\Component\UriSchemeFactoryInterface;
+use Testo\Assert;
+use Testo\Expect;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Test;
 
-#[Group('boson-php/uri-factory')]
-final class UriFactoryTest extends TestCase
+#[Test]
+final class UriFactoryTest
 {
     private UriFactory $factory;
 
-    #[Before]
+    #[BeforeTest]
     protected function createPathFactory(): void
     {
         $this->factory = new UriFactory();
@@ -31,55 +33,54 @@ final class UriFactoryTest extends TestCase
     {
         $uri = $this->factory->createUriFromString('https://user:pass@host:8080/path/to/resource?foo=bar#frag');
 
-        self::assertSame('https', $uri->scheme?->toString());
-        self::assertSame('host', $uri->authority?->host);
-        self::assertSame(8080, $uri->authority?->port);
-        self::assertSame('user', $uri->authority?->userInfo?->user);
-        self::assertSame('pass', $uri->authority?->userInfo?->password);
-        self::assertSame('/path/to/resource', $uri->path->toString());
-        self::assertSame('foo=bar', $uri->query->toString());
-        self::assertSame('frag', $uri->fragment);
+        Assert::same($uri->scheme?->toString(), 'https');
+        Assert::same($uri->authority?->host, 'host');
+        Assert::same($uri->authority?->port, 8080);
+        Assert::same($uri->authority?->userInfo?->user, 'user');
+        Assert::same($uri->authority?->userInfo?->password, 'pass');
+        Assert::same($uri->path->toString(), '/path/to/resource');
+        Assert::same($uri->query->toString(), 'foo=bar');
+        Assert::same($uri->fragment, 'frag');
     }
 
     public function testCreateUriFromStringWithMinimalUri(): void
     {
         $uri = $this->factory->createUriFromString('/');
 
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertSame('/', $uri->path->toString());
-        self::assertSame('', $uri->query->toString());
-        self::assertNull($uri->fragment);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::same($uri->path->toString(), '/');
+        Assert::same($uri->query->toString(), '');
+        Assert::null($uri->fragment);
     }
 
     public function testCreateUriFromStringWithInvalidUri(): void
     {
         $uri = $this->factory->createUriFromString('!@#$%^&*()');
 
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertSame('%21%40', $uri->path->toString());
-        self::assertSame('', $uri->query->toString());
-        self::assertSame('$%^&*()', $uri->fragment);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::same($uri->path->toString(), '%21%40');
+        Assert::same($uri->query->toString(), '');
+        Assert::same($uri->fragment, '$%^&*()');
     }
 
     public function testCreateUriFromStringWithEmptyScheme(): void
     {
         $uri = $this->factory->createUriFromString('://example.com/path');
 
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertSame('%3A/example.com/path', $uri->path->toString());
-        self::assertSame('', $uri->query->toString());
-        self::assertNull($uri->fragment);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::same($uri->path->toString(), '%3A/example.com/path');
+        Assert::same($uri->query->toString(), '');
+        Assert::null($uri->fragment);
     }
 
     public function testCreateUriFromStringWithEmptySchemeStringThrowsException(): void
     {
         $schemeFactory = new UriSchemeFactory();
 
-        $this->expectException(InvalidUriSchemeComponentException::class);
-        $this->expectExceptionMessage('URI scheme cannot be empty');
+        Expect::exception(InvalidUriSchemeComponentException::class)->withMessageContaining('URI scheme cannot be empty');
 
         $schemeFactory->createSchemeFromString('');
     }
@@ -93,8 +94,7 @@ final class UriFactoryTest extends TestCase
             }
         };
 
-        $this->expectException(InvalidUriException::class);
-        $this->expectExceptionMessage('An error occurred while converting an URI of type');
+        Expect::exception(InvalidUriException::class)->withMessageContaining('An error occurred while converting an URI of type');
 
         $this->factory->createUriFromString($stringable);
     }
@@ -103,33 +103,33 @@ final class UriFactoryTest extends TestCase
     {
         $uri = $this->factory->createUriFromString('');
 
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertSame('', $uri->path->toString());
-        self::assertSame('', $uri->query->toString());
-        self::assertNull($uri->fragment);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::same($uri->path->toString(), '');
+        Assert::same($uri->query->toString(), '');
+        Assert::null($uri->fragment);
     }
 
     public function testCreateUriFromStringWithOnlyFragment(): void
     {
         $uri = $this->factory->createUriFromString('#fragment');
 
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertSame('', $uri->path->toString());
-        self::assertSame('', $uri->query->toString());
-        self::assertSame('fragment', $uri->fragment);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::same($uri->path->toString(), '');
+        Assert::same($uri->query->toString(), '');
+        Assert::same($uri->fragment, 'fragment');
     }
 
     public function testCreateUriFromStringWithOnlyQuery(): void
     {
         $uri = $this->factory->createUriFromString('?key=value');
 
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertSame('', $uri->path->toString());
-        self::assertSame('key=value', $uri->query->toString());
-        self::assertNull($uri->fragment);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::same($uri->path->toString(), '');
+        Assert::same($uri->query->toString(), 'key=value');
+        Assert::null($uri->fragment);
     }
 
     public function testCreateUriFromStringWithMalformedAuthority(): void
@@ -137,22 +137,22 @@ final class UriFactoryTest extends TestCase
         $uri = $this->factory->createUriFromString('http://user@:8080/path');
 
         // parse_url returns false for malformed authority, so all components are reset to defaults
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertSame('', $uri->path->toString());
-        self::assertSame('', $uri->query->toString());
-        self::assertNull($uri->fragment);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::same($uri->path->toString(), '');
+        Assert::same($uri->query->toString(), '');
+        Assert::null($uri->fragment);
     }
 
     public function testCreateUriFromStringWithInvalidPort(): void
     {
         $uri = $this->factory->createUriFromString('http://example.com:99999/path');
 
-        self::assertNull($uri->scheme);
-        self::assertNull($uri->authority);
-        self::assertSame('', $uri->path->toString());
-        self::assertSame('', $uri->query->toString());
-        self::assertNull($uri->fragment);
+        Assert::null($uri->scheme);
+        Assert::null($uri->authority);
+        Assert::same($uri->path->toString(), '');
+        Assert::same($uri->query->toString(), '');
+        Assert::null($uri->fragment);
     }
 
     public function testCreateUriFromStringWithUriInterfaceReturnsClone(): void
@@ -169,11 +169,11 @@ final class UriFactoryTest extends TestCase
 
         $clonedUri = $this->factory->createUriFromString($originalUri);
 
-        self::assertNotSame($originalUri, $clonedUri);
-        self::assertSame('/test/path', $clonedUri->path->toString());
-        self::assertSame('param=value', $clonedUri->query->toString());
-        self::assertSame('https', $clonedUri->scheme?->toString());
-        self::assertSame('test-fragment', $clonedUri->fragment);
+        Assert::notSame($clonedUri, $originalUri);
+        Assert::same($clonedUri->path->toString(), '/test/path');
+        Assert::same($clonedUri->query->toString(), 'param=value');
+        Assert::same($clonedUri->scheme?->toString(), 'https');
+        Assert::same($clonedUri->fragment, 'test-fragment');
     }
 
     public function testCreateUriFromStringWithStringableObject(): void
@@ -187,11 +187,11 @@ final class UriFactoryTest extends TestCase
 
         $uri = $this->factory->createUriFromString($stringable);
 
-        self::assertSame('https', $uri->scheme?->toString());
-        self::assertSame('example.com', $uri->authority?->host);
-        self::assertSame('/path', $uri->path->toString());
-        self::assertSame('param=value', $uri->query->toString());
-        self::assertSame('fragment', $uri->fragment);
+        Assert::same($uri->scheme?->toString(), 'https');
+        Assert::same($uri->authority?->host, 'example.com');
+        Assert::same($uri->path->toString(), '/path');
+        Assert::same($uri->query->toString(), 'param=value');
+        Assert::same($uri->fragment, 'fragment');
     }
 
     public function testCreateUriFromStringWithComponentExceptionIsWrapped(): void
@@ -205,8 +205,7 @@ final class UriFactoryTest extends TestCase
 
         $factory = new UriFactory(schemes: $schemeFactory);
 
-        $this->expectException(InvalidUriException::class);
-        $this->expectExceptionMessage('Test exception');
+        Expect::exception(InvalidUriException::class)->withMessageContaining('Test exception');
 
         $factory->createUriFromString('https://example.com');
     }

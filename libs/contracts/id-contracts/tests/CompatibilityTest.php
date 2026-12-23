@@ -8,17 +8,17 @@ use Boson\Contracts\Id\IdentifiableInterface;
 use Boson\Contracts\Id\IdInterface;
 use Boson\Contracts\Id\IntIdInterface;
 use Boson\Contracts\Id\StringIdInterface;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert\ExpectNoAssertions;
+use Testo\Test;
 
 /**
  * Note: Changing the behavior of these tests is allowed ONLY when updating
  *       a MAJOR version of the package.
  */
-#[Group('boson-php/id-contracts')]
-final class CompatibilityTest extends TestCase
+#[Test]
+final class CompatibilityTest
 {
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testIdInterfaceCompatibility(): void
     {
         new class implements IdInterface {
@@ -28,7 +28,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testStringIdInterfaceCompatibility(): void
     {
         new class implements StringIdInterface {
@@ -40,7 +40,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testIntIdInterfaceCompatibility(): void
     {
         new class implements IntIdInterface {
@@ -52,7 +52,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testIdentifiableInterfaceCompatibility(): void
     {
         new class implements IdentifiableInterface {

@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace Boson\Component\Pasm\Tests;
 
 use Boson\Component\Pasm\ExecutorInterface;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert\ExpectNoAssertions;
+use Testo\Test;
 
 /**
  * Note: Changing the behavior of these tests is allowed ONLY when updating
  *       a MAJOR version of the package.
  */
-#[Group('boson-php/pasm')]
-final class CompatibilityTest extends TestCase
+#[Test]
+final class CompatibilityTest
 {
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testExecutorInterfaceCompatibility(): void
     {
         new class implements ExecutorInterface {

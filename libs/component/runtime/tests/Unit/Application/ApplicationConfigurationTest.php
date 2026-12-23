@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Boson\Tests\Unit\Application;
 
 use Boson\ApplicationCreateInfo;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Test;
 
-#[Group('boson-php/runtime')]
+#[Test]
 final class ApplicationConfigurationTest extends ApplicationTestCase
 {
     private function isPHPDebugModeEnabled(): bool
@@ -23,7 +23,7 @@ final class ApplicationConfigurationTest extends ApplicationTestCase
     {
         $app = $this->createApplication();
 
-        self::assertSame($this->isPHPDebugModeEnabled(), $app->isDebug);
+        \Testo\Assert::same($app->isDebug, $this->isPHPDebugModeEnabled());
     }
 
     public function testEnableDebug(): void
@@ -45,9 +45,9 @@ final class ApplicationConfigurationTest extends ApplicationTestCase
 
         $app->run();
 
-        self::assertTrue($app->isDebug);
-        self::assertTrue($devTools);
-        self::assertTrue($contextMenu);
+        \Testo\Assert::true($app->isDebug);
+        \Testo\Assert::true($devTools);
+        \Testo\Assert::true($contextMenu);
     }
 
     public function testDisableDebug(): void
@@ -69,8 +69,8 @@ final class ApplicationConfigurationTest extends ApplicationTestCase
 
         $app->run();
 
-        self::assertFalse($app->isDebug);
-        self::assertFalse($devTools);
-        self::assertFalse($contextMenu);
+        \Testo\Assert::false($app->isDebug);
+        \Testo\Assert::false($devTools);
+        \Testo\Assert::false($contextMenu);
     }
 }

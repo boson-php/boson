@@ -5,21 +5,22 @@ declare(strict_types=1);
 namespace Boson\Component\GlobalsProvider\Tests;
 
 use Boson\Component\GlobalsProvider\DefaultServerGlobalsProvider;
+use Boson\Component\GlobalsProvider\Tests\Stub\FrozenClock;
 use Boson\Component\Http\Request;
-use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Clock\ClockInterface;
+use Testo\Assert;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Test;
 
-#[Group('boson-php/globals-provider')]
-final class DefaultServerGlobalsProviderTest extends TestCase
+#[Test]
+final class DefaultServerGlobalsProviderTest
 {
-    private ClockInterface&MockObject $clock;
+    private ClockInterface $clock;
 
+    #[BeforeTest]
     protected function setUp(): void
     {
-        $this->clock = $this->createMock(ClockInterface::class);
-
-        parent::setUp();
+        $this->clock = new FrozenClock(new \DateTimeImmutable('2024-01-01 12:00:00'));
     }
 
     public function testCreateWithDefaultDelegate(): void
@@ -28,11 +29,13 @@ final class DefaultServerGlobalsProviderTest extends TestCase
 
         $globals = $provider->getServerGlobals(new Request());
 
-        self::assertArrayHasKey('REQUEST_TIME', $globals);
-        self::assertArrayHasKey('REQUEST_TIME_FLOAT', $globals);
-        self::assertArrayHasKey('REQUEST_METHOD', $globals);
-        self::assertArrayHasKey('REQUEST_URI', $globals);
-        self::assertArrayHasKey('HTTP_HOST', $globals);
+        Assert::array($globals)->hasKeys(
+            'REQUEST_TIME',
+            'REQUEST_TIME_FLOAT',
+            'REQUEST_METHOD',
+            'REQUEST_URI',
+            'HTTP_HOST',
+        );
     }
 
     public function testCreateWithCustomDelegate(): void
@@ -41,24 +44,25 @@ final class DefaultServerGlobalsProviderTest extends TestCase
 
         $globals = $provider->getServerGlobals(new Request());
 
-        self::assertArrayHasKey('REQUEST_TIME', $globals);
-        self::assertArrayHasKey('REQUEST_TIME_FLOAT', $globals);
-        self::assertArrayHasKey('REQUEST_METHOD', $globals);
-        self::assertArrayHasKey('REQUEST_URI', $globals);
-        self::assertArrayHasKey('HTTP_HOST', $globals);
+        Assert::array($globals)->hasKeys(
+            'REQUEST_TIME',
+            'REQUEST_TIME_FLOAT',
+            'REQUEST_METHOD',
+            'REQUEST_URI',
+            'HTTP_HOST',
+        );
     }
 
     public function testCreateWithCustomClock(): void
     {
-        $now = new \DateTimeImmutable('2024-01-01 12:00:00');
-        $this->clock->method('now')->willReturn($now);
+        $now = $this->clock->now();
 
         $provider = new DefaultServerGlobalsProvider(clock: $this->clock);
 
         $globals = $provider->getServerGlobals(new Request());
 
-        self::assertSame($now->getTimestamp(), $globals['REQUEST_TIME']);
-        self::assertSame((float) $now->getTimestamp(), $globals['REQUEST_TIME_FLOAT']);
+        Assert::same($globals['REQUEST_TIME'], $now->getTimestamp());
+        Assert::same($globals['REQUEST_TIME_FLOAT'], (float) $now->getTimestamp());
     }
 
     public function testRequestInfo(): void
@@ -71,9 +75,9 @@ final class DefaultServerGlobalsProviderTest extends TestCase
             headers: ['Host' => 'example.com'],
         ));
 
-        self::assertSame('POST', $globals['REQUEST_METHOD']);
-        self::assertSame('/path?query=value', $globals['REQUEST_URI']);
-        self::assertSame('example.com', $globals['HTTP_HOST']);
+        Assert::same($globals['REQUEST_METHOD'], 'POST');
+        Assert::same($globals['REQUEST_URI'], '/path?query=value');
+        Assert::same($globals['HTTP_HOST'], 'example.com');
     }
 
     public function testRequestHeaders(): void
@@ -88,9 +92,9 @@ final class DefaultServerGlobalsProviderTest extends TestCase
             ],
         ));
 
-        self::assertSame('application/json', $globals['HTTP_CONTENT_TYPE']);
-        self::assertSame('Test Browser', $globals['HTTP_USER_AGENT']);
-        self::assertSame('custom value', $globals['HTTP_X_CUSTOM_HEADER']);
+        Assert::same($globals['HTTP_CONTENT_TYPE'], 'application/json');
+        Assert::same($globals['HTTP_USER_AGENT'], 'Test Browser');
+        Assert::same($globals['HTTP_X_CUSTOM_HEADER'], 'custom value');
     }
 
     public function testHeaderNameNormalization(): void
@@ -105,8 +109,8 @@ final class DefaultServerGlobalsProviderTest extends TestCase
             ]
         ));
 
-        self::assertSame('application/json', $globals['HTTP_CONTENT_TYPE']);
-        self::assertSame('Test Browser', $globals['HTTP_USER_AGENT']);
-        self::assertSame('custom value', $globals['HTTP_X_CUSTOM_HEADER']);
+        Assert::same($globals['HTTP_CONTENT_TYPE'], 'application/json');
+        Assert::same($globals['HTTP_USER_AGENT'], 'Test Browser');
+        Assert::same($globals['HTTP_X_CUSTOM_HEADER'], 'custom value');
     }
 }

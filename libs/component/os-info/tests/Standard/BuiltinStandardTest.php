@@ -6,18 +6,18 @@ namespace Boson\Component\OsInfo\Tests\Standard;
 
 use Boson\Component\OsInfo\Standard\BuiltinStandard;
 use Boson\Component\OsInfo\StandardInterface;
-use Boson\Component\OsInfo\Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/os-info')]
-final class BuiltinStandardTest extends TestCase
+#[Test]
+final class BuiltinStandardTest
 {
     public function testConstructorWithNameOnly(): void
     {
         $standard = new BuiltinStandard('TestStandard');
 
-        self::assertSame('TestStandard', $standard->name);
-        self::assertNull($standard->parent);
+        Assert::same($standard->name, 'TestStandard');
+        Assert::null($standard->parent);
     }
 
     public function testConstructorWithNameAndParent(): void
@@ -25,15 +25,15 @@ final class BuiltinStandardTest extends TestCase
         $parent = new BuiltinStandard('ParentStandard');
         $standard = new BuiltinStandard('TestStandard', $parent);
 
-        self::assertSame('TestStandard', $standard->name);
-        self::assertSame($parent, $standard->parent);
+        Assert::same($standard->name, 'TestStandard');
+        Assert::same($standard->parent, $parent);
     }
 
     public function testIsWithSameStandard(): void
     {
         $standard = new BuiltinStandard('TestStandard');
 
-        self::assertTrue($standard->is($standard));
+        Assert::true($standard->is($standard));
     }
 
     public function testIsWithDifferentStandard(): void
@@ -41,7 +41,7 @@ final class BuiltinStandardTest extends TestCase
         $standard1 = new BuiltinStandard('TestStandard1');
         $standard2 = new BuiltinStandard('TestStandard2');
 
-        self::assertFalse($standard1->is($standard2));
+        Assert::false($standard1->is($standard2));
     }
 
     public function testIsWithParentStandard(): void
@@ -49,8 +49,8 @@ final class BuiltinStandardTest extends TestCase
         $parent = new BuiltinStandard('ParentStandard');
         $child = new BuiltinStandard('ChildStandard', $parent);
 
-        self::assertTrue($child->is($parent));
-        self::assertFalse($parent->is($child));
+        Assert::true($child->is($parent));
+        Assert::false($parent->is($child));
     }
 
     public function testIsWithGrandparentStandard(): void
@@ -59,17 +59,17 @@ final class BuiltinStandardTest extends TestCase
         $parent = new BuiltinStandard('ParentStandard', $grandparent);
         $child = new BuiltinStandard('ChildStandard', $parent);
 
-        self::assertTrue($child->is($grandparent));
-        self::assertTrue($child->is($parent));
-        self::assertFalse($grandparent->is($child));
-        self::assertFalse($parent->is($child));
+        Assert::true($child->is($grandparent));
+        Assert::true($child->is($parent));
+        Assert::false($grandparent->is($child));
+        Assert::false($parent->is($child));
     }
 
     public function testEqualsWithSameInstance(): void
     {
         $standard = new BuiltinStandard('TestStandard');
 
-        self::assertTrue($standard->equals($standard));
+        Assert::true($standard->equals($standard));
     }
 
     public function testEqualsWithDifferentInstanceSameName(): void
@@ -77,7 +77,7 @@ final class BuiltinStandardTest extends TestCase
         $standard1 = new BuiltinStandard('TestStandard');
         $standard2 = new BuiltinStandard('TestStandard');
 
-        self::assertTrue($standard1->equals($standard2));
+        Assert::true($standard1->equals($standard2));
     }
 
     public function testEqualsWithDifferentInstanceDifferentName(): void
@@ -85,7 +85,7 @@ final class BuiltinStandardTest extends TestCase
         $standard1 = new BuiltinStandard('TestStandard1');
         $standard2 = new BuiltinStandard('TestStandard2');
 
-        self::assertFalse($standard1->equals($standard2));
+        Assert::false($standard1->equals($standard2));
     }
 
     public function testEqualsWithNonStandardInterface(): void
@@ -93,27 +93,27 @@ final class BuiltinStandardTest extends TestCase
         $standard = new BuiltinStandard('TestStandard');
         $other = new \stdClass();
 
-        self::assertFalse($standard->equals($other));
+        Assert::false($standard->equals($other));
     }
 
     public function testToString(): void
     {
         $standard = new BuiltinStandard('TestStandard');
 
-        self::assertSame('TestStandard', $standard->toString());
+        Assert::same($standard->toString(), 'TestStandard');
     }
 
     public function testMagicToString(): void
     {
         $standard = new BuiltinStandard('TestStandard');
 
-        self::assertSame('TestStandard', (string) $standard);
+        Assert::same((string) $standard, 'TestStandard');
     }
 
     public function testImplementsStandardInterface(): void
     {
         $standard = new BuiltinStandard('TestStandard');
 
-        self::assertInstanceOf(StandardInterface::class, $standard);
+        Assert::instanceOf($standard, StandardInterface::class);
     }
 }

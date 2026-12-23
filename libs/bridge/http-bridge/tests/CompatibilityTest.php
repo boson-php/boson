@@ -8,17 +8,17 @@ use Boson\Bridge\Http\RequestAdapterInterface;
 use Boson\Bridge\Http\ResponseAdapterInterface;
 use Boson\Contracts\Http\RequestInterface;
 use Boson\Contracts\Http\ResponseInterface;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert\ExpectNoAssertions;
+use Testo\Test;
 
 /**
  * Note: Changing the behavior of these tests is allowed ONLY when updating
  *       a MAJOR version of the package.
  */
-#[Group('boson-php/http-bridge')]
-final class CompatibilityTest extends TestCase
+#[Test]
+final class CompatibilityTest
 {
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testRequestAdapterCompatibility(): void
     {
         new class implements RequestAdapterInterface {
@@ -26,7 +26,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testResponseAdapterCompatibility(): void
     {
         new class implements ResponseAdapterInterface {

@@ -6,18 +6,18 @@ namespace Boson\Component\OsInfo\Tests\Factory\Driver;
 
 use Boson\Component\OsInfo\Factory\Driver\GenericDriver;
 use Boson\Component\OsInfo\Family;
-use Boson\Component\OsInfo\FamilyInterface;
 use Boson\Component\OsInfo\Standard;
-use Boson\Component\OsInfo\Tests\TestCase;
-use PHPUnit\Framework\Attributes\Before;
-use PHPUnit\Framework\Attributes\Group;
+use Boson\Component\OsInfo\Tests\Stub\RecordingFamily;
+use Testo\Assert;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Test;
 
-#[Group('boson-php/os-info')]
-final class GenericDriverTest extends TestCase
+#[Test]
+final class GenericDriverTest
 {
     private GenericDriver $driver;
 
-    #[Before]
+    #[BeforeTest]
     protected function setUpGenericDriver(): void
     {
         $this->driver = new GenericDriver();
@@ -25,91 +25,85 @@ final class GenericDriverTest extends TestCase
 
     public function testTryGetNameReturnsNonEmptyString(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
+        $family = new Family('test');
         $name = $this->driver->tryGetName($family);
 
-        self::assertIsString($name);
-        self::assertNotEmpty($name);
+        Assert::string($name);
+        Assert::false(empty($name));
     }
 
     public function testTryGetNameReturnsSystemName(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
+        $family = new Family('test');
         $name = $this->driver->tryGetName($family);
 
         // Should return the same as php_uname('s')
-        self::assertSame(\php_uname('s'), $name);
+        Assert::same($name, \php_uname('s'));
     }
 
     public function testTryGetVersionReturnsNonEmptyString(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
+        $family = new Family('test');
         $version = $this->driver->tryGetVersion($family);
 
-        self::assertIsString($version);
-        self::assertNotEmpty($version);
+        Assert::string($version);
+        Assert::false(empty($version));
     }
 
     public function testTryGetVersionReturnsSystemRelease(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
+        $family = new Family('test');
         $version = $this->driver->tryGetVersion($family);
 
         // Should return the same as php_uname('r')
-        self::assertSame(\php_uname('r'), $version);
+        Assert::same($version, \php_uname('r'));
     }
 
     public function testTryGetStandardsWithUnixFamily(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Unix)
-            ->willReturn(true);
+        $family = new RecordingFamily(answer: true);
 
         $standards = $this->driver->tryGetStandards($family);
 
-        self::assertIsArray($standards);
-        self::assertCount(1, $standards);
-        self::assertContains(Standard::Posix, $standards);
+        Assert::array($standards);
+        Assert::count($standards, 1);
+        Assert::contains($standards, Standard::Posix);
+        Assert::true($family->hasCheckedOnly(Family::Unix));
     }
 
     public function testTryGetStandardsWithNonUnixFamily(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Unix)
-            ->willReturn(false);
+        $family = new RecordingFamily(answer: false);
 
         $standards = $this->driver->tryGetStandards($family);
 
-        self::assertIsArray($standards);
-        self::assertCount(0, $standards);
+        Assert::array($standards);
+        Assert::count($standards, 0);
+        Assert::true($family->hasCheckedOnly(Family::Unix));
     }
 
     public function testTryGetStandardsWithLinuxFamily(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Unix)
-            ->willReturn(true); // Linux is a Unix family
+        // Linux is a Unix family
+        $family = new RecordingFamily(answer: true);
 
         $standards = $this->driver->tryGetStandards($family);
 
-        self::assertIsArray($standards);
-        self::assertCount(1, $standards);
-        self::assertContains(Standard::Posix, $standards);
+        Assert::array($standards);
+        Assert::count($standards, 1);
+        Assert::contains($standards, Standard::Posix);
+        Assert::true($family->hasCheckedOnly(Family::Unix));
     }
 
     public function testTryGetStandardsWithWindowsFamily(): void
     {
-        $family = $this->createMock(FamilyInterface::class);
-        $family->method('is')
-            ->with(Family::Unix)
-            ->willReturn(false); // Windows is not a Unix family
+        // Windows is not a Unix family
+        $family = new RecordingFamily(answer: false);
 
         $standards = $this->driver->tryGetStandards($family);
 
-        self::assertIsArray($standards);
-        self::assertCount(0, $standards);
+        Assert::array($standards);
+        Assert::count($standards, 0);
+        Assert::true($family->hasCheckedOnly(Family::Unix));
     }
 }

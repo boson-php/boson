@@ -6,27 +6,28 @@ namespace Boson\Component\Http\Static\Tests;
 
 use Boson\Component\Http\Request;
 use Boson\Component\Http\Static\FilesystemStaticProvider;
-use Boson\Component\Http\Static\Mime\MimeTypeDetectorInterface;
-use PHPUnit\Framework\Attributes\Group;
+use Boson\Component\Http\Static\Tests\Stub\RecordingMimeTypeDetector;
+use Testo\Assert;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Test;
 
-#[Group('boson-php/http-static-provider')]
-final class FilesystemStaticProviderTest extends TestCase
+#[Test]
+final class FilesystemStaticProviderTest
 {
     private string $tempDir;
 
+    #[BeforeTest]
     protected function setUp(): void
     {
         $this->tempDir = __DIR__ . '/temp/test-' . \uniqid();
         \mkdir($this->tempDir);
-
-        parent::setUp();
     }
 
     public function testCreateWithSingleRoot(): void
     {
         $provider = new FilesystemStaticProvider($this->tempDir);
 
-        self::assertInstanceOf(FilesystemStaticProvider::class, $provider);
+        Assert::instanceOf($provider, FilesystemStaticProvider::class);
     }
 
     public function testCreateWithMultipleRoots(): void
@@ -38,7 +39,7 @@ final class FilesystemStaticProviderTest extends TestCase
 
         $provider = new FilesystemStaticProvider([$root1, $root2]);
 
-        self::assertInstanceOf(FilesystemStaticProvider::class, $provider);
+        Assert::instanceOf($provider, FilesystemStaticProvider::class);
     }
 
     public function testFindFileInSingleRoot(): void
@@ -51,9 +52,9 @@ final class FilesystemStaticProviderTest extends TestCase
 
         $response = $provider->findFileByRequest($request);
 
-        self::assertNotNull($response);
-        self::assertSame('<html>Test</html>', $response->body);
-        self::assertSame('text/html; charset=utf-8', $response->headers->first('content-type'));
+        Assert::notNull($response);
+        Assert::same($response->body, '<html>Test</html>');
+        Assert::same($response->headers->first('content-type'), 'text/html; charset=utf-8');
     }
 
     public function testFindFileInMultipleRoots(): void
@@ -71,8 +72,8 @@ final class FilesystemStaticProviderTest extends TestCase
 
         $response = $provider->findFileByRequest($request);
 
-        self::assertNotNull($response);
-        self::assertSame('<html>Root1</html>', $response->body);
+        Assert::notNull($response);
+        Assert::same($response->body, '<html>Root1</html>');
     }
 
     public function testFindFileWithCustomMimeTypeDetector(): void
@@ -80,18 +81,16 @@ final class FilesystemStaticProviderTest extends TestCase
         $file = $this->tempDir . '/test.xyz';
         \file_put_contents($file, 'Test content');
 
-        $mimeDetector = $this->createMock(MimeTypeDetectorInterface::class);
-        $mimeDetector->method('findMimeTypeByFile')
-            ->willReturn('application/xyz');
+        $mimeDetector = new RecordingMimeTypeDetector('application/xyz');
 
         $provider = new FilesystemStaticProvider($this->tempDir, $mimeDetector);
         $request = new Request(url: 'http://example.com/test.xyz');
 
         $response = $provider->findFileByRequest($request);
 
-        self::assertNotNull($response);
-        self::assertSame('Test content', $response->body);
-        self::assertSame('application/xyz', $response->headers->first('content-type'));
+        Assert::notNull($response);
+        Assert::same($response->body, 'Test content');
+        Assert::same($response->headers->first('content-type'), 'application/xyz');
     }
 
     public function testFindNonExistentFile(): void
@@ -101,7 +100,7 @@ final class FilesystemStaticProviderTest extends TestCase
 
         $response = $provider->findFileByRequest($request);
 
-        self::assertNull($response);
+        Assert::null($response);
     }
 
     public function testFindFileWithInvalidUrl(): void
@@ -111,6 +110,6 @@ final class FilesystemStaticProviderTest extends TestCase
 
         $response = $provider->findFileByRequest($request);
 
-        self::assertNull($response);
+        Assert::null($response);
     }
 }

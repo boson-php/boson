@@ -7,17 +7,17 @@ namespace Boson\Contracts\EventListener\Tests;
 use Boson\Contracts\EventListener\EventListenerInterface;
 use Boson\Contracts\EventListener\Subscription\CancellableSubscriptionInterface;
 use Boson\Contracts\EventListener\Subscription\SubscriptionInterface;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert\ExpectNoAssertions;
+use Testo\Test;
 
 /**
  * Note: Changing the behavior of these tests is allowed ONLY when updating
  *       a MAJOR version of the package.
  */
-#[Group('boson-php/event-listener-contracts')]
-final class CompatibilityTest extends TestCase
+#[Test]
+final class CompatibilityTest
 {
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testEventListenerCompatibility(): void
     {
         new class implements EventListenerInterface {
@@ -31,7 +31,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testSubscriptionCompatibility(): void
     {
         new class implements SubscriptionInterface {
@@ -45,7 +45,7 @@ final class CompatibilityTest extends TestCase
         };
     }
 
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testCancellableSubscriptionCompatibility(): void
     {
         new class implements CancellableSubscriptionInterface {

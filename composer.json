@@ -49,9 +49,9 @@
         "nyholm/psr7": "^1.8.2",
         "phpstan/phpstan": "^2.1.33",
         "phpstan/phpstan-strict-rules": "^2.0.7",
-        "phpunit/phpunit": "^12.5",
         "symfony/console": "^6.4|^7.0|^8.0",
-        "symfony/var-dumper": "^6.4|^7.0|^8.0"
+        "symfony/var-dumper": "^6.4|^7.0|^8.0",
+        "testo/testo": "^0.10.62"
     },
     "autoload-dev": {
         "psr-4": {
@@ -108,12 +108,12 @@
         }
     },
     "scripts-aliases": {
-        "test:unit": ["test", "phpunit", "unit"],
+        "test:unit": ["test", "testo", "unit"],
         "linter:check": ["linter", "stan"],
         "phpcs:check": ["phpcs", "cs", "psr", "per"]
     },
     "scripts": {
-        "test:unit": "phpunit --testdox",
+        "test:unit": "testo",
         "linter:check": "phpstan analyse --configuration phpstan.neon --memory-limit 256M",
         "linter:baseline": "@linter:check --generate-baseline",
         "phpcs:check": "@phpcs:fix --dry-run",

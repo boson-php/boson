@@ -6,31 +6,32 @@ namespace Boson\Component\Http\Tests;
 
 use Boson\Component\Http\Component\StatusCode;
 use Boson\Component\Http\Response;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/http')]
-final class ResponseTest extends TestCase
+#[Test]
+final class ResponseTest
 {
     public function testCreateEmpty(): void
     {
         $response = new Response();
 
-        self::assertSame('', $response->body);
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('text/html; charset=utf-8', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, '');
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'text/html; charset=utf-8');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
     public function testCreateWithCustomBody(): void
     {
         $response = new Response('Hello World');
 
-        self::assertSame('Hello World', $response->body);
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('text/html; charset=utf-8', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, 'Hello World');
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'text/html; charset=utf-8');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
     public function testCreateWithCustomHeaders(): void
@@ -43,13 +44,13 @@ final class ResponseTest extends TestCase
             ],
         );
 
-        self::assertSame('Hello World', $response->body);
-        self::assertCount(2, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('application/json', $response->headers->first('content-type'));
-        self::assertTrue($response->headers->has('x-custom'));
-        self::assertSame('value', $response->headers->first('x-custom'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, 'Hello World');
+        Assert::count($response->headers, 2);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'application/json');
+        Assert::true($response->headers->has('x-custom'));
+        Assert::same($response->headers->first('x-custom'), 'value');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
     public function testCreateWithCustomStatus(): void
@@ -59,11 +60,11 @@ final class ResponseTest extends TestCase
             status: 404,
         );
 
-        self::assertSame('Not Found', $response->body);
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('text/html; charset=utf-8', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::NotFound, $response->status);
+        Assert::same($response->body, 'Not Found');
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'text/html; charset=utf-8');
+        Assert::same($response->status, StatusCode::NotFound);
     }
 
     public function testModifyBody(): void
@@ -71,7 +72,7 @@ final class ResponseTest extends TestCase
         $response = new Response('Hello');
         $response->body = 'World';
 
-        self::assertSame('World', $response->body);
+        Assert::same($response->body, 'World');
     }
 
     public function testModifyHeaders(): void
@@ -79,8 +80,8 @@ final class ResponseTest extends TestCase
         $response = new Response();
         $response->headers->set('X-Custom', 'value');
 
-        self::assertTrue($response->headers->has('x-custom'));
-        self::assertSame('value', $response->headers->first('x-custom'));
+        Assert::true($response->headers->has('x-custom'));
+        Assert::same($response->headers->first('x-custom'), 'value');
     }
 
     public function testModifyStatus(): void
@@ -88,7 +89,7 @@ final class ResponseTest extends TestCase
         $response = new Response();
         $response->status = 500;
 
-        self::assertSame(StatusCode::InternalServerError, $response->status);
+        Assert::same($response->status, StatusCode::InternalServerError);
     }
 
     public function testRemoveContentLengthWhenTransferEncodingPresent(): void
@@ -100,9 +101,9 @@ final class ResponseTest extends TestCase
             ],
         );
 
-        self::assertFalse($response->headers->has('content-length'));
-        self::assertTrue($response->headers->has('transfer-encoding'));
-        self::assertSame('chunked', $response->headers->first('transfer-encoding'));
+        Assert::false($response->headers->has('content-length'));
+        Assert::true($response->headers->has('transfer-encoding'));
+        Assert::same($response->headers->first('transfer-encoding'), 'chunked');
     }
 
     public function testKeepContentLengthWhenNoTransferEncoding(): void
@@ -113,7 +114,7 @@ final class ResponseTest extends TestCase
             ],
         );
 
-        self::assertTrue($response->headers->has('content-length'));
-        self::assertSame('123', $response->headers->first('content-length'));
+        Assert::true($response->headers->has('content-length'));
+        Assert::same($response->headers->first('content-length'), '123');
     }
 }

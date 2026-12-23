@@ -4,60 +4,56 @@ declare(strict_types=1);
 
 namespace Boson\Bridge\Http\Tests;
 
+use Boson\Bridge\Http\Tests\Stub\RecordingBodyDecoder;
+use Boson\Bridge\Http\Tests\Stub\RecordingServerGlobalsProvider;
 use Boson\Bridge\Http\Tests\Stub\TestHttpAdapter;
 use Boson\Component\GlobalsProvider\ServerGlobalsProviderInterface;
 use Boson\Component\Http\Body\BodyDecoderInterface;
 use Boson\Component\Http\Request;
-use Boson\Contracts\Http\RequestInterface;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/http-bridge')]
-final class HttpAdapterTest extends TestCase
+#[Test]
+final class HttpAdapterTest
 {
     public function testConstructorUsesDefaults(): void
     {
         $adapter = $this->createTestAdapter();
 
-        self::assertInstanceOf(ServerGlobalsProviderInterface::class, $this->getProperty($adapter, 'server'));
-        self::assertInstanceOf(BodyDecoderInterface::class, $this->getProperty($adapter, 'post'));
+        Assert::instanceOf($this->getProperty($adapter, 'server'), ServerGlobalsProviderInterface::class);
+        Assert::instanceOf($this->getProperty($adapter, 'post'), BodyDecoderInterface::class);
     }
 
     public function testConstructorUsesCustomDependencies(): void
     {
-        $server = $this->createMock(ServerGlobalsProviderInterface::class);
-        $body = $this->createMock(BodyDecoderInterface::class);
+        $server = new RecordingServerGlobalsProvider();
+        $body = new RecordingBodyDecoder();
         $adapter = $this->createTestAdapter($server, $body);
 
-        self::assertSame($server, $this->getProperty($adapter, 'server'));
-        self::assertSame($body, $this->getProperty($adapter, 'post'));
+        Assert::same($this->getProperty($adapter, 'server'), $server);
+        Assert::same($this->getProperty($adapter, 'post'), $body);
     }
 
     public function testGetDecodedBodyDelegatesToBodyDecoder(): void
     {
-        $request = $this->createMock(RequestInterface::class);
-        $body = $this->createMock(BodyDecoderInterface::class);
-        $body->expects(self::once())
-            ->method('decode')
-            ->with($request)
-            ->willReturn(['foo' => 'bar']);
+        $request = new Request(url: 'https://example.com/foo');
+        $body = new RecordingBodyDecoder(['foo' => 'bar']);
 
         $adapter = $this->createTestAdapter(null, $body);
 
-        self::assertSame(['foo' => 'bar'], $adapter->callGetDecodedBody($request));
+        Assert::same($adapter->callGetDecodedBody($request), ['foo' => 'bar']);
+        Assert::same($body->requests, [$request]);
     }
 
     public function testGetServerParametersDelegatesToProvider(): void
     {
-        $request = $this->createMock(RequestInterface::class);
-        $server = $this->createMock(ServerGlobalsProviderInterface::class);
-        $server->expects(self::once())
-            ->method('getServerGlobals')
-            ->with($request)
-            ->willReturn(['X-FOO' => 'bar']);
+        $request = new Request(url: 'https://example.com/foo');
+        $server = new RecordingServerGlobalsProvider(['X-FOO' => 'bar']);
 
         $adapter = $this->createTestAdapter($server);
 
-        self::assertSame(['X-FOO' => 'bar'], $adapter->callGetServerParameters($request));
+        Assert::same($adapter->callGetServerParameters($request), ['X-FOO' => 'bar']);
+        Assert::same($server->requests, [$request]);
     }
 
     public function testGetQueryParametersParsesQueryString(): void
@@ -67,7 +63,7 @@ final class HttpAdapterTest extends TestCase
 
         $result = $adapter->callGetQueryParameters($request);
 
-        self::assertSame(['bar' => 'baz', 'arr' => ['1', '2']], $result);
+        Assert::same($result, ['bar' => 'baz', 'arr' => ['1', '2']]);
     }
 
     public function testGetQueryParametersReturnsEmptyArrayForEmptyQuery(): void
@@ -77,7 +73,7 @@ final class HttpAdapterTest extends TestCase
 
         $result = $adapter->callGetQueryParameters($request);
 
-        self::assertSame([], $result);
+        Assert::same($result, []);
     }
 
     private function createTestAdapter(

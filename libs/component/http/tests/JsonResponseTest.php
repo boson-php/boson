@@ -6,31 +6,33 @@ namespace Boson\Component\Http\Tests;
 
 use Boson\Component\Http\Component\StatusCode;
 use Boson\Component\Http\JsonResponse;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Assert\ExpectException;
+use Testo\Test;
 
-#[Group('boson-php/http')]
-final class JsonResponseTest extends TestCase
+#[Test]
+final class JsonResponseTest
 {
     public function testCreateEmpty(): void
     {
         $response = new JsonResponse();
 
-        self::assertSame('null', $response->body);
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('application/json', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, 'null');
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'application/json');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
     public function testCreateWithSimpleData(): void
     {
         $response = new JsonResponse(['key' => 'value']);
 
-        self::assertSame('{"key":"value"}', $response->body);
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('application/json', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, '{"key":"value"}');
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'application/json');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
     public function testCreateWithComplexData(): void
@@ -46,14 +48,11 @@ final class JsonResponseTest extends TestCase
 
         $response = new JsonResponse($data);
 
-        self::assertSame(
-            '{"string":"value","number":42,"boolean":true,"null":null,"array":[1,2,3],"object":{"nested":"value"}}',
-            $response->body
-        );
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('application/json', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, '{"string":"value","number":42,"boolean":true,"null":null,"array":[1,2,3],"object":{"nested":"value"}}');
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'application/json');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
     public function testCreateWithCustomHeaders(): void
@@ -65,13 +64,13 @@ final class JsonResponseTest extends TestCase
             ],
         );
 
-        self::assertSame('{"key":"value"}', $response->body);
-        self::assertCount(2, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('application/json', $response->headers->first('content-type'));
-        self::assertTrue($response->headers->has('x-custom'));
-        self::assertSame('value', $response->headers->first('x-custom'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, '{"key":"value"}');
+        Assert::count($response->headers, 2);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'application/json');
+        Assert::true($response->headers->has('x-custom'));
+        Assert::same($response->headers->first('x-custom'), 'value');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
     public function testCreateWithCustomStatus(): void
@@ -81,11 +80,11 @@ final class JsonResponseTest extends TestCase
             status: 404,
         );
 
-        self::assertSame('{"error":"Not Found"}', $response->body);
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('application/json', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::NotFound, $response->status);
+        Assert::same($response->body, '{"error":"Not Found"}');
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'application/json');
+        Assert::same($response->status, StatusCode::NotFound);
     }
 
     public function testCreateWithCustomJsonEncodingFlags(): void
@@ -95,11 +94,11 @@ final class JsonResponseTest extends TestCase
             jsonEncodingFlags: \JSON_PRETTY_PRINT,
         );
 
-        self::assertSame("{\n    \"key\": \"value\"\n}", $response->body);
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('application/json', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, "{\n    \"key\": \"value\"\n}");
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'application/json');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
     public function testCreateWithHtmlSafeEncoding(): void
@@ -108,14 +107,11 @@ final class JsonResponseTest extends TestCase
             data: ['html' => '<script>alert("xss")</script>'],
         );
 
-        self::assertSame(
-            '{"html":"\u003Cscript\u003Ealert(\u0022xss\u0022)\u003C\/script\u003E"}',
-            $response->body
-        );
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('application/json', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, '{"html":"\u003Cscript\u003Ealert(\u0022xss\u0022)\u003C\/script\u003E"}');
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'application/json');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
     public function testCreateWithExistingContentType(): void
@@ -127,17 +123,16 @@ final class JsonResponseTest extends TestCase
             ],
         );
 
-        self::assertSame('{"key":"value"}', $response->body);
-        self::assertCount(1, $response->headers);
-        self::assertTrue($response->headers->has('content-type'));
-        self::assertSame('application/json; charset=utf-8', $response->headers->first('content-type'));
-        self::assertSame(StatusCode::Ok, $response->status);
+        Assert::same($response->body, '{"key":"value"}');
+        Assert::count($response->headers, 1);
+        Assert::true($response->headers->has('content-type'));
+        Assert::same($response->headers->first('content-type'), 'application/json; charset=utf-8');
+        Assert::same($response->status, StatusCode::Ok);
     }
 
+    #[ExpectException(\JsonException::class)]
     public function testCreateWithInvalidJsonData(): void
     {
-        $this->expectException(\JsonException::class);
-
         new JsonResponse(\fopen('php://memory', 'r'));
     }
 }

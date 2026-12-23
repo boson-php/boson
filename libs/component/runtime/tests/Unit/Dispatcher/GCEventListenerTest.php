@@ -7,17 +7,18 @@ namespace Boson\Tests\Unit\Dispatcher;
 use Boson\Dispatcher\DelegateEventListener;
 use Boson\Dispatcher\EventListener;
 use Boson\Tests\Unit\Dispatcher\Stub\TestingEventListenerContainerStub;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/runtime')]
-final class GCEventListenerTest extends DispatcherTestCase
+#[Test]
+final class GCEventListenerTest
 {
     public function testMemoryFreedAfterDisposeDispatcher(): void
     {
         [$container, $reference] = $this->getEventListenerContainerStub(new EventListener());
 
         // Reference must not be empty when container is defined
-        self::assertNotNull($reference->get());
+        Assert::notNull($reference->get());
 
         // Trigger listener
         $container->dispatch($this);
@@ -26,7 +27,7 @@ final class GCEventListenerTest extends DispatcherTestCase
         unset($container);
 
         // Listener must be removed
-        self::assertNull($reference->get());
+        Assert::null($reference->get());
     }
 
     public function testDelegateMemoryFreedAfterDisposeDispatcher(): void
@@ -39,7 +40,7 @@ final class GCEventListenerTest extends DispatcherTestCase
         );
 
         // Reference must not be empty when container is defined
-        self::assertNotNull($reference->get());
+        Assert::notNull($reference->get());
 
         // Trigger listener
         $container->dispatch($this);
@@ -48,10 +49,10 @@ final class GCEventListenerTest extends DispatcherTestCase
         unset($container);
 
         // Listener must be removed
-        self::assertNull($reference->get());
+        Assert::null($reference->get());
 
         // Keep reference to parent event listener
-        self::assertNotNull($parent);
+        Assert::notNull($parent);
     }
 
     /**

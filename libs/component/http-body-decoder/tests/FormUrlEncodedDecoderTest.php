@@ -6,18 +6,19 @@ namespace Boson\Component\Http\Body\Tests;
 
 use Boson\Component\Http\Body\FormUrlEncodedDecoder;
 use Boson\Component\Http\Request;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Test;
 
-#[Group('boson-php/http-body-decoder')]
-final class FormUrlEncodedDecoderTest extends TestCase
+#[Test]
+final class FormUrlEncodedDecoderTest
 {
     private FormUrlEncodedDecoder $decoder;
 
+    #[BeforeTest]
     protected function setUp(): void
     {
         $this->decoder = new FormUrlEncodedDecoder();
-
-        parent::setUp();
     }
 
     public function testIsDecodableWithCorrectContentType(): void
@@ -26,7 +27,7 @@ final class FormUrlEncodedDecoderTest extends TestCase
             headers: ['content-type' => ['application/x-www-form-urlencoded']]
         );
 
-        self::assertTrue($this->decoder->isDecodable($request));
+        Assert::true($this->decoder->isDecodable($request));
     }
 
     public function testIsDecodableWithIncorrectContentType(): void
@@ -35,14 +36,14 @@ final class FormUrlEncodedDecoderTest extends TestCase
             headers: ['content-type' => ['application/json']]
         );
 
-        self::assertFalse($this->decoder->isDecodable($request));
+        Assert::false($this->decoder->isDecodable($request));
     }
 
     public function testIsDecodableWithMissingContentType(): void
     {
         $request = new Request();
 
-        self::assertFalse($this->decoder->isDecodable($request));
+        Assert::false($this->decoder->isDecodable($request));
     }
 
     public function testDecodeSimpleKeyValue(): void
@@ -54,7 +55,7 @@ final class FormUrlEncodedDecoderTest extends TestCase
 
         $result = $this->decoder->decode($request);
 
-        self::assertSame(['key' => 'value'], $result);
+        Assert::same($result, ['key' => 'value']);
     }
 
     public function testDecodeMultipleKeyValues(): void
@@ -66,13 +67,10 @@ final class FormUrlEncodedDecoderTest extends TestCase
 
         $result = $this->decoder->decode($request);
 
-        self::assertSame(
-            [
-                'key1' => 'value1',
-                'key2' => 'value2',
-            ],
-            $result
-        );
+        Assert::same($result, [
+            'key1' => 'value1',
+            'key2' => 'value2',
+        ]);
     }
 
     public function testDecodeWithArrayNotation(): void
@@ -84,12 +82,9 @@ final class FormUrlEncodedDecoderTest extends TestCase
 
         $result = $this->decoder->decode($request);
 
-        self::assertSame(
-            [
-                'items' => ['1', '2', '3'],
-            ],
-            $result
-        );
+        Assert::same($result, [
+            'items' => ['1', '2', '3'],
+        ]);
     }
 
     public function testDecodeWithNestedArrays(): void
@@ -101,15 +96,12 @@ final class FormUrlEncodedDecoderTest extends TestCase
 
         $result = $this->decoder->decode($request);
 
-        self::assertSame(
-            [
-                'user' => [
-                    'name' => 'John',
-                    'age' => '30',
-                ],
+        Assert::same($result, [
+            'user' => [
+                'name' => 'John',
+                'age' => '30',
             ],
-            $result
-        );
+        ]);
     }
 
     public function testDecodeWithUrlEncodedValues(): void
@@ -121,7 +113,7 @@ final class FormUrlEncodedDecoderTest extends TestCase
 
         $result = $this->decoder->decode($request);
 
-        self::assertSame(['message' => 'Hello World!'], $result);
+        Assert::same($result, ['message' => 'Hello World!']);
     }
 
     public function testDecodeWithEmptyValue(): void
@@ -133,7 +125,7 @@ final class FormUrlEncodedDecoderTest extends TestCase
 
         $result = $this->decoder->decode($request);
 
-        self::assertSame(['key' => ''], $result);
+        Assert::same($result, ['key' => '']);
     }
 
     public function testDecodeWithEmptyBody(): void
@@ -145,6 +137,6 @@ final class FormUrlEncodedDecoderTest extends TestCase
 
         $result = $this->decoder->decode($request);
 
-        self::assertSame([], $result);
+        Assert::same($result, []);
     }
 }

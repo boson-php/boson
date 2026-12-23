@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace Boson\Component\WeakType\Tests;
 
 use Boson\Component\WeakType\ObservableWeakMap;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/weak-types')]
-final class ObservableWeakMapTest extends TestCase
+#[Test]
+final class ObservableWeakMapTest
 {
     public function testCreateEmpty(): void
     {
         $map = new ObservableWeakMap();
 
-        self::assertCount(0, $map);
+        Assert::count($map, 0);
     }
 
     public function testWatchAndFind(): void
@@ -25,8 +26,8 @@ final class ObservableWeakMapTest extends TestCase
 
         $map->watch($key, $value, function () {});
 
-        self::assertCount(1, $map);
-        self::assertSame($value, $map->find($key));
+        Assert::count($map, 1);
+        Assert::same($map->find($key), $value);
     }
 
     public function testWatchWithCallback(): void
@@ -37,14 +38,14 @@ final class ObservableWeakMapTest extends TestCase
         $callbackCalled = false;
 
         $map->watch($key, $value, function ($ref) use (&$callbackCalled, $value) {
-            self::assertSame($value, $ref);
+            Assert::same($ref, $value);
             $callbackCalled = true;
         });
 
         unset($key);
         \gc_collect_cycles();
 
-        self::assertTrue($callbackCalled);
+        Assert::true($callbackCalled);
     }
 
     public function testFindNonExistent(): void
@@ -52,7 +53,7 @@ final class ObservableWeakMapTest extends TestCase
         $map = new ObservableWeakMap();
         $key = (object) [];
 
-        self::assertNull($map->find($key));
+        Assert::null($map->find($key));
     }
 
     public function testIterator(): void
@@ -71,9 +72,9 @@ final class ObservableWeakMapTest extends TestCase
             $items[] = [$key, $value];
         }
 
-        self::assertCount(2, $items);
-        self::assertSame($value1, $items[0][1]);
-        self::assertSame($value2, $items[1][1]);
+        Assert::count($items, 2);
+        Assert::same($items[0][1], $value1);
+        Assert::same($items[1][1], $value2);
     }
 
     public function testIteratorAfterKeyRemoval(): void
@@ -95,8 +96,8 @@ final class ObservableWeakMapTest extends TestCase
             $items[] = [$key, $value];
         }
 
-        self::assertCount(1, $items);
-        self::assertSame($value2, $items[0][1]);
+        Assert::count($items, 1);
+        Assert::same($items[0][1], $value2);
     }
 
     public function testMultipleValuesForSameKey(): void
@@ -109,8 +110,8 @@ final class ObservableWeakMapTest extends TestCase
         $map->watch($key, $value1, function () {});
         $map->watch($key, $value2, function () {});
 
-        self::assertCount(1, $map);
-        self::assertSame($value2, $map->find($key));
+        Assert::count($map, 1);
+        Assert::same($map->find($key), $value2);
     }
 
     public function testWatchReturnsKey(): void
@@ -121,6 +122,6 @@ final class ObservableWeakMapTest extends TestCase
 
         $returnedKey = $map->watch($key, $value, function () {});
 
-        self::assertSame($key, $returnedKey);
+        Assert::same($returnedKey, $key);
     }
 }

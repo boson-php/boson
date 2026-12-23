@@ -4,44 +4,40 @@ declare(strict_types=1);
 
 namespace Boson\Component\OsInfo\Tests\Family\Factory;
 
-use Boson\Component\OsInfo\Family\Factory\FamilyFactoryInterface;
+use Boson\Component\OsInfo\Family;
 use Boson\Component\OsInfo\Family\Factory\InMemoryFamilyFactory;
 use Boson\Component\OsInfo\FamilyInterface;
-use Boson\Component\OsInfo\Tests\TestCase;
-use PHPUnit\Framework\Attributes\Group;
+use Boson\Component\OsInfo\Tests\Stub\RecordingFamilyFactory;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/os-info')]
-final class InMemoryFamilyFactoryTest extends TestCase
+#[Test]
+final class InMemoryFamilyFactoryTest
 {
     public function testConstructorWithDelegate(): void
     {
-        $delegate = $this->createMock(FamilyFactoryInterface::class);
+        $delegate = new RecordingFamilyFactory();
         $factory = new InMemoryFamilyFactory($delegate);
 
-        self::assertInstanceOf(InMemoryFamilyFactory::class, $factory);
+        Assert::instanceOf($factory, InMemoryFamilyFactory::class);
     }
 
     public function testCreateFamilyFromGlobalsCallsDelegate(): void
     {
-        $expectedFamily = $this->createMock(FamilyInterface::class);
-        $delegate = $this->createMock(FamilyFactoryInterface::class);
-        $delegate->expects(self::once())
-            ->method('createFamily')
-            ->willReturn($expectedFamily);
+        $expectedFamily = new Family('expected');
+        $delegate = new RecordingFamilyFactory($expectedFamily);
 
         $factory = new InMemoryFamilyFactory($delegate);
         $family = $factory->createFamily();
 
-        self::assertSame($expectedFamily, $family);
+        Assert::same($family, $expectedFamily);
+        Assert::same($delegate->calls, 1);
     }
 
     public function testCreateFamilyFromGlobalsCachesResult(): void
     {
-        $expectedFamily = $this->createMock(FamilyInterface::class);
-        $delegate = $this->createMock(FamilyFactoryInterface::class);
-        $delegate->expects(self::once())
-            ->method('createFamily')
-            ->willReturn($expectedFamily);
+        $expectedFamily = new Family('expected');
+        $delegate = new RecordingFamilyFactory($expectedFamily);
 
         $factory = new InMemoryFamilyFactory($delegate);
 
@@ -51,21 +47,20 @@ final class InMemoryFamilyFactoryTest extends TestCase
         // Second call should return cached result
         $family2 = $factory->createFamily();
 
-        self::assertSame($expectedFamily, $family1);
-        self::assertSame($expectedFamily, $family2);
-        self::assertSame($family1, $family2);
+        Assert::same($family1, $expectedFamily);
+        Assert::same($family2, $expectedFamily);
+        Assert::same($family2, $family1);
+        Assert::same($delegate->calls, 1);
     }
 
     public function testCreateFamilyFromGlobalsReturnsFamilyInterface(): void
     {
-        $expectedFamily = $this->createMock(FamilyInterface::class);
-        $delegate = $this->createMock(FamilyFactoryInterface::class);
-        $delegate->method('createFamily')
-            ->willReturn($expectedFamily);
+        $expectedFamily = new Family('expected');
+        $delegate = new RecordingFamilyFactory($expectedFamily);
 
         $factory = new InMemoryFamilyFactory($delegate);
         $family = $factory->createFamily();
 
-        self::assertInstanceOf(FamilyInterface::class, $family);
+        Assert::instanceOf($family, FamilyInterface::class);
     }
 }

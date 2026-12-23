@@ -6,17 +6,17 @@ namespace Boson\Component\GlobalsProvider\Tests;
 
 use Boson\Component\GlobalsProvider\ServerGlobalsProviderInterface;
 use Boson\Contracts\Http\RequestInterface;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
-use PHPUnit\Framework\Attributes\Group;
+use Testo\Assert\ExpectNoAssertions;
+use Testo\Test;
 
 /**
  * Note: Changing the behavior of these tests is allowed ONLY when updating
  *       a MAJOR version of the package.
  */
-#[Group('boson-php/globals-provider')]
-final class CompatibilityTest extends TestCase
+#[Test]
+final class CompatibilityTest
 {
-    #[DoesNotPerformAssertions]
+    #[ExpectNoAssertions]
     public function testServerGlobalsProviderInterfaceCompatibility(): void
     {
         new class implements ServerGlobalsProviderInterface {

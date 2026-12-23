@@ -5,20 +5,21 @@ declare(strict_types=1);
 namespace Boson\Component\GlobalsProvider\Tests;
 
 use Boson\Component\GlobalsProvider\StaticServerGlobalsProvider;
+use Boson\Component\Http\Request;
 use Boson\Contracts\Http\RequestInterface;
-use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\MockObject\MockObject;
+use Testo\Assert;
+use Testo\Lifecycle\BeforeTest;
+use Testo\Test;
 
-#[Group('boson-php/globals-provider')]
-final class StaticServerGlobalsProviderTest extends TestCase
+#[Test]
+final class StaticServerGlobalsProviderTest
 {
-    private RequestInterface&MockObject $request;
+    private RequestInterface $request;
 
+    #[BeforeTest]
     protected function setUp(): void
     {
-        $this->request = $this->createMock(RequestInterface::class);
-
-        parent::setUp();
+        $this->request = new Request();
     }
 
     public function testCreateWithDefaultServer(): void
@@ -27,11 +28,13 @@ final class StaticServerGlobalsProviderTest extends TestCase
 
         $globals = $provider->getServerGlobals($this->request);
 
-        self::assertArrayHasKey('DOCUMENT_ROOT', $globals);
-        self::assertArrayHasKey('SERVER_NAME', $globals);
-        self::assertArrayHasKey('SERVER_PORT', $globals);
-        self::assertArrayHasKey('SERVER_SOFTWARE', $globals);
-        self::assertSame('Boson Runtime', $globals['SERVER_SOFTWARE']);
+        Assert::array($globals)->hasKeys(
+            'DOCUMENT_ROOT',
+            'SERVER_NAME',
+            'SERVER_PORT',
+            'SERVER_SOFTWARE',
+        );
+        Assert::same($globals['SERVER_SOFTWARE'], 'Boson Runtime');
     }
 
     public function testCreateWithCustomServer(): void
@@ -48,11 +51,11 @@ final class StaticServerGlobalsProviderTest extends TestCase
 
         $globals = $provider->getServerGlobals($this->request);
 
-        self::assertSame('/custom/root', $globals['DOCUMENT_ROOT']);
-        self::assertSame('example.com', $globals['SERVER_NAME']);
-        self::assertSame('8080', $globals['SERVER_PORT']);
-        self::assertSame('Custom Server', $globals['SERVER_SOFTWARE']);
-        self::assertSame('custom_value', $globals['CUSTOM_KEY']);
+        Assert::same($globals['DOCUMENT_ROOT'], '/custom/root');
+        Assert::same($globals['SERVER_NAME'], 'example.com');
+        Assert::same($globals['SERVER_PORT'], '8080');
+        Assert::same($globals['SERVER_SOFTWARE'], 'Custom Server');
+        Assert::same($globals['CUSTOM_KEY'], 'custom_value');
     }
 
     public function testFilterNonScalarValues(): void
@@ -70,12 +73,10 @@ final class StaticServerGlobalsProviderTest extends TestCase
 
         $globals = $provider->getServerGlobals($this->request);
 
-        self::assertArrayNotHasKey('ARRAY_VALUE', $globals);
-        self::assertArrayNotHasKey('OBJECT_VALUE', $globals);
-        self::assertArrayNotHasKey('NULL_VALUE', $globals);
-        self::assertSame('valid', $globals['STRING_VALUE']);
-        self::assertSame(42, $globals['INT_VALUE']);
-        self::assertSame(true, $globals['BOOL_VALUE']);
+        Assert::array($globals)->doesNotHaveKeys('ARRAY_VALUE', 'OBJECT_VALUE', 'NULL_VALUE');
+        Assert::same($globals['STRING_VALUE'], 'valid');
+        Assert::same($globals['INT_VALUE'], 42);
+        Assert::same($globals['BOOL_VALUE'], true);
     }
 
     public function testFilterEmptyKeys(): void
@@ -89,8 +90,8 @@ final class StaticServerGlobalsProviderTest extends TestCase
 
         $globals = $provider->getServerGlobals($this->request);
 
-        self::assertArrayNotHasKey('', $globals);
-        self::assertSame('valid value', $globals['VALID_KEY']);
+        Assert::array($globals)->doesNotHaveKeys('');
+        Assert::same($globals['VALID_KEY'], 'valid value');
     }
 
     public function testDocumentRootFromScriptFilename(): void
@@ -103,7 +104,7 @@ final class StaticServerGlobalsProviderTest extends TestCase
 
         $globals = $provider->getServerGlobals($this->request);
 
-        self::assertSame('/var/www', $globals['DOCUMENT_ROOT']);
+        Assert::same($globals['DOCUMENT_ROOT'], '/var/www');
     }
 
     public function testDocumentRootFromCurrentDirectory(): void
@@ -114,7 +115,7 @@ final class StaticServerGlobalsProviderTest extends TestCase
 
         $globals = $provider->getServerGlobals($this->request);
 
-        self::assertSame((string) \getcwd(), $globals['DOCUMENT_ROOT']);
+        Assert::same($globals['DOCUMENT_ROOT'], (string) \getcwd());
     }
 
     public function testDefaultServerValues(): void
@@ -125,8 +126,8 @@ final class StaticServerGlobalsProviderTest extends TestCase
 
         $globals = $provider->getServerGlobals($this->request);
 
-        self::assertSame('0.0.0.0', $globals['SERVER_NAME']);
-        self::assertSame('0', $globals['SERVER_PORT']);
-        self::assertSame('Boson Runtime', $globals['SERVER_SOFTWARE']);
+        Assert::same($globals['SERVER_NAME'], '0.0.0.0');
+        Assert::same($globals['SERVER_PORT'], '0');
+        Assert::same($globals['SERVER_SOFTWARE'], 'Boson Runtime');
     }
 }

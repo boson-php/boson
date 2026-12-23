@@ -6,11 +6,11 @@ namespace Boson\Component\Http\Body\Tests\MultipartFormData;
 
 use Boson\Component\Http\Body\MultipartFormData\FormDataBoundary;
 use Boson\Component\Http\Body\MultipartFormData\FormDataBoundaryFactory;
-use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Testo\Assert;
+use Testo\Test;
 
-#[Group('boson-php/http-body-decoder')]
-final class FormDataBoundaryFactoryTest extends TestCase
+#[Test]
+final class FormDataBoundaryFactoryTest
 {
     public function testCreateFromSimpleBoundary(): void
     {
@@ -19,11 +19,11 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; boundary=ExampleBosonBoundary',
             );
 
-        self::assertNotNull($boundary);
-        self::assertInstanceOf(FormDataBoundary::class, $boundary);
-        self::assertSame('ExampleBosonBoundary', $boundary->value);
-        self::assertSame('--ExampleBosonBoundary', $boundary->segment);
-        self::assertSame('--ExampleBosonBoundary--', $boundary->end);
+        Assert::notNull($boundary);
+        Assert::instanceOf($boundary, FormDataBoundary::class);
+        Assert::same($boundary->value, 'ExampleBosonBoundary');
+        Assert::same($boundary->segment, '--ExampleBosonBoundary');
+        Assert::same($boundary->end, '--ExampleBosonBoundary--');
     }
 
     public function testCreateFromQuotedBoundary(): void
@@ -33,9 +33,9 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; boundary="ExampleBosonBoundary"',
             );
 
-        self::assertNotNull($boundary);
-        self::assertInstanceOf(FormDataBoundary::class, $boundary);
-        self::assertSame('ExampleBosonBoundary', $boundary->value);
+        Assert::notNull($boundary);
+        Assert::instanceOf($boundary, FormDataBoundary::class);
+        Assert::same($boundary->value, 'ExampleBosonBoundary');
     }
 
     public function testCreateFromBoundaryWithAdditionalParams(): void
@@ -45,9 +45,9 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; boundary=ExampleBosonBoundary; charset=UTF-8',
             );
 
-        self::assertNotNull($boundary);
-        self::assertInstanceOf(FormDataBoundary::class, $boundary);
-        self::assertSame('ExampleBosonBoundary', $boundary->value);
+        Assert::notNull($boundary);
+        Assert::instanceOf($boundary, FormDataBoundary::class);
+        Assert::same($boundary->value, 'ExampleBosonBoundary');
     }
 
     public function testCreateFromQuotedBoundaryWithAdditionalParams(): void
@@ -57,9 +57,9 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; boundary="ExampleBosonBoundary"; charset=UTF-8',
             );
 
-        self::assertNotNull($boundary);
-        self::assertInstanceOf(FormDataBoundary::class, $boundary);
-        self::assertSame('ExampleBosonBoundary', $boundary->value);
+        Assert::notNull($boundary);
+        Assert::instanceOf($boundary, FormDataBoundary::class);
+        Assert::same($boundary->value, 'ExampleBosonBoundary');
     }
 
     public function testCreateFromMissingBoundary(): void
@@ -69,7 +69,7 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; charset=UTF-8',
             );
 
-        self::assertNull($boundary);
+        Assert::null($boundary);
     }
 
     public function testCreateFromEmptyBoundary(): void
@@ -79,7 +79,7 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; boundary=',
             );
 
-        self::assertNull($boundary);
+        Assert::null($boundary);
     }
 
     public function testCreateFromEmptyQuotedBoundary(): void
@@ -89,7 +89,7 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; boundary=""',
             );
 
-        self::assertNull($boundary);
+        Assert::null($boundary);
     }
 
     public function testCreateFromUnclosedQuotedBoundary(): void
@@ -99,7 +99,7 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; boundary="ExampleBosonBoundary',
             );
 
-        self::assertNull($boundary);
+        Assert::null($boundary);
     }
 
     public function testCreateFromInvalidContentType(): void
@@ -109,7 +109,7 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'application/json',
             );
 
-        self::assertNull($boundary);
+        Assert::null($boundary);
     }
 
     public function testCreateFromBoundaryWithSpaces(): void
@@ -119,9 +119,9 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; boundary= ExampleBosonBoundary ',
             );
 
-        self::assertNotNull($boundary);
-        self::assertInstanceOf(FormDataBoundary::class, $boundary);
-        self::assertSame('ExampleBosonBoundary', $boundary->value);
+        Assert::notNull($boundary);
+        Assert::instanceOf($boundary, FormDataBoundary::class);
+        Assert::same($boundary->value, 'ExampleBosonBoundary');
     }
 
     public function testCreateFromQuotedBoundaryWithSpaces(): void
@@ -131,8 +131,8 @@ final class FormDataBoundaryFactoryTest extends TestCase
                 'multipart/form-data; boundary=" ExampleBosonBoundary "',
             );
 
-        self::assertNotNull($boundary);
-        self::assertInstanceOf(FormDataBoundary::class, $boundary);
-        self::assertSame('ExampleBosonBoundary', $boundary->value);
+        Assert::notNull($boundary);
+        Assert::instanceOf($boundary, FormDataBoundary::class);
+        Assert::same($boundary->value, 'ExampleBosonBoundary');
     }
 }
