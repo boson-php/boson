@@ -283,7 +283,9 @@ class Application implements
     protected function createIsDebugParameter(?bool $debug): bool
     {
         if ($debug === null) {
-            $debug = false;
+            // The assertion below is not evaluated in case of
+            // "zend.assertions" is disabled, so the value is read
+            $debug = false; // @phpstan-ignore assign.overwritten
 
             /**
              * Enable debug mode if "zend.assertions" is 1.

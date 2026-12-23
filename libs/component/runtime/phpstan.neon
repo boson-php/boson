@@ -16,4 +16,3 @@ parameters:
   ignoreErrors:
     # PHPStan does not support FFI
     - '#^Access to an undefined property FFI\\CData#'
-    - '#does not accept FFI\\CData#'
