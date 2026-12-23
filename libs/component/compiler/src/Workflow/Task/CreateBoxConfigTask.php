@@ -139,30 +139,30 @@ final readonly class CreateBoxConfigTask implements TaskInterface
         return [
             'base-path' => $config->root,
             'check-requirements' => false,
-            'dump-autoload' => $this->getBoxConfigDumpAutoloadOption($config),
+            'dump-autoload' => $this->getBoxConfigDumpAutoloadOption(),
             'stub' => $config->entrypointPathname,
             'output' => $config->pharPathname,
-            'exclude-composer-files' => $this->getBoxConfigComposerExclusionOption($config),
+            'exclude-composer-files' => $this->getBoxConfigComposerExclusionOption(),
             'main' => false,
             'chmod' => '0644',
-            'compression' => $this->getBoxConfigCompression($config),
+            'compression' => $this->getBoxConfigCompression(),
             'finder' => $finder,
             'files' => $files,
             'directories' => $directories,
         ];
     }
 
-    private function getBoxConfigDumpAutoloadOption(Configuration $config): bool
+    private function getBoxConfigDumpAutoloadOption(): bool
     {
         return false;
     }
 
-    private function getBoxConfigComposerExclusionOption(Configuration $config): bool
+    private function getBoxConfigComposerExclusionOption(): bool
     {
         return true;
     }
 
-    private function getBoxConfigCompression(Configuration $config): string
+    private function getBoxConfigCompression(): string
     {
         if ($this->enableCompression) {
             return 'GZ';

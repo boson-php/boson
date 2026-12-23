@@ -54,11 +54,7 @@ final class InitCommand extends ConfigAwareCommand
             }
         }
 
-        \file_put_contents(
-            filename: $boson,
-            data: \json_encode(\file_get_contents(self::BOSON_JSON_TEMPLATE)),
-            flags: \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT,
-        );
+        \copy(self::BOSON_JSON_TEMPLATE, $boson);
 
         $output->writeln(\sprintf(
             ' <info>●</info> Configuration "<comment>%s</comment>" was successfully created',

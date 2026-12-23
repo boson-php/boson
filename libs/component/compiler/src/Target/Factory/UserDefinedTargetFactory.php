@@ -34,7 +34,7 @@ readonly class UserDefinedTargetFactory implements TargetFactoryInterface
     {
         try {
             return new $factory();
-        } catch (\Throwable $e) { // @phpstan-ignore-line : This is not dead catch
+        } catch (\Throwable $e) {
             throw new \RuntimeException(\sprintf(
                 'Unable to create %s compilation target factory: %s',
                 $factory,
