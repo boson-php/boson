@@ -46,6 +46,7 @@
         "ffi/var-dumper": "^1.0",
         "friendsofphp/php-cs-fixer": "^3.91",
         "jetbrains/phpstorm-attributes": "^1.2",
+        "llm/skills": "^1.23",
         "nyholm/psr7": "^1.8.2",
         "phpstan/phpstan": "^2.1.33",
         "phpstan/phpstan-strict-rules": "^2.0.7",
@@ -104,7 +105,8 @@
         "allow-plugins": {
             "bamarni/composer-bin-plugin": true,
             "spiral/composer-publish-plugin": false,
-            "symfony/runtime": false
+            "symfony/runtime": false,
+            "llm/skills": true
         }
     },
     "scripts-aliases": {
