@@ -75,10 +75,13 @@ final readonly class Header
      */
     public static function castHeaderName(\Stringable|string|int $name, bool $validate = true): string
     {
-        if ($name instanceof \Stringable || \is_int($name)) {
+        if (\is_int($name)) {
+            $name = (string) $name;
+        }
+
+        if ($name instanceof \Stringable) {
             try {
                 $scalar = (string) $name;
-                /** @phpstan-ignore-next-line : PHPStan false-positive, this is not "dead catch" */
             } catch (\Throwable $e) {
                 throw InvalidHeaderNameException::becauseStringCastingErrorOccurs($name, $e);
             }
@@ -137,7 +140,6 @@ final readonly class Header
         if ($value instanceof \Stringable) {
             try {
                 $scalar = (string) $value;
-                /** @phpstan-ignore-next-line : PHPStan false-positive, this is not "dead catch" */
             } catch (\Throwable $e) {
                 throw InvalidHeaderValueException::becauseStringCastingErrorOccurs($value, $e);
             }

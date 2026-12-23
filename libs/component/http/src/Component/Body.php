@@ -32,14 +32,12 @@ final readonly class Body
      * @return OutBodyType Returned formatted (and validated) HTTP body
      * @throws InvalidBodyException in case of body creation error occurs
      *
-     * @phpstan-ignore throws.unusedType
      */
     public static function create(\Stringable|string $body): string
     {
         if ($body instanceof \Stringable) {
             try {
                 $scalar = (string) $body;
-                /** @phpstan-ignore-next-line : PHPStan false-positive, this is not "dead catch" */
             } catch (\Throwable $e) {
                 throw InvalidBodyException::becauseStringCastingErrorOccurs($body, $e);
             }
