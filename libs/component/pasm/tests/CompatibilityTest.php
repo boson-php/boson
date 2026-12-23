@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Boson\Component\Pasm\Tests;
 
 use Boson\Component\Pasm\ExecutorInterface;
-use Testo\Assert\ExpectNoAssertions;
+use Testo\Assert;
 use Testo\Test;
 
 /**
@@ -15,11 +15,15 @@ use Testo\Test;
 #[Test]
 final class CompatibilityTest
 {
-    #[ExpectNoAssertions]
     public function testExecutorInterfaceCompatibility(): void
     {
-        new class implements ExecutorInterface {
-            public function compile(string $signature, string $code): callable {}
+        $executor = new class implements ExecutorInterface {
+            public function compile(string $signature, string $code): callable
+            {
+                return static fn(): null => null;
+            }
         };
+
+        Assert::instanceOf($executor, ExecutorInterface::class);
     }
 }

@@ -16,8 +16,9 @@
     ],
     "require": {
         "php": "^8.4",
-        "ffi/env": "^1.0",
-        "boson-php/weak-types": "^0.19"
+        "ext-ffi": "*",
+        "boson-php/weak-types": "^0.19",
+        "ffi/env": "^1.0"
     },
     "autoload": {
         "psr-4": {
