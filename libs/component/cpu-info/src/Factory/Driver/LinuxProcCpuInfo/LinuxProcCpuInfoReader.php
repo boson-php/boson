@@ -21,7 +21,7 @@ final readonly class LinuxProcCpuInfoReader implements \IteratorAggregate
     ) {}
 
     /**
-     * @return \Generator<mixed, ProcessorInfoType>
+     * @return \Generator<int, ProcessorInfoType>
      */
     public function getIterator(): \Generator
     {
