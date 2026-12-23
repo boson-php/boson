@@ -97,8 +97,7 @@ final class LinuxOsReleaseDriver implements
     private function tryReadCodename(array $info): ?string
     {
         return $this->tryReadCodenameFromVersion($info)
-            ?? $this->tryReadRawCodename($info)
-            ?? null;
+            ?? $this->tryReadRawCodename($info);
     }
 
     /**
@@ -139,8 +138,7 @@ final class LinuxOsReleaseDriver implements
     private function tryReadVersion(array $info): ?string
     {
         return $this->tryReadParsedVersion($info)
-            ?? $this->tryReadRawVersion($info)
-            ?? null;
+            ?? $this->tryReadRawVersion($info);
     }
 
     /**
