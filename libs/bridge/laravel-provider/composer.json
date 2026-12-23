@@ -44,6 +44,9 @@
             "dev-master": "0.19.x-dev",
             "dev-main": "0.19.x-dev"
         },
+        "skills": {
+            "source": "resources/skills"
+        },
         "laravel": {
             "providers": [
                 "Boson\\Bridge\\Laravel\\Provider\\LaravelServiceProvider"
