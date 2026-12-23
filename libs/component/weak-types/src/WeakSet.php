@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Boson\Component\WeakType;
+
+/**
+ * The set of objects, which does not keep them alive: An object leaves
+ * the set right after the last reference to it is removed.
+ *
+ * ```
+ * $set = new WeakSet();
+ *
+ * $set->attach($window);
+ *
+ * assert($set->has($window));
+ *
+ * unset($window);
+ *
+ * assert(count($set) === 0);
+ * ```
+ *
+ * An object can be detached while iterating the set.
+ *
+ * @template TEntry of object = object
+ *
+ * @template-implements \IteratorAggregate<int, TEntry>
+ */
+final readonly class WeakSet implements
+    \IteratorAggregate,
+    \Countable
+{
+    /**
+     * @var \WeakMap<TEntry, true>
+     */
+    private \WeakMap $entries;
+
+    public function __construct()
+    {
+        $this->entries = new \WeakMap();
+    }
+
+    /**
+     * @api
+     *
+     * @param TEntry $entry
+     *
+     * @return TEntry the passed object
+     */
+    public function attach(object $entry): object
+    {
+        $this->entries[$entry] = true;
+
+        return $entry;
+    }
+
+    /**
+     * @api
+     *
+     * @param TEntry $entry
+     */
+    public function has(object $entry): bool
+    {
+        return isset($this->entries[$entry]);
+    }
+
+    /**
+     * @api
+     *
+     * @param TEntry $entry
+     */
+    public function detach(object $entry): void
+    {
+        unset($this->entries[$entry]);
+    }
+
+    /**
+     * @api
+     */
+    public function clear(): void
+    {
+        foreach ($this as $entry) {
+            $this->detach($entry);
+        }
+    }
+
+    public function getIterator(): \Traversable
+    {
+        $entries = [];
+
+        // A snapshot, since detaching the current object while
+        // iterating the map itself skips the next one
+        foreach ($this->entries as $entry => $_) {
+            $entries[] = $entry;
+        }
+
+        return new \ArrayIterator($entries);
+    }
+
+    /**
+     * @return int<0, max>
+     */
+    public function count(): int
+    {
+        return $this->entries->count();
+    }
+}

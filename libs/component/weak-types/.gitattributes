@@ -14,9 +14,3 @@ testo.php export-ignore
 
 /.github export-ignore
 /tests export-ignore
-
-# JavaScript
-tsconfig.json export-ignore
-
-vite.config.js export-ignore
-/resources/src export-ignore

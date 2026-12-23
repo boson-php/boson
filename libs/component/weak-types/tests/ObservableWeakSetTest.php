@@ -26,23 +26,183 @@ final class ObservableWeakSetTest
         $set->watch($object, function () {});
 
         Assert::count($set, 1);
+        Assert::true($set->has($object));
     }
 
-    public function testWatchWithCallback(): void
+    public function testHasMissingObject(): void
+    {
+        $set = new ObservableWeakSet();
+
+        Assert::false($set->has((object) []));
+    }
+
+    public function testDetachedObjectIsMissing(): void
     {
         $set = new ObservableWeakSet();
         $object = (object) [];
-        $callbackCalled = false;
 
-        $set->watch($object, function ($ref) use (&$callbackCalled, $object) {
-            Assert::same($ref, $object);
-            $callbackCalled = true;
+        $set->watch($object, function () {});
+        $set->detach($object);
+
+        Assert::false($set->has($object));
+    }
+
+    public function testWatchReturnsObject(): void
+    {
+        $set = new ObservableWeakSet();
+        $object = (object) [];
+
+        Assert::same($set->watch($object, function () {}), $object);
+    }
+
+    public function testGarbageCollectionReleasesObject(): void
+    {
+        $set = new ObservableWeakSet();
+        $object = (object) [];
+        $id = \spl_object_id($object);
+        $released = null;
+
+        $set->watch($object, function (object $ref) use (&$released) {
+            $released = \spl_object_id($ref);
         });
 
         unset($object);
         \gc_collect_cycles();
 
-        Assert::true($callbackCalled);
+        Assert::same($released, $id);
+        Assert::count($set, 0);
+    }
+
+    public function testDetachReleasesObject(): void
+    {
+        $set = new ObservableWeakSet();
+        $object = (object) [];
+        $released = null;
+
+        $set->watch($object, function (object $ref) use (&$released) {
+            $released = $ref;
+        });
+
+        $set->detach($object);
+
+        Assert::same($released, $object);
+        Assert::count($set, 0);
+    }
+
+    public function testDetachOfMissingObjectDoesNothing(): void
+    {
+        $set = new ObservableWeakSet();
+
+        $set->detach((object) []);
+
+        Assert::count($set, 0);
+    }
+
+    public function testClearReleasesObjects(): void
+    {
+        $set = new ObservableWeakSet();
+        $objects = [(object) [], (object) [], (object) []];
+        $released = [];
+
+        foreach ($objects as $object) {
+            $set->watch($object, function (object $ref) use (&$released) {
+                $released[] = $ref;
+            });
+        }
+
+        $set->clear();
+
+        Assert::same($released, $objects);
+        Assert::count($set, 0);
+    }
+
+    public function testDestructionReleasesObjects(): void
+    {
+        $set = new ObservableWeakSet();
+        $object = (object) [];
+        $released = false;
+
+        $set->watch($object, function () use (&$released) {
+            $released = true;
+        });
+
+        unset($set);
+
+        Assert::true($released);
+    }
+
+    public function testRepeatedWatchAddsCallback(): void
+    {
+        $set = new ObservableWeakSet();
+        $object = (object) [];
+        $calls = [];
+
+        $set->watch($object, function () use (&$calls) {
+            $calls[] = 1;
+        });
+        $set->watch($object, function () use (&$calls) {
+            $calls[] = 2;
+        });
+
+        Assert::same($calls, []);
+        Assert::count($set, 1);
+
+        unset($object);
+        \gc_collect_cycles();
+
+        Assert::same($calls, [1, 2]);
+    }
+
+    public function testFailedCallbackDoesNotPreventOthers(): void
+    {
+        $set = new ObservableWeakSet();
+        $object = (object) [];
+        $error = null;
+        $released = false;
+
+        $set->watch($object, function () {
+            throw new \RuntimeException('first');
+        });
+        $set->watch($object, function () use (&$released) {
+            $released = true;
+        });
+
+        try {
+            $set->detach($object);
+        } catch (\RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+
+        Assert::same($error, 'first');
+        Assert::true($released);
+    }
+
+    public function testFailedCallbackDoesNotPreventClear(): void
+    {
+        $set = new ObservableWeakSet();
+        $objects = [(object) [], (object) [], (object) []];
+        $error = null;
+        $released = 0;
+
+        $set->watch($objects[0], function () {
+            throw new \RuntimeException('first');
+        });
+        $set->watch($objects[1], function () use (&$released) {
+            ++$released;
+        });
+        $set->watch($objects[2], function () use (&$released) {
+            ++$released;
+        });
+
+        try {
+            $set->clear();
+        } catch (\RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+
+        Assert::same($error, 'first');
+        Assert::same($released, 2);
+        Assert::count($set, 0);
     }
 
     public function testIterator(): void
@@ -54,14 +214,7 @@ final class ObservableWeakSetTest
         $set->watch($object1, function () {});
         $set->watch($object2, function () {});
 
-        $items = [];
-        foreach ($set as $object) {
-            $items[] = $object;
-        }
-
-        Assert::count($items, 2);
-        Assert::same($items[0], $object1);
-        Assert::same($items[1], $object2);
+        Assert::same(\iterator_to_array($set), [$object1, $object2]);
     }
 
     public function testIteratorAfterObjectRemoval(): void
@@ -76,43 +229,26 @@ final class ObservableWeakSetTest
         unset($object1);
         \gc_collect_cycles();
 
-        $items = [];
-        foreach ($set as $object) {
-            $items[] = $object;
+        Assert::same(\iterator_to_array($set), [$object2]);
+    }
+
+    public function testDetachWhileIterating(): void
+    {
+        $set = new ObservableWeakSet();
+        $objects = [(object) [], (object) [], (object) []];
+
+        foreach ($objects as $object) {
+            $set->watch($object, function () {});
         }
 
-        Assert::count($items, 1);
-        Assert::same($items[0], $object2);
-    }
+        $visited = 0;
 
-    public function testWatchReturnsObject(): void
-    {
-        $set = new ObservableWeakSet();
-        $object = (object) [];
+        foreach ($set as $object) {
+            $set->detach($object);
+            ++$visited;
+        }
 
-        $returnedObject = $set->watch($object, function () {});
-
-        Assert::same($returnedObject, $object);
-    }
-
-    public function testMultipleWatchSameObject(): void
-    {
-        $set = new ObservableWeakSet();
-        $object = (object) [];
-        $callback1Called = false;
-        $callback2Called = false;
-
-        $set->watch($object, function () use (&$callback1Called) {
-            $callback1Called = true;
-        });
-        $set->watch($object, function () use (&$callback2Called) {
-            $callback2Called = true;
-        });
-
-        unset($object);
-        \gc_collect_cycles();
-
-        Assert::true($callback1Called);
-        Assert::true($callback2Called);
+        Assert::same($visited, 3);
+        Assert::count($set, 0);
     }
 }
