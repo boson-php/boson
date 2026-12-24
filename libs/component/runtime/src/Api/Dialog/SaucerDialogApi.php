@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Api\Dialog;
 
-use Boson\Api\Dialog\Event\DirectoriesSelecting;
 use Boson\Api\Dialog\Event\DirectorySelected;
 use Boson\Api\Dialog\Event\DirectorySelecting;
 use Boson\Api\Dialog\Event\FileSelected;
@@ -206,29 +205,6 @@ final class SaucerDialogApi extends LoadedApplicationExtension implements
 
         foreach ($result as $selection) {
             $this->dispatch(new FileSelected($this->app, $selection, $directory, $filter));
-        }
-
-        return $result;
-    }
-
-    /**
-     * The library is not able to select several directories at once,
-     * so the list contains a single directory at most.
-     *
-     * @return list<non-empty-string>
-     */
-    public function selectDirectories(?string $directory = null, iterable $filter = []): array
-    {
-        if (!$this->intent(new DirectoriesSelecting($this->app, $directory, $filter))) {
-            return [];
-        }
-
-        $filter = \iterator_to_array($filter, false);
-
-        $result = $this->selectMany($directory, $filter, $this->app->saucer->saucer_picker_pick_folder(...));
-
-        foreach ($result as $selection) {
-            $this->dispatch(new DirectorySelected($this->app, $selection, $directory, $filter));
         }
 
         return $result;
