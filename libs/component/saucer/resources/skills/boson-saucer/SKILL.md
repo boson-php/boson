@@ -33,7 +33,7 @@ echo $saucer->boson_version();
 $saucer = new Saucer('/path/to/libboson.so');
 ```
 
-The constructor checks that the file exists and that the library reports a supported version, and throws a `Boson\Component\Saucer\Exception\SaucerException` subclass otherwise. Pass `validateVersion: false` to skip the version check.
+The constructor checks that the file exists and that the library reports a supported version, and throws a `Boson\Component\Saucer\Exception\SaucerException` subclass otherwise. A file that exists but cannot be loaded (a missing system dependency such as WebKitGTK or Qt, a wrong architecture) fails with `FFI\Exception` instead. Pass `validateVersion: false` to skip the version check.
 
 Type-hint `Boson\Component\Saucer\SaucerInterface` in your own code, never the `Saucer` class, so the binding can be replaced by the testing stub.
 
@@ -126,7 +126,7 @@ $id = $saucer->saucer_webview_inject(
 );
 ```
 
-Available classes: `ApplicationEvent`, `WindowEvent`, `WebViewEvent`, `Policy`, `Status`, `State`, `ScriptTime`, `WindowDecoration`, `WindowEdge`, `PermissionType`, `SchemeError`. `WindowEdge` and `PermissionType` are bit flags.
+Available classes: `ApplicationEvent`, `WindowEvent`, `WebViewEvent`, `Policy`, `Status`, `State`, `ScriptTime`, `WindowDecoration`, `WindowEdge`, `PermissionType`, `SchemeError`, `Backend`. `WindowEdge` and `PermissionType` are bit flags: `saucer_permission_request_type()` may return several `PermissionType` values combined, so test it with `&`, not with `===`.
 
 ## Events and callbacks
 
@@ -191,9 +191,9 @@ $stub->saucer_window_visible($window); // false
 ```
 
 - The handler receives the call arguments and its result is returned from the call.
-- A call without a handler throws `\BadMethodCallException`, so register every function the code under test calls.
+- A call without a handler throws `\BadMethodCallException` naming the function, so register every function the code under test calls.
 - A handler without a callable (`$stub->addDefaultMethod('saucer_window_show')`) returns `null`. That fits `void` and nullable methods only.
-- A result of the wrong type throws `\TypeError`: a method returning `CData`, `int`, `bool` or `string` needs a handler returning exactly that.
+- A result of the wrong type throws `\TypeError`: a method returning `CData`, `int`, `bool` or `string` needs a handler returning exactly that. While the assertions are enabled (`zend.assertions=1`) the narrowed type of `SaucerInterface` is checked as well: a constant of the expected class, a non-negative identifier, a non-empty string.
 - `new()` and `cast()` are stubbed too and need handlers returning `CData`.
 
 A throwaway `CData` for handles and results needs no library: `\FFI::cdef()->new('int')`.
@@ -205,7 +205,7 @@ A throwaway `CData` for handles and results needs no library: `\FFI::cdef()->new
 - An event identifier that is not declared in the event constant classes terminates the process. Pass only the constants.
 - `Status` constants are named `SAUCER_STATE_HANDLED` and `SAUCER_STATE_UNHANDLED`, sharing the prefix with `State` (`SAUCER_STATE_STARTED`, `SAUCER_STATE_FINISHED`). Take them from the right class.
 - A NULL pointer result or callback argument arrives as PHP `null`, never as a null `CData`. Nullable return types in `SaucerInterface` are real.
-- Inside a phar archive the detector looks for the library next to the archive (plus the optional `pharDirectory`), not in the package `bin` directory. Ship the binary alongside the phar.
+- Inside a phar archive the locator looks for the library next to the archive (plus the optional `pharDirectory`), not in the package `bin` directory. Ship the binary alongside the phar.
 - `Saucer` cannot be cloned or serialized, both throw `\LogicException`. Share the single instance.
 - A wrong pointer, a double free or a call on a freed handle crashes the PHP process without an exception. No PHP-level validation exists between your call and the C function.
 - `$saucer->new()` and `$saucer->cast()` resolve types against the saucer header, so its typedef names (`saucer_window_event_resize`, `size_t`, `uint8_t`) are usable there.
