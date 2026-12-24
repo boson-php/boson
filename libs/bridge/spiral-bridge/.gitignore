@@ -1,6 +1,8 @@
 # IDE
+/.agents
 /.idea
 /.cursor
+/.claude
 
 # Composer
 /composer.lock
