@@ -198,7 +198,82 @@ $stub->saucer_window_visible($window); // false
 
 A throwaway `CData` for handles and results needs no library: `\FFI::cdef()->new('int')`.
 
+## Run the loop yourself
+
+`saucer_application_run()` blocks until the application quits. It is not required: create a `saucer_loop` and drive the native event loop from PHP, one iteration at a time.
+
+```php
+$options = $saucer->saucer_application_options_new('my.app');
+$error = $saucer->new('int');
+$app = $saucer->saucer_application_new($options, \FFI::addr($error));
+$saucer->saucer_application_options_free($options);
+
+$loop = $saucer->saucer_loop_new($app);
+$window = $saucer->saucer_window_new($app, \FFI::addr($error));
+
+$webviewOptions = $saucer->saucer_webview_options_new($window);
+$webview = $saucer->saucer_webview_new($webviewOptions, \FFI::addr($error));
+$saucer->saucer_webview_options_free($webviewOptions);
+
+while ($running) {
+    $saucer->saucer_loop_iteration($loop);
+}
+
+$saucer->saucer_webview_free($webview);
+$saucer->saucer_window_free($window);
+$saucer->saucer_loop_free($loop);
+$saucer->saucer_application_free($app);
+```
+
+The window and the webview are separate handles: window functions take the `saucer_window`, webview functions take the `saucer_webview`. Both may be created before the first loop iteration, and a window that is never shown still loads pages and fires events. Release them in the reverse order of creation.
+
+## Read a string
+
+A function with a `char *` buffer and a `size_t *` size is called twice: with a `null` buffer to get the size, then with a buffer of that size. The size does not count a terminator and the library does not write one.
+
+`saucer_webview_url()`, `saucer_navigation_url()` and `saucer_scheme_request_url()` return a `saucer_url` that the caller owns: read it with `saucer_url_string()` and release it with `saucer_url_free()`.
+
+Some results are lists packed into one string, delimited by a NUL byte:
+
+- `saucer_scheme_request_headers()` gives `"Name: Value\0Other: Value"`.
+- `saucer_picker_pick_files()` gives the selected paths, without a trailing NUL.
+- `saucer_picker_options_set_filters()` expects `"filter1\0filter2\0"` and the byte length of that string.
+
+The picker functions show the dialog during the call with the `null` buffer and return the cached result during the second call, so the dialog appears once.
+
+## Custom schemes
+
+Register the scheme with `saucer_webview_register_scheme()` before the application is created, then install a handler per webview with `saucer_webview_handle_scheme()`.
+
+```php
+$saucer->saucer_webview_handle_scheme($webview, 'app', static function (CData $request, CData $executor) use ($saucer): void {
+    $stash = $saucer->saucer_stash_new_from_str('<h1>Hello</h1>');
+    $response = $saucer->saucer_scheme_response_new($stash, 'text/html');
+
+    $saucer->saucer_scheme_response_set_status($response, 200);
+    $saucer->saucer_scheme_executor_accept($executor, $response);
+
+    $saucer->saucer_scheme_response_free($response);
+    $saucer->saucer_stash_free($stash);
+}, null);
+```
+
+- The request and the executor belong to the library and die when the handler returns. Do not free them. To keep one, take a copy with `saucer_scheme_request_copy()` or `saucer_scheme_executor_copy()` and free the copy.
+- The response and the stash may be freed right after `saucer_scheme_executor_accept()`.
+- To fail a request, accept a response with an error status (`404`, `500`). Do not use `saucer_scheme_executor_reject()`: on WebView2 the request is never settled for the page, its `fetch()` stays pending forever, with any error code.
+- A request that is neither accepted nor rejected fails for the page as a network error once the handler returns.
+
+## Messages from the page
+
+The page sends a string to the `SAUCER_WEBVIEW_EVENT_MESSAGE` event with `window.saucer.internal.message('text')`. On WebView2 a `window.chrome.webview.postMessage('text')` call arrives at the same event. The older `window.saucer.internal.send_message` does not exist anymore.
+
 ## Gotchas
+
+- A PHP closure used as a callback may declare fewer parameters than the C function pointer has, so the trailing user data parameter can be dropped: `static fn(CData $window, int $width, int $height): void`. A closure that requires more parameters than the pointer has is rejected with `FFI\Exception`.
+- The identifiers returned by `saucer_*_on()` are counted per event, not per handle: the first handler of every event gets `0`. Pass the same event to `saucer_*_off()` together with the identifier.
+- `saucer_webview_inject()` identifiers do not start at `0` for your scripts, the library injects its own scripts first.
+- `saucer_window_title()` may lose the last character of a long title on Windows: a 23-byte title came back as 22 bytes followed by a NUL, while titles of 1, 5 and 20 bytes came back complete.
+- The entries above were observed with the bundled library `0.6.1` on Windows (WebView2). The WebKitGTK, Qt and WKWebView builds were not checked.
 
 - Create the application (`saucer_application_new()`) before anything else. `saucer_icon_new_from_file()` called without an application crashes the PHP process, whether the file exists or not (seen on Windows).
 - `saucer_icon_new_from_file()` returns `null` for a missing file and may leave the error code at `0`, so check the result, not the code.
