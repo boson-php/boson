@@ -11,29 +11,19 @@ final readonly class VersionChecker
     /**
      * @var non-empty-string
      */
-    private const string MINIMAL_REQUIRED_VERSION = '0.3.0';
+    private const string MINIMAL_REQUIRED_VERSION = '0.6.0';
 
     /**
      * @var non-empty-string
      */
-    private const string MAXIMAL_SUPPORTED_VERSION = '1.0.0';
+    private const string MAXIMAL_SUPPORTED_VERSION = '0.7.0';
 
-    public static function check(\FFI $saucer): void
+    /**
+     * @throws UnsupportedVersionException in case of the version
+     *         of the library is not supported
+     */
+    public static function check(string $version): void
     {
-        try {
-            /**
-             * @var string $version
-             * @phpstan-ignore-next-line : Method may not be found
-             */
-            $version = $saucer->boson_version();
-        } catch (\Throwable) {
-            throw UnsupportedVersionException::becauseVersionIsInvalid(
-                version: 'unknown',
-                min: self::MINIMAL_REQUIRED_VERSION,
-                max: self::MAXIMAL_SUPPORTED_VERSION,
-            );
-        }
-
         $isSupported = \version_compare($version, self::MINIMAL_REQUIRED_VERSION, '>=')
             && \version_compare($version, self::MAXIMAL_SUPPORTED_VERSION, '<');
 

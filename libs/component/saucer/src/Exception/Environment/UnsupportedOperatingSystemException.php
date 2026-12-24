@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\Saucer\Exception\Environment;
 
-class UnsupportedOperatingSystemException extends EnvironmentException
+final class UnsupportedOperatingSystemException extends EnvironmentException
 {
     public static function becauseOperatingSystemIsInvalid(string $os, ?\Throwable $previous = null): self
     {
