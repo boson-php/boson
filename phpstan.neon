@@ -11,6 +11,7 @@ includes:
   - libs/bridge/symfony-http-bridge/phpstan.neon
   # Components
   - libs/component/compiler/phpstan.neon
+  - libs/component/container/phpstan.neon
   - libs/component/cpu-info/phpstan.neon
   - libs/component/globals-provider/phpstan.neon
   - libs/component/http/phpstan.neon

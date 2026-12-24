@@ -37,6 +37,8 @@ jobs:
           # Components
           - local_path: 'component/compiler'
             split_repository: 'compiler'
+          - local_path: 'component/container'
+            split_repository: 'container'
           - local_path: 'component/cpu-info'
             split_repository: 'cpu-info'
           - local_path: 'component/globals-provider'

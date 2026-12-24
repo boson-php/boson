@@ -1,0 +1,63 @@
+{
+    "name": "boson-php/container",
+    "description": "Provides layered service containers with different lifetimes",
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://bosonphp.com",
+    "support": {
+        "issues": "https://github.com/boson-php/boson/issues",
+        "source": "https://github.com/boson-php/container"
+    },
+    "authors": [
+        {
+            "name": "Kirill Nesmeyanov",
+            "email": "nesk@xakep.ru"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "psr/container": "^2.0",
+        "symfony/config": "^7.4|^8.0",
+        "symfony/dependency-injection": "^7.4|^8.0",
+        "symfony/yaml": "^7.4|^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Boson\\Component\\Container\\": "src"
+        }
+    },
+    "require-dev": {
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1.33",
+        "phpstan/phpstan-strict-rules": "^2.0.7",
+        "testo/testo": "^0.10.62"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Boson\\Component\\Container\\Tests\\": "tests"
+        }
+    },
+    "provide": {
+        "psr/container-implementation": "^2.0"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-master": "0.20.x-dev",
+            "dev-main": "0.20.x-dev"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "platform-check": true,
+        "bin-compat": "full",
+        "optimize-autoloader": true,
+        "preferred-install": {
+            "*": "dist"
+        },
+        "allow-plugins": {
+            "phpstan/extension-installer": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
