@@ -16,7 +16,7 @@ converted to a Symfony request and handled by the kernel in the same process.
 composer require boson-php/symfony-bundle
 ```
 
-Requires PHP 8.4+ and Symfony 6.4, 7 or 8 (`symfony/http-kernel`, `symfony/runtime`,
+Requires PHP 8.4+ and Symfony 7.4 or 8 (`symfony/http-kernel`, `symfony/runtime`,
 `symfony/dependency-injection`, `symfony/config`).
 
 Register the bundle in `config/bundles.php`:

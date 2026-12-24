@@ -71,7 +71,7 @@ if (!\in_array(\PHP_SAPI, ['cli', 'phpdbg'], true)) {
 
 if (!class_exists(Application::class)) {
     throw new \LogicException('To run the console, you need '
-        . '"symfony/console" version 6.4 LTS or higher');
+        . '"symfony/console" version 7.4 LTS or higher');
 }
 
 

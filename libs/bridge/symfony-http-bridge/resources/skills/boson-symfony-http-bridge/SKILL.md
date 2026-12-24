@@ -16,7 +16,7 @@ which wires this adapter by itself.
 composer require boson-php/symfony-http-bridge
 ```
 
-Requires PHP 8.4+ and `symfony/http-foundation` 6.4, 7 or 8. The namespace is
+Requires PHP 8.4+ and `symfony/http-foundation` 7.4 or 8. The namespace is
 `Boson\Bridge\Symfony\Http`.
 
 ## Convert messages

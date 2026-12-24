@@ -19,10 +19,10 @@
         "boson-php/http-static-provider": "^0.20",
         "boson-php/runtime": "^0.20",
         "boson-php/symfony-http-bridge": "^0.20",
-        "symfony/config": "^6.4|^7.0|^8.0",
-        "symfony/dependency-injection": "^6.4|^7.0|^8.0",
-        "symfony/http-kernel": "^6.4|^7.0|^8.0",
-        "symfony/runtime": "^6.4|^7.0|^8.0"
+        "symfony/config": "^7.4|^8.0",
+        "symfony/dependency-injection": "^7.4|^8.0",
+        "symfony/http-kernel": "^7.4|^8.0",
+        "symfony/runtime": "^7.4|^8.0"
     },
     "autoload": {
         "psr-4": {
