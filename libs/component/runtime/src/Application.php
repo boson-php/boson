@@ -15,11 +15,11 @@ use Boson\Event\ApplicationStarted;
 use Boson\Event\ApplicationStarting;
 use Boson\Event\ApplicationStopped;
 use Boson\Event\ApplicationStopping;
+use Boson\Exception\ApplicationCreationException;
 use Boson\Exception\NoDefaultWindowException;
 use Boson\Extension\Exception\ExtensionNotFoundException;
 use Boson\Extension\Registry;
 use Boson\Internal\Poller\SaucerPoller;
-use Boson\Internal\ThreadsCountResolver;
 use Boson\Poller\PollerInterface;
 use Boson\Shared\Marker\BlockingOperation;
 use Boson\Shared\Marker\RequiresDealloc;
@@ -200,7 +200,8 @@ class Application implements
 
         // Kernel initialization
         $this->saucer = $this->createLibSaucer($info->library);
-        $this->id = $this->createApplicationId($this->saucer, $this->info->name, $this->info->threads);
+        $this->registerSchemes();
+        $this->id = $this->createApplicationId($this->saucer, $this->info->name);
         $this->windows = $this->createWindowManager($this->saucer, $this, $info, $this->listener);
         $this->poller = $this->createApplicationPoller($this->saucer);
 
@@ -213,7 +214,6 @@ class Application implements
         }
 
         // Register Application's subsystems
-        $this->registerSchemes();
         $this->registerDefaultEventListeners();
     }
 
@@ -321,11 +321,14 @@ class Application implements
     /**
      * Register list of protocol names that will be
      * intercepted by the application.
+     *
+     * The protocols must be known to the library before
+     * the first webview is created.
      */
     private function registerSchemes(): void
     {
         foreach ($this->info->schemes as $scheme) {
-            $this->saucer->saucer_register_scheme($scheme);
+            $this->saucer->saucer_webview_register_scheme($scheme);
         }
     }
 
@@ -381,13 +384,15 @@ class Application implements
      * Creates a new application ID
      *
      * @param non-empty-string $name
-     * @param int<1, max>|null $threads
+     *
+     * @throws ApplicationCreationException in case of the native
+     *         application cannot be created
      */
-    protected function createApplicationId(SaucerInterface $api, string $name, ?int $threads): ApplicationId
+    protected function createApplicationId(SaucerInterface $api, string $name): ApplicationId
     {
         return ApplicationId::fromAppHandle(
             api: $api,
-            handle: $this->createApplicationPointer($api, $name, $threads),
+            handle: $this->createApplicationPointer($api, $name),
             name: $name,
         );
     }
@@ -396,36 +401,45 @@ class Application implements
      * Creates a new application instance pointer.
      *
      * @param non-empty-string $name
-     * @param int<1, max>|null $threads
+     *
+     * @throws ApplicationCreationException in case of the native
+     *         application cannot be created
      */
     #[RequiresDealloc]
-    protected function createApplicationPointer(SaucerInterface $api, string $name, ?int $threads): CData
+    protected function createApplicationPointer(SaucerInterface $api, string $name): CData
     {
-        $options = $this->createApplicationOptionsPointer($api, $name, $threads);
+        $options = $this->createApplicationOptionsPointer($api, $name);
+        $error = $api->new('int');
 
         try {
-            return $api->saucer_application_init($options);
+            $handle = $api->saucer_application_new($options, \FFI::addr($error));
         } finally {
-            $api->saucer_options_free($options);
+            $api->saucer_application_options_free($options);
         }
+
+        if ($handle === null) {
+            /** @var int $code */
+            $code = $error->cdata;
+
+            throw ApplicationCreationException::becauseNativeErrorOccurred($code);
+        }
+
+        return $handle;
     }
 
     /**
      * Creates a new application options pointer.
      *
      * @param non-empty-string $name
-     * @param int<1, max>|null $threads
      */
     #[RequiresDealloc]
-    protected function createApplicationOptionsPointer(SaucerInterface $api, string $name, ?int $threads): CData
+    protected function createApplicationOptionsPointer(SaucerInterface $api, string $name): CData
     {
-        $options = $api->saucer_options_new($name);
+        $options = $api->saucer_application_options_new($name);
 
-        $threads = ThreadsCountResolver::resolve($threads);
-
-        if ($threads !== null) {
-            $api->saucer_options_set_threads($options, $threads);
-        }
+        // The application decides itself when to quit, see the
+        // {@see ApplicationCreateInfo::$quitOnClose} option
+        $api->saucer_application_options_set_quit_on_last_window_closed($options, false);
 
         return $options;
     }

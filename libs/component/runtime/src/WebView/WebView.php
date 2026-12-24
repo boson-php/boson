@@ -14,7 +14,9 @@ use Boson\Dispatcher\EventListener;
 use Boson\Dispatcher\EventListenerProvider;
 use Boson\Extension\Exception\ExtensionNotFoundException;
 use Boson\Extension\Registry;
+use Boson\Internal\BufferedStringReader;
 use Boson\Shared\Marker\BlockingOperation;
+use Boson\Shared\Marker\RequiresDealloc;
 use Boson\WebView\Api\Bindings\BindingsApi;
 use Boson\WebView\Api\Bindings\BindingsApiInterface;
 use Boson\WebView\Api\Bindings\Exception\FunctionAlreadyDefinedException;
@@ -25,8 +27,11 @@ use Boson\WebView\Api\Scripts\ScriptsApiInterface;
 use Boson\WebView\Api\WebComponents\Exception\ComponentAlreadyDefinedException;
 use Boson\WebView\Api\WebComponents\Exception\WebComponentsApiException;
 use Boson\WebView\Api\WebComponents\WebComponentsApiInterface;
+use Boson\WebView\Exception\WebViewCreationException;
+use Boson\WebView\WebViewCreateInfo\FlagsListFormatter;
 use Boson\Window\Window;
-use Boson\Window\WindowId;
+use Boson\Window\WindowDecoration;
+use FFI\CData;
 use JetBrains\PhpStorm\Language;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -66,12 +71,12 @@ final class WebView implements
          * ```
          */
         get {
-            $result = $this->saucer->saucer_webview_url($this->id->ptr);
+            $url = $this->saucer->saucer_webview_url($this->id->ptr);
 
             try {
-                return Request::castUrl(\FFI::string($result));
+                return Request::castUrl(new BufferedStringReader($this->saucer)->readUrl($url));
             } finally {
-                \FFI::free($result);
+                $this->saucer->saucer_url_free($url);
             }
         }
         /**
@@ -84,7 +89,7 @@ final class WebView implements
          * ```
          */
         set(\Stringable|string $value) {
-            $this->saucer->saucer_webview_set_url($this->id->ptr, (string) $value);
+            $this->saucer->saucer_webview_set_url_str($this->id->ptr, (string) $value);
         }
     }
 
@@ -152,7 +157,7 @@ final class WebView implements
         EventDispatcherInterface $dispatcher,
     ) {
         // Initialization WebView's fields and properties
-        $this->id = self::createWebViewId($this->window);
+        $this->id = self::createWebViewId($saucer, $this->window, $this->info);
         $this->listener = self::createEventListener($dispatcher);
 
         // Initialization of WebView's API
@@ -185,11 +190,105 @@ final class WebView implements
     }
 
     /**
-     * Creates webview ID
+     * Creates new webview ID and internal handle
+     *
+     * @throws WebViewCreationException in case of the native
+     *         webview cannot be created
      */
-    private static function createWebViewId(Window $window): WebViewId
+    private static function createWebViewId(SaucerInterface $api, Window $window, WebViewCreateInfo $info): WebViewId
     {
-        return WebViewId::fromWindowId($window->id);
+        return WebViewId::fromHandle(
+            api: $api,
+            handle: self::createWebViewPointer($api, $window, $info),
+        );
+    }
+
+    /**
+     * @throws WebViewCreationException in case of the native
+     *         webview cannot be created
+     */
+    #[RequiresDealloc]
+    private static function createWebViewPointer(SaucerInterface $api, Window $window, WebViewCreateInfo $info): CData
+    {
+        // Enable dev tools in case of the corresponding value was passed
+        // explicitly to the create info options or debug mode was enabled.
+        $isDevToolsEnabled = $info->devTools ?? $window->app->isDebug;
+
+        // Enable context menu in case of the corresponding value was passed
+        // explicitly to the create info options or debug mode was enabled.
+        $isContextMenuEnabled = $info->contextMenu ?? $window->app->isDebug;
+
+        $options = self::createWebViewOptionsPointer($api, $window, $info);
+
+        if ($isDevToolsEnabled) {
+            /**
+             * Force disable unnecessary XSS warnings in dev tools
+             *
+             * @link https://developer.chrome.com/blog/self-xss#can_you_disable_it_for_test_automation
+             */
+            $api->saucer_webview_options_append_browser_flag(
+                $options,
+                '--unsafely-disable-devtools-self-xss-warnings',
+            );
+        }
+
+        $error = $api->new('int');
+
+        try {
+            $handle = $api->saucer_webview_new($options, \FFI::addr($error));
+        } finally {
+            $api->saucer_webview_options_free($options);
+        }
+
+        if ($handle === null) {
+            /** @var int $code */
+            $code = $error->cdata;
+
+            throw WebViewCreationException::becauseNativeErrorOccurred($code);
+        }
+
+        if ($window->info->decoration === WindowDecoration::DarkMode) {
+            $api->saucer_webview_set_force_dark($handle, true);
+        }
+
+        $api->saucer_webview_set_context_menu($handle, $isContextMenuEnabled);
+        $api->saucer_webview_set_dev_tools($handle, $isDevToolsEnabled);
+
+        return $handle;
+    }
+
+    #[RequiresDealloc]
+    private static function createWebViewOptionsPointer(SaucerInterface $api, Window $window, WebViewCreateInfo $info): CData
+    {
+        $options = $api->saucer_webview_options_new($window->id->ptr);
+
+        // Hardware acceleration is enabled by default.
+        if ($window->info->enableHardwareAcceleration === false) {
+            $api->saucer_webview_options_set_hardware_acceleration($options, false);
+        }
+
+        // The "persistent cookies" feature uses storage value.
+        // If this functionality is not required,
+        // then storage can be omitted.
+        if ($info->storage === false) {
+            $api->saucer_webview_options_set_persistent_cookies($options, false);
+        }
+
+        if ($info->storage !== false) {
+            $api->saucer_webview_options_set_storage_path($options, $info->storage);
+        }
+
+        // Specify additional flags using the formatter.
+        foreach (FlagsListFormatter::format($info->flags) as $value) {
+            $api->saucer_webview_options_append_browser_flag($options, $value);
+        }
+
+        // Define the "user-agent" header if it is specified.
+        if ($info->userAgent !== null) {
+            $api->saucer_webview_options_set_user_agent($options, $info->userAgent);
+        }
+
+        return $options;
     }
 
     /**

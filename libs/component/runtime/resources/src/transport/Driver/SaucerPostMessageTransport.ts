@@ -3,18 +3,18 @@ import type {Optional} from "../../common/Optional";
 
 declare const window: {
     /**
-     * Saucer v6.0 API
+     * Saucer v8.0 API
      */
     saucer?: {
         internal?: {
-            send_message?: PostMessageExecutor,
+            message?: PostMessageExecutor,
         },
     },
 };
 
 export default class SaucerPostMessageTransport extends PostMessageTransport {
     static #findGlobalExecutor(): Optional<PostMessageExecutor> {
-        return window.saucer?.internal?.send_message;
+        return window.saucer?.internal?.message;
     }
 
     static createFromGlobals(): SaucerPostMessageTransport {

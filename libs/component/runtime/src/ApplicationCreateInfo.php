@@ -81,6 +81,9 @@ final readonly class ApplicationCreateInfo
          * is not explicitly specified (defined as {@see null}).
          *
          * @var int<1, max>|null
+         *
+         * @deprecated doesn't affect anything anymore: the library
+         *             manages its threads itself
          */
         public ?int $threads = null,
         /**

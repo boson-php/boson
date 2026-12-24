@@ -6,6 +6,7 @@ namespace Boson\Window;
 
 use Boson\Application;
 use Boson\Component\Saucer\SaucerInterface;
+use Boson\Component\Saucer\WindowDecoration as SaucerWindowDecoration;
 use Boson\Component\Saucer\WindowEdge as SaucerWindowEdge;
 use Boson\Contracts\EventListener\EventListenerInterface;
 use Boson\Contracts\Id\IdentifiableInterface;
@@ -14,13 +15,14 @@ use Boson\Dispatcher\EventListener;
 use Boson\Dispatcher\EventListenerProvider;
 use Boson\Extension\Exception\ExtensionNotFoundException;
 use Boson\Extension\Registry;
+use Boson\Internal\BufferedStringReader;
 use Boson\Shared\Marker\RequiresDealloc;
 use Boson\WebView\WebView;
-use Boson\WebView\WebViewCreateInfo\FlagsListFormatter;
 use Boson\Window\Event\WindowDecorationChanged;
 use Boson\Window\Event\WindowMaximized;
 use Boson\Window\Event\WindowMinimized;
 use Boson\Window\Event\WindowStateChanged;
+use Boson\Window\Exception\WindowCreationException;
 use Boson\Window\Internal\SaucerWindowEventHandler;
 use Boson\Window\Internal\Size\ManagedWindowMaxBounds;
 use Boson\Window\Internal\Size\ManagedWindowMinBounds;
@@ -674,103 +676,48 @@ final class Window implements
      */
     private function getCurrentWindowTitle(): string
     {
-        $result = $this->saucer->saucer_window_title($this->id->ptr);
-
-        try {
-            return \FFI::string($result);
-        } finally {
-            \FFI::free($result);
-        }
+        return new BufferedStringReader($this->saucer)
+            ->read(function (?CData $buffer, CData $size): void {
+                $this->saucer->saucer_window_title($this->id->ptr, $buffer, $size);
+            });
     }
 
+    /**
+     * @throws WindowCreationException in case of the native
+     *         window cannot be created
+     */
     #[RequiresDealloc]
     private static function createWindowPointer(SaucerInterface $api, Application $app, WindowCreateInfo $info): CData
     {
-        $preferences = self::createPreferencesPointer($api, $app, $info);
+        $error = $api->new('int');
+        $handle = $api->saucer_window_new($app->id->ptr, \FFI::addr($error));
 
-        // Enable dev tools in case of the corresponding value was passed
-        // explicitly to the create info options or debug mode was enabled.
-        $isDevToolsEnabled = $info->webview->devTools ?? $app->isDebug;
+        if ($handle === null) {
+            /** @var int $code */
+            $code = $error->cdata;
 
-        // Enable context menu in case of the corresponding value was passed
-        // explicitly to the create info options or debug mode was enabled.
-        $isContextMenuEnabled = $info->webview->contextMenu ?? $app->isDebug;
-
-        if ($isDevToolsEnabled) {
-            /**
-             * Force disable unnecessary XSS warnings in dev tools
-             *
-             * @link https://developer.chrome.com/blog/self-xss#can_you_disable_it_for_test_automation
-             */
-            $api->saucer_preferences_add_browser_flag(
-                $preferences,
-                '--unsafely-disable-devtools-self-xss-warnings',
-            );
+            throw WindowCreationException::becauseNativeErrorOccurred($code);
         }
 
-        try {
-            $handle = $api->saucer_new($preferences);
-
-            if ($info->decoration === WindowDecoration::DarkMode) {
-                $api->saucer_webview_set_force_dark_mode($handle, true);
-            }
-
-            if ($info->title !== '') {
-                $api->saucer_window_set_title($handle, $info->title);
-            }
-
-            if ($info->resizable === false) {
-                $api->saucer_window_set_resizable($handle, false);
-            }
-
-            if ($info->alwaysOnTop === true) {
-                $api->saucer_window_set_always_on_top($handle, true);
-            }
-
-            if ($info->clickThrough === true) {
-                $api->saucer_window_set_click_through($handle, true);
-            }
-
-            $api->saucer_window_set_size($handle, $info->width, $info->height);
-            $api->saucer_webview_set_context_menu($handle, $isContextMenuEnabled);
-            $api->saucer_webview_set_dev_tools($handle, $isDevToolsEnabled);
-
-            return $handle;
-        } finally {
-            $api->saucer_preferences_free($preferences);
-        }
-    }
-
-    #[RequiresDealloc]
-    private static function createPreferencesPointer(SaucerInterface $api, Application $app, WindowCreateInfo $info): CData
-    {
-        $preferences = $api->saucer_preferences_new($app->id->ptr);
-
-        // Hardware acceleration is enabled by default.
-        if ($info->enableHardwareAcceleration === false) {
-            $api->saucer_preferences_set_hardware_acceleration($preferences, false);
+        if ($info->title !== '') {
+            $api->saucer_window_set_title($handle, $info->title);
         }
 
-        // The "persistent cookies" feature uses storage value.
-        // If this functionality is not required,
-        // then storage can be omitted.
-        if ($info->webview->storage === false) {
-            $api->saucer_preferences_set_persistent_cookies($preferences, false);
-        } else {
-            $api->saucer_preferences_set_storage_path($preferences, $info->webview->storage);
+        if ($info->resizable === false) {
+            $api->saucer_window_set_resizable($handle, false);
         }
 
-        // Specify additional flags using the formatter.
-        foreach (FlagsListFormatter::format($info->webview->flags) as $value) {
-            $api->saucer_preferences_add_browser_flag($preferences, $value);
+        if ($info->alwaysOnTop === true) {
+            $api->saucer_window_set_always_on_top($handle, true);
         }
 
-        // Define the "user-agent" header if it is specified.
-        if ($info->webview->userAgent !== null) {
-            $api->saucer_preferences_set_user_agent($preferences, $info->webview->userAgent);
+        if ($info->clickThrough === true) {
+            $api->saucer_window_set_click_through($handle, true);
         }
 
-        return $preferences;
+        $api->saucer_window_set_size($handle, $info->width, $info->height);
+
+        return $handle;
     }
 
     /**
@@ -792,17 +739,18 @@ final class Window implements
      */
     private function updateDecoration(WindowDecoration $decoration): void
     {
-        $ptr = $this->id->ptr;
+        $window = $this->id->ptr;
+        $webview = $this->webview->id->ptr;
 
         $this->saucer->saucer_webview_background(
-            $ptr,
+            $webview,
             \FFI::addr($r = $this->saucer->new('uint8_t')),
             \FFI::addr($g = $this->saucer->new('uint8_t')),
             \FFI::addr($b = $this->saucer->new('uint8_t')),
             \FFI::addr($a = $this->saucer->new('uint8_t')),
         );
 
-        $isDarkModeWasEnabled = $this->saucer->saucer_webview_force_dark_mode($ptr);
+        $isDarkModeWasEnabled = $this->saucer->saucer_webview_force_dark($webview);
 
         // Please note that the order of function calls is important,
         // as there is a bug in the kernel of saucer v6.0 that causes
@@ -821,14 +769,14 @@ final class Window implements
             case WindowDecoration::DarkMode:
                 if ($a->cdata !== 255) {
                     /** @phpstan-ignore-next-line : PHPStan does not support FFI correctly */
-                    $this->saucer->saucer_webview_set_background($ptr, $r->cdata, $g->cdata, $b->cdata, 255);
+                    $this->saucer->saucer_webview_set_background($webview, $r->cdata, $g->cdata, $b->cdata, 255);
                 }
 
-                $this->saucer->saucer_window_set_decorations($ptr, true);
+                $this->saucer->saucer_window_set_decorations($window, SaucerWindowDecoration::SAUCER_WINDOW_DECORATION_FULL);
 
                 // Refresh in case of dark mode was disabled
                 if ($isDarkModeWasEnabled === false) {
-                    $this->saucer->saucer_webview_set_force_dark_mode($ptr, true);
+                    $this->saucer->saucer_webview_set_force_dark($webview, true);
                     $this->refresh();
                 }
                 break;
@@ -836,32 +784,32 @@ final class Window implements
             case WindowDecoration::Frameless:
                 if ($a->cdata !== 255) {
                     /** @phpstan-ignore-next-line : PHPStan does not support FFI correctly */
-                    $this->saucer->saucer_webview_set_background($ptr, $r->cdata, $g->cdata, $b->cdata, 255);
+                    $this->saucer->saucer_webview_set_background($webview, $r->cdata, $g->cdata, $b->cdata, 255);
                 }
 
-                $this->saucer->saucer_window_set_decorations($ptr, false);
+                $this->saucer->saucer_window_set_decorations($window, SaucerWindowDecoration::SAUCER_WINDOW_DECORATION_NONE);
                 break;
 
             case WindowDecoration::Transparent:
-                $this->saucer->saucer_window_set_decorations($ptr, false);
+                $this->saucer->saucer_window_set_decorations($window, SaucerWindowDecoration::SAUCER_WINDOW_DECORATION_NONE);
 
                 if ($a->cdata !== 0) {
                     /** @phpstan-ignore-next-line : PHPStan does not support FFI correctly */
-                    $this->saucer->saucer_webview_set_background($ptr, $r->cdata, $g->cdata, $b->cdata, 0);
+                    $this->saucer->saucer_webview_set_background($webview, $r->cdata, $g->cdata, $b->cdata, 0);
                 }
                 break;
 
             default:
                 if ($a->cdata !== 255) {
                     /** @phpstan-ignore-next-line : PHPStan does not support FFI correctly */
-                    $this->saucer->saucer_webview_set_background($ptr, $r->cdata, $g->cdata, $b->cdata, 255);
+                    $this->saucer->saucer_webview_set_background($webview, $r->cdata, $g->cdata, $b->cdata, 255);
                 }
 
-                $this->saucer->saucer_window_set_decorations($ptr, true);
+                $this->saucer->saucer_window_set_decorations($window, SaucerWindowDecoration::SAUCER_WINDOW_DECORATION_FULL);
 
                 // Refresh in case of dark mode was enabled
                 if ($isDarkModeWasEnabled) {
-                    $this->saucer->saucer_webview_set_force_dark_mode($ptr, false);
+                    $this->saucer->saucer_webview_set_force_dark($webview, false);
                     $this->refresh();
                 }
         }

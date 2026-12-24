@@ -4,22 +4,52 @@ declare(strict_types=1);
 
 namespace Boson\WebView\Api\Scripts;
 
-use Boson\Component\Saucer\SaucerInterface;
-use Boson\Internal\StructPointerId;
-use FFI\CData;
+use Boson\Contracts\Id\IntIdInterface;
 
-final readonly class LoadedScriptId extends StructPointerId
+/**
+ * Identifier of the script within its webview.
+ *
+ * @template-implements IntIdInterface<int<0, max>>
+ */
+final readonly class LoadedScriptId implements IntIdInterface
 {
     /**
-     * Returns new {@see LoadedScriptId} instance from given
-     * `saucer_script*` struct pointer.
+     * @param int<0, max> $id
+     */
+    private function __construct(
+        private int $id,
+    ) {}
+
+    /**
+     * Returns new {@see LoadedScriptId} instance from the identifier,
+     * which the webview has assigned to the injected script.
      *
      * @api
+     *
+     * @param int<0, max> $id
      */
-    final public static function fromScriptHandle(SaucerInterface $api, CData $handle): self
+    public static function fromScriptId(int $id): self
     {
-        $id = self::getPointerIntValue($api, $handle);
+        return new self($id);
+    }
 
-        return new self($id, $handle);
+    public function toInteger(): int
+    {
+        return $this->id;
+    }
+
+    public function equals(mixed $other): bool
+    {
+        return $other === $this
+            || ($other instanceof self
+                && $this->id === $other->id);
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    public function __toString(): string
+    {
+        return \sprintf('%s(%d)', self::class, $this->id);
     }
 }

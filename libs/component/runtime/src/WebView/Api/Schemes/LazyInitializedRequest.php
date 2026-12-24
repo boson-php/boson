@@ -10,6 +10,7 @@ use Boson\Contracts\Http\Component\HeadersInterface;
 use Boson\Contracts\Http\Component\MethodInterface;
 use Boson\Contracts\Http\RequestInterface;
 use Boson\Contracts\Uri\UriInterface;
+use Boson\Internal\BufferedStringReader;
 use FFI\CData;
 
 /**
@@ -34,30 +35,34 @@ final class LazyInitializedRequest implements RequestInterface
         get => $this->body ??= Request::castBody($this->fetchRawBodyString());
     }
 
+    private readonly BufferedStringReader $strings;
+
     public function __construct(
         private readonly SaucerInterface $api,
+        /**
+         * The `saucer_scheme_request*` struct owned by this object,
+         * it is released together with the object.
+         */
         private readonly CData $ptr,
-    ) {}
+    ) {
+        $this->strings = new BufferedStringReader($this->api);
+    }
 
     /**
      * @return non-empty-string
      */
     private function fetchRawMethodString(): string
     {
-        $method = $this->api->saucer_scheme_request_method($this->ptr);
+        $method = $this->strings->read(function (?CData $buffer, CData $size): void {
+            $this->api->saucer_scheme_request_method($this->ptr, $buffer, $size);
+        });
 
-        try {
-            $scalar = \FFI::string($method);
-
-            if ($scalar === '') {
-                /** @var non-empty-uppercase-string */
-                return (string) Request::DEFAULT_METHOD;
-            }
-
-            return $scalar;
-        } finally {
-            \FFI::free($method);
+        if ($method === '') {
+            /** @var non-empty-uppercase-string */
+            return (string) Request::DEFAULT_METHOD;
         }
+
+        return $method;
     }
 
     private function fetchRawUriString(): string
@@ -65,61 +70,45 @@ final class LazyInitializedRequest implements RequestInterface
         $url = $this->api->saucer_scheme_request_url($this->ptr);
 
         try {
-            return \FFI::string($url);
+            return $this->strings->readUrl($url);
         } finally {
-            \FFI::free($url);
+            $this->api->saucer_url_free($url);
         }
     }
 
     /**
+     * The headers are passed by the library as a NUL-delimited
+     * list of the "Name: Value" lines.
+     *
      * @return iterable<non-empty-string, string>
      */
     private function fetchRawHeadersIterable(): iterable
     {
-        $names = $this->api->new('char**');
-        $values = $this->api->new('char**');
-        $count = $this->api->new('size_t');
+        $headers = $this->strings->read(function (?CData $buffer, CData $size): void {
+            $this->api->saucer_scheme_request_headers($this->ptr, $buffer, $size);
+        });
 
-        $this->api->saucer_scheme_request_headers(
-            $this->ptr,
-            \FFI::addr($names),
-            \FFI::addr($values),
-            \FFI::addr($count),
-        );
+        foreach (\explode("\0", $headers) as $line) {
+            $parts = \explode(':', $line, 2);
+            $name = \trim($parts[0]);
 
-        for ($i = 0; $i < $count->cdata; ++$i) {
-            /** @var CData $name */
-            $name = $names[$i];
-
-            /** @var CData $value */
-            $value = $values[$i];
-
-            $header = \FFI::string($name);
-
-            if ($header !== '') {
-                yield $header => \FFI::string($value);
+            if ($name !== '') {
+                yield $name => \trim($parts[1] ?? '');
             }
-
-            $this->api->saucer_memory_free($name);
-            $this->api->saucer_memory_free($value);
         }
-
-        $this->api->saucer_memory_free($names);
-        $this->api->saucer_memory_free($values);
     }
 
     private function fetchRawBodyString(): string
     {
         $stash = $this->api->saucer_scheme_request_content($this->ptr);
 
-        $length = $this->api->saucer_stash_size($stash);
-
         try {
-            if ($length <= 0) {
+            $length = $this->api->saucer_stash_size($stash);
+            $content = $this->api->saucer_stash_data($stash);
+
+            if ($length === 0 || $content === null) {
                 return '';
             }
-
-            $content = $this->api->saucer_stash_data($stash);
 
             return \FFI::string($content, $length);
         } finally {

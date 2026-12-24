@@ -2,10 +2,11 @@
 
 namespace Boson\Internal\WebView {
 
-    use Boson\Component\Saucer\State;
     use FFI\CData;
 
     /**
+     * Each field is a C function pointer.
+     *
      * @internal this is an INTERNAL STRUCT for PHPStan only, please do not use it in your code
      * @psalm-internal Boson\Internal\WebView
      *
@@ -14,35 +15,19 @@ namespace Boson\Internal\WebView {
      */
     final class CSaucerWebViewEventsStruct extends CData
     {
-        /**
-         * @var \Closure(CData):void
-         */
-        public \Closure $onDomReady;
+        public CData $onDomReady;
 
-        /**
-         * @var \Closure(CData, string):void
-         */
-        public \Closure $onNavigated;
+        public CData $onNavigated;
 
-        /**
-         * @var \Closure(CData, CData):void
-         */
-        public \Closure $onNavigating;
+        public CData $onNavigating;
 
-        /**
-         * @var \Closure(CData, CData):void
-         */
-        public \Closure $onFaviconChanged;
+        public CData $onFaviconChanged;
 
-        /**
-         * @var \Closure(CData, string):void
-         */
-        public \Closure $onTitleChanged;
+        public CData $onTitleChanged;
 
-        /**
-         * @var \Closure(CData, array{State::SAUCER_STATE_*}):void
-         */
-        public \Closure $onLoad;
+        public CData $onLoad;
+
+        public CData $onMessageReceived;
     }
 
 }
@@ -50,10 +35,11 @@ namespace Boson\Internal\WebView {
 
 namespace Boson\Internal\Window {
 
-    use Boson\Component\Saucer\Policy;
     use FFI\CData;
 
     /**
+     * Each field is a C function pointer.
+     *
      * @internal this is an INTERNAL STRUCT for PHPStan only, please do not use it in your code
      * @psalm-internal Boson\Internal\Window
      *
@@ -62,40 +48,19 @@ namespace Boson\Internal\Window {
      */
     final class CSaucerWindowEventsStruct extends CData
     {
-        /**
-         * @var \Closure(CData, bool): void
-         */
-        public \Closure $onDecorated;
+        public CData $onDecorated;
 
-        /**
-         * @var \Closure(CData, bool): void
-         */
-        public \Closure $onMaximize;
+        public CData $onMaximize;
 
-        /**
-         * @var \Closure(CData, bool): void
-         */
-        public \Closure $onMinimize;
+        public CData $onMinimize;
 
-        /**
-         * @var \Closure(CData): Policy::SAUCER_POLICY_*
-         */
-        public \Closure $onClosing;
+        public CData $onClosing;
 
-        /**
-         * @var \Closure(CData): void
-         */
-        public \Closure $onClosed;
+        public CData $onClosed;
 
-        /**
-         * @var \Closure(CData, int<0, 2147483647>, int<0, 2147483647>): void
-         */
-        public \Closure $onResize;
+        public CData $onResize;
 
-        /**
-         * @var \Closure(CData, bool): void
-         */
-        public \Closure $onFocus;
+        public CData $onFocus;
     }
 
 }

@@ -6,6 +6,7 @@ namespace Boson\Window\Internal;
 
 use Boson\Component\Saucer\Policy;
 use Boson\Component\Saucer\SaucerInterface;
+use Boson\Component\Saucer\WindowDecoration;
 use Boson\Component\Saucer\WindowEvent;
 use Boson\Internal\Window\CSaucerWindowEventsStruct;
 use Boson\Window\Event\WindowClosed;
@@ -30,13 +31,13 @@ final readonly class SaucerWindowEventHandler
      */
     private const string WINDOW_HANDLER_STRUCT = <<<'CDATA'
         struct {
-            void (*onDecorated)(const saucer_handle *, bool decorated);
-            void (*onMaximize)(const saucer_handle *, bool state);
-            void (*onMinimize)(const saucer_handle *, bool state);
-            SAUCER_POLICY (*onClosing)(const saucer_handle *);
-            void (*onClosed)(const saucer_handle *);
-            void (*onResize)(const saucer_handle *, int width, int height);
-            void (*onFocus)(const saucer_handle *, bool focus);
+            void (*onDecorated)(saucer_window *, SAUCER_WINDOW_DECORATION decoration, void *);
+            void (*onMaximize)(saucer_window *, bool state, void *);
+            void (*onMinimize)(saucer_window *, bool state, void *);
+            SAUCER_POLICY (*onClosing)(saucer_window *, void *);
+            void (*onClosed)(saucer_window *, void *);
+            void (*onResize)(saucer_window *, int width, int height, void *);
+            void (*onFocus)(saucer_window *, bool focus, void *);
         }
         CDATA;
 
@@ -77,22 +78,37 @@ final readonly class SaucerWindowEventHandler
         /** @var CSaucerWindowEventsStruct $handlers */
         $handlers = $this->handlers;
 
-        $ptr = $this->window->id->ptr;
-
-        $this->api->saucer_window_on($ptr, WindowEvent::SAUCER_WINDOW_EVENT_DECORATED, $handlers->onDecorated);
-        $this->api->saucer_window_on($ptr, WindowEvent::SAUCER_WINDOW_EVENT_MAXIMIZE, $handlers->onMaximize);
-        $this->api->saucer_window_on($ptr, WindowEvent::SAUCER_WINDOW_EVENT_MINIMIZE, $handlers->onMinimize);
-        $this->api->saucer_window_on($ptr, WindowEvent::SAUCER_WINDOW_EVENT_CLOSE, $handlers->onClosing);
-        $this->api->saucer_window_on($ptr, WindowEvent::SAUCER_WINDOW_EVENT_CLOSED, $handlers->onClosed);
-        $this->api->saucer_window_on($ptr, WindowEvent::SAUCER_WINDOW_EVENT_RESIZE, $handlers->onResize);
-        $this->api->saucer_window_on($ptr, WindowEvent::SAUCER_WINDOW_EVENT_FOCUS, $handlers->onFocus);
+        $this->listen(WindowEvent::SAUCER_WINDOW_EVENT_DECORATED, $handlers->onDecorated);
+        $this->listen(WindowEvent::SAUCER_WINDOW_EVENT_MAXIMIZE, $handlers->onMaximize);
+        $this->listen(WindowEvent::SAUCER_WINDOW_EVENT_MINIMIZE, $handlers->onMinimize);
+        $this->listen(WindowEvent::SAUCER_WINDOW_EVENT_CLOSE, $handlers->onClosing);
+        $this->listen(WindowEvent::SAUCER_WINDOW_EVENT_CLOSED, $handlers->onClosed);
+        $this->listen(WindowEvent::SAUCER_WINDOW_EVENT_RESIZE, $handlers->onResize);
+        $this->listen(WindowEvent::SAUCER_WINDOW_EVENT_FOCUS, $handlers->onFocus);
     }
 
-    private function onDecorated(CData $_, bool $decorated): void
+    /**
+     * @param WindowEvent::SAUCER_WINDOW_EVENT_* $event
+     */
+    private function listen(int $event, CData $callback): void
+    {
+        $this->api->saucer_window_on(
+            window: $this->window->id->ptr,
+            event: $event,
+            callback: $callback,
+            clearable: false,
+            data: null,
+        );
+    }
+
+    /**
+     * @param WindowDecoration::SAUCER_WINDOW_DECORATION_* $decoration
+     */
+    private function onDecorated(CData $_, int $decoration): void
     {
         $this->dispatcher->dispatch(new WindowDecorated(
             subject: $this->window,
-            isDecorated: $decorated,
+            isDecorated: $decoration !== WindowDecoration::SAUCER_WINDOW_DECORATION_NONE,
         ));
     }
 
@@ -119,9 +135,11 @@ final readonly class SaucerWindowEventHandler
     {
         $this->dispatcher->dispatch($intention = new WindowClosing($this->window));
 
-        return $intention->isCancelled
-            ? Policy::SAUCER_POLICY_BLOCK
-            : Policy::SAUCER_POLICY_ALLOW;
+        if ($intention->isCancelled) {
+            return Policy::SAUCER_POLICY_BLOCK;
+        }
+
+        return Policy::SAUCER_POLICY_ALLOW;
     }
 
     private function onClosed(CData $_): void

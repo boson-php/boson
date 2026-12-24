@@ -19,66 +19,84 @@ use FFI\CData;
  */
 class TestingApplicationStub extends Application
 {
+    /**
+     * Functions, which create a native struct and return the pointer to it.
+     *
+     * @var list<non-empty-string>
+     */
+    private const array CONSTRUCTORS = [
+        'saucer_application_options_new',
+        'saucer_application_new',
+        'saucer_loop_new',
+        'saucer_window_new',
+        'saucer_webview_options_new',
+        'saucer_webview_new',
+        'saucer_desktop_new',
+    ];
+
+    /**
+     * Functions, which return nothing.
+     *
+     * @var list<non-empty-string>
+     */
+    private const array PROCEDURES = [
+        'saucer_application_options_set_quit_on_last_window_closed',
+        'saucer_application_options_free',
+        'saucer_application_quit',
+
+        'saucer_loop_iteration',
+
+        'saucer_window_set_size',
+        'saucer_window_set_decorations',
+        'saucer_window_show',
+        'saucer_window_free',
+
+        'saucer_webview_options_set_persistent_cookies',
+        'saucer_webview_options_append_browser_flag',
+        'saucer_webview_options_free',
+
+        'saucer_webview_set_context_menu',
+        'saucer_webview_set_dev_tools',
+        'saucer_webview_background',
+        'saucer_webview_set_background',
+        'saucer_webview_set_force_dark',
+        'saucer_webview_free',
+
+        'saucer_desktop_free',
+    ];
+
+    /**
+     * Functions, which return an identifier of the registered item.
+     *
+     * @var list<non-empty-string>
+     */
+    private const array REGISTRARS = [
+        'saucer_window_on',
+        'saucer_webview_on',
+        'saucer_webview_inject',
+    ];
+
     #[\Override]
     protected function createLibSaucer(?string $library): SaucerTestingStub
     {
         $stub = new SaucerTestingStub();
 
-        $stub->addDefaultMethod('cast', fn(string $t, CData $ptr) => $ptr);
+        $stub->addDefaultMethod('cast', static fn(string $t, CData $ptr): CData => $ptr);
         $stub->addDefaultMethod('new', $this->createStruct(...));
 
-        $stub->addDefaultMethod('saucer_options_new', fn(mixed ...$args): CData
-            => $this->createStruct('saucer_options_new', $args));
+        foreach (self::CONSTRUCTORS as $function) {
+            $stub->addDefaultMethod($function, fn(): CData => $this->createStruct('int64_t'));
+        }
 
-        $stub->addDefaultMethod('saucer_preferences_new', fn(mixed ...$args): CData
-            => $this->createStruct('saucer_preferences_new', $args));
+        foreach (self::PROCEDURES as $function) {
+            $stub->addDefaultMethod($function);
+        }
 
-        $stub->addDefaultMethod('saucer_desktop_new', fn(mixed ...$args): CData
-            => $this->createStruct('saucer_desktop_new', $args));
+        foreach (self::REGISTRARS as $function) {
+            $stub->addDefaultMethod($function, static fn(): int => 0);
+        }
 
-        $stub->addDefaultMethod('saucer_application_init', fn(mixed ...$args): CData
-            => $this->createStruct('saucer_application_init', $args));
-
-        $stub->addDefaultMethod('saucer_new', fn(mixed ...$args): CData
-            => $this->createStruct('saucer_new', $args));
-
-        $stub->addDefaultMethod('saucer_script_new', fn(mixed ...$args): CData
-            => $this->createStruct('saucer_script_new', $args));
-
-        $stub->addDefaultMethod('saucer_preferences_set_persistent_cookies');
-        $stub->addDefaultMethod('saucer_preferences_add_browser_flag');
-
-        $stub->addDefaultMethod('saucer_application_run_once');
-
-        $stub->addDefaultMethod('saucer_window_set_size');
-        $stub->addDefaultMethod('saucer_window_set_decorations');
-        $stub->addDefaultMethod('saucer_window_on');
-        $stub->addDefaultMethod('saucer_window_show');
-
-        $stub->addDefaultMethod('saucer_webview_set_context_menu');
-        $stub->addDefaultMethod('saucer_webview_set_dev_tools');
-        $stub->addDefaultMethod('saucer_webview_inject');
-        $stub->addDefaultMethod('saucer_webview_on');
-        $stub->addDefaultMethod('saucer_webview_on_message');
-        $stub->addDefaultMethod('saucer_webview_background');
-        $stub->addDefaultMethod('saucer_webview_force_dark_mode');
-        $stub->addDefaultMethod('saucer_webview_set_background');
-
-        $stub->addDefaultMethod('saucer_script_set_permanent');
-
-        // cleanup
-
-        $stub->addDefaultMethod('saucer_free');
-        $stub->addDefaultMethod('saucer_desktop_free');
-        $stub->addDefaultMethod('saucer_preferences_free');
-        $stub->addDefaultMethod('saucer_options_free');
-        $stub->addDefaultMethod('saucer_script_free');
-        $stub->addDefaultMethod('saucer_application_free');
-
-        $stub->addDefaultMethod('saucer_webview_clear_scripts');
-        $stub->addDefaultMethod('saucer_webview_clear_embedded');
-
-        $stub->addDefaultMethod('saucer_application_quit');
+        $stub->addDefaultMethod('saucer_webview_force_dark', static fn(): bool => false);
 
         return $stub;
     }
@@ -96,24 +114,26 @@ class TestingApplicationStub extends Application
 
     /**
      * @param non-empty-string $type
-     * @param array<array-key, mixed> $args
      */
-    protected function createStruct(string $type, array $args = []): CData
+    protected function createStruct(string $type): CData
     {
         return match (true) {
             $this->isWebViewEventsStruct($type) => \FFI::cdef(<<<'C'
-                    typedef void* saucer_handle;
+                    typedef void* saucer_webview;
+                    typedef void* saucer_url;
                     typedef void* saucer_navigation;
                     typedef void* saucer_icon;
 
                     typedef int32_t SAUCER_POLICY;
                     typedef int32_t SAUCER_STATE;
+                    typedef int32_t SAUCER_STATUS;
                     C)
                 ->new($type),
             $this->isWindowEventsStruct($type) => \FFI::cdef(<<<'C'
-                    typedef void* saucer_handle;
+                    typedef void* saucer_window;
 
                     typedef int32_t SAUCER_POLICY;
+                    typedef int32_t SAUCER_WINDOW_DECORATION;
                     C)
                 ->new($type),
             default => \FFI::cdef()

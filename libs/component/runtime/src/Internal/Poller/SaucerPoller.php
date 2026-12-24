@@ -37,14 +37,18 @@ final class SaucerPoller implements PollerInterface
      */
     private readonly IdValueGeneratorInterface $ids;
 
-    private readonly CData $ptr;
+    /**
+     * The `saucer_loop*` struct, which drives
+     * the native event loop of the application.
+     */
+    private readonly CData $loop;
 
     public function __construct(
-        private readonly ApplicationId $id,
+        ApplicationId $id,
         private readonly SaucerInterface $saucer,
     ) {
         $this->ids = $this->createIdValueGenerator();
-        $this->ptr = $this->id->ptr;
+        $this->loop = $this->saucer->saucer_loop_new($id->ptr);
     }
 
     /**
@@ -89,7 +93,7 @@ final class SaucerPoller implements PollerInterface
 
     private function executeInternalTask(): void
     {
-        $this->saucer->saucer_application_run_once($this->ptr);
+        $this->saucer->saucer_loop_iteration($this->loop);
     }
 
     private function executePeriodicTask(): void

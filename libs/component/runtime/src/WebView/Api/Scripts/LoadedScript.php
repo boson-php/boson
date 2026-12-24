@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\WebView\Api\Scripts;
 
-use Boson\Component\Saucer\SaucerInterface;
 use Boson\Contracts\Id\IdentifiableInterface;
 use JetBrains\PhpStorm\Language;
 
@@ -13,7 +12,6 @@ final readonly class LoadedScript implements
     \Stringable
 {
     public function __construct(
-        private SaucerInterface $api,
         public LoadedScriptId $id,
         #[Language('JavaScript')]
         public string $code,
@@ -24,10 +22,5 @@ final readonly class LoadedScript implements
     public function __toString(): string
     {
         return $this->code;
-    }
-
-    public function __destruct()
-    {
-        $this->api->saucer_script_free($this->id->ptr);
     }
 }

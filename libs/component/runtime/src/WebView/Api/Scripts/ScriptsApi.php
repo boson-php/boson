@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\WebView\Api\Scripts;
 
-use Boson\Component\Saucer\LoadTime;
+use Boson\Component\Saucer\ScriptTime;
 use Boson\Dispatcher\EventListener;
 use Boson\WebView\Api\LoadedWebViewExtension;
 use Boson\WebView\WebView;
@@ -45,41 +45,47 @@ final class ScriptsApi extends LoadedWebViewExtension implements
 
     public function preload(#[Language('JavaScript')] string $code, bool $permanent = false): LoadedScript
     {
-        $handle = $this->app->saucer->saucer_script_new($code, LoadTime::SAUCER_LOAD_TIME_CREATION);
-
-        if ($permanent) {
-            $this->app->saucer->saucer_script_set_permanent($handle, true);
-        }
-
-        return $this->registerAndInject(new LoadedScript(
-            api: $this->app->saucer,
-            id: LoadedScriptId::fromScriptHandle($this->app->saucer, $handle),
-            code: $code,
-            isPermanent: $permanent,
-            time: LoadedScriptLoadingTime::OnCreated,
-        ));
+        return $this->inject($code, $permanent, LoadedScriptLoadingTime::OnCreated);
     }
 
     public function add(#[Language('JavaScript')] string $code): LoadedScript
     {
-        $handle = $this->app->saucer->saucer_script_new($code, LoadTime::SAUCER_LOAD_TIME_READY);
-
-        return $this->registerAndInject(new LoadedScript(
-            api: $this->app->saucer,
-            id: LoadedScriptId::fromScriptHandle($this->app->saucer, $handle),
-            code: $code,
-            isPermanent: false,
-            time: LoadedScriptLoadingTime::OnReady,
-        ));
+        return $this->inject($code, false, LoadedScriptLoadingTime::OnReady);
     }
 
-    private function registerAndInject(LoadedScript $script): LoadedScript
+    private function inject(string $code, bool $isPermanent, LoadedScriptLoadingTime $time): LoadedScript
     {
+        $id = $this->app->saucer->saucer_webview_inject(
+            webview: $this->ptr,
+            code: $code,
+            type: self::getScriptTime($time),
+            noFrames: true,
+            // A permanent script survives the removal of all the scripts
+            clearable: !$isPermanent,
+        );
+
+        $script = new LoadedScript(
+            id: LoadedScriptId::fromScriptId($id),
+            code: $code,
+            isPermanent: $isPermanent,
+            time: $time,
+        );
+
         $this->scripts[$script] = null;
 
-        $this->app->saucer->saucer_webview_inject($this->ptr, $script->id->ptr);
-
         return $script;
+    }
+
+    /**
+     * @return ScriptTime::SAUCER_SCRIPT_TIME_*
+     */
+    private static function getScriptTime(LoadedScriptLoadingTime $time): int
+    {
+        if ($time === LoadedScriptLoadingTime::OnReady) {
+            return ScriptTime::SAUCER_SCRIPT_TIME_READY;
+        }
+
+        return ScriptTime::SAUCER_SCRIPT_TIME_CREATION;
     }
 
     public function count(): int
@@ -90,10 +96,5 @@ final class ScriptsApi extends LoadedWebViewExtension implements
     public function getIterator(): \Traversable
     {
         return $this->scripts;
-    }
-
-    public function __destruct()
-    {
-        $this->app->saucer->saucer_webview_clear_scripts($this->ptr);
     }
 }

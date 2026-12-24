@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\WebView\Api\Schemes;
 
-use Boson\Component\Saucer\Launch;
-use Boson\Component\Saucer\SchemeError;
+use Boson\Component\Http\Response;
 use Boson\Contracts\Http\RequestInterface;
 use Boson\Contracts\Http\ResponseInterface;
 use Boson\Dispatcher\EventListener;
@@ -17,6 +16,21 @@ use FFI\CData;
 
 final class SchemesProvider extends LoadedWebViewExtension implements SchemesProviderInterface
 {
+    /**
+     * Status of the response to a request, which a listener has cancelled.
+     */
+    private const int STATUS_FORBIDDEN = 403;
+
+    /**
+     * Status of the response to a request, which nobody has answered.
+     */
+    private const int STATUS_NOT_FOUND = 404;
+
+    /**
+     * Status of the response to a request, which has failed with an error.
+     */
+    private const int STATUS_INTERNAL_SERVER_ERROR = 500;
+
     /**
      * @var list<non-empty-lowercase-string>
      */
@@ -41,72 +55,95 @@ final class SchemesProvider extends LoadedWebViewExtension implements SchemesPro
     {
         foreach ($schemes as $scheme) {
             $this->app->saucer->saucer_webview_handle_scheme(
-                $this->ptr,
-                $scheme,
-                $this->onSafeRequest(...),
-                Launch::SAUCER_LAUNCH_SYNC,
+                webview: $this->ptr,
+                scheme: $scheme,
+                handler: $this->onSafeRequest(...),
+                data: null,
             );
         }
     }
 
-    private function onSafeRequest(CData $_, CData $request, CData $executor): void
+    /**
+     * Both the request and the executor belong to the library and are
+     * released by it right after the callback returns.
+     */
+    private function onSafeRequest(CData $request, CData $executor): void
     {
         try {
-            $this->onRequest($_, $request, $executor);
+            $this->onRequest($request, $executor);
         } catch (\Throwable $e) {
-            $code = SchemeError::SAUCER_REQUEST_ERROR_FAILED;
-            $this->app->saucer->saucer_scheme_executor_reject($executor, $code);
+            $this->fail($executor, self::STATUS_INTERNAL_SERVER_ERROR);
 
             $this->app->poller->throw($e);
+        }
+    }
+
+    private function onRequest(CData $request, CData $executor): void
+    {
+        $processable = $this->intent($intention = new SchemeRequestReceived(
+            subject: $this->webview,
+            request: $this->createRequest($request),
+        ));
+
+        // Deny the request in case of intention is cancelled.
+        if ($processable === false) {
+            $this->fail($executor, self::STATUS_FORBIDDEN);
 
             return;
         }
-    }
 
-    private function onRequest(CData $_, CData $request, CData $executor): void
-    {
-        try {
-            $processable = $this->intent($intention = new SchemeRequestReceived(
-                subject: $this->webview,
-                request: $this->createRequest($request),
-            ));
+        // The request, which nobody has answered, must not
+        // be left pending forever.
+        if (($response = $intention->response) === null) {
+            $this->fail($executor, self::STATUS_NOT_FOUND);
 
-            // Abort request in case of intention is cancelled.
-            if ($processable === false) {
-                $code = SchemeError::SAUCER_REQUEST_ERROR_ABORTED;
-                $this->app->saucer->saucer_scheme_executor_reject($executor, $code);
-
-                return;
-            }
-
-            // Do not dispatch custom response in case
-            // of response is not provided.
-            if (($response = $intention->response) === null) {
-                return;
-            }
-
-            $this->dispatchRequest($response, $executor);
-        } finally {
-            $this->app->saucer->saucer_scheme_executor_free($executor);
+            return;
         }
+
+        $this->accept($executor, $response);
     }
 
+    /**
+     * The request outlives the callback (it is read lazily and may be
+     * kept by a listener), so it gets its own copy of the native one.
+     */
     private function createRequest(CData $request): RequestInterface
     {
         return new LazyInitializedRequest(
             api: $this->app->saucer,
-            ptr: $request,
+            ptr: $this->app->saucer->saucer_scheme_request_copy($request),
         );
     }
 
-    private function dispatchRequest(ResponseInterface $response, CData $executor): void
+    /**
+     * Answers with an empty response of the given status.
+     *
+     * The request is not rejected through the library on purpose:
+     * a rejected request is never settled for the page on WebView2,
+     * so its `fetch()` stays pending forever.
+     *
+     * @param int<400, 599> $status
+     */
+    private function fail(CData $executor, int $status): void
+    {
+        $this->accept($executor, new Response(status: $status));
+    }
+
+    private function accept(CData $executor, ResponseInterface $response): void
     {
         $stash = $this->createResponseStash($response);
-        $struct = $this->createUnmanagedResponse($response, $stash);
 
-        $this->app->saucer->saucer_scheme_executor_resolve($executor, $struct);
+        try {
+            $struct = $this->createUnmanagedResponse($response, $stash);
 
-        $this->app->saucer->saucer_scheme_response_free($struct);
+            try {
+                $this->app->saucer->saucer_scheme_executor_accept($executor, $struct);
+            } finally {
+                $this->app->saucer->saucer_scheme_response_free($struct);
+            }
+        } finally {
+            $this->app->saucer->saucer_stash_free($stash);
+        }
     }
 
     #[RequiresDealloc]
@@ -120,39 +157,31 @@ final class SchemesProvider extends LoadedWebViewExtension implements SchemesPro
         $this->app->saucer->saucer_scheme_response_set_status($struct, $status);
 
         foreach ($response->headers as $header => $value) {
-            $this->app->saucer->saucer_scheme_response_add_header($struct, $header, $value);
+            $this->app->saucer->saucer_scheme_response_append_header($struct, $header, $value);
         }
 
         return $struct;
     }
 
+    /**
+     * The body is copied into the stash, so the PHP string
+     * may be released right after that.
+     */
     #[RequiresDealloc]
     private function createResponseStash(ResponseInterface $response): CData
     {
-        $length = \strlen($response->body);
-
-        if ($length === 0) {
-            $ptr = $this->app->saucer->new('uint8_t*');
-
-            return $this->app->saucer->saucer_stash_from($ptr, 0);
-        }
-
-        $string = $this->createResponseBodyData($response);
-        $uint8Array = $this->app->saucer->cast('uint8_t*', \FFI::addr($string));
-
-        return $this->app->saucer->saucer_stash_from($uint8Array, $length);
-    }
-
-    private function createResponseBodyData(ResponseInterface $response): CData
-    {
-        $length = \strlen($response->body);
-        $string = $this->app->saucer->new("char[$length]");
-
         // Avoid indirect property modification
         $body = $response->body;
+        $length = \strlen($body);
 
-        \FFI::memcpy($string, $body, $length);
+        if ($length === 0) {
+            return $this->app->saucer->saucer_stash_new_empty();
+        }
 
-        return $string;
+        $buffer = $this->app->saucer->new('uint8_t[' . $length . ']');
+
+        \FFI::memcpy($buffer, $body, $length);
+
+        return $this->app->saucer->saucer_stash_new_from($buffer, $length);
     }
 }
