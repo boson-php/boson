@@ -19,6 +19,7 @@
         "psr/container": "^2.0",
         "symfony/config": "^7.4|^8.0",
         "symfony/dependency-injection": "^7.4|^8.0",
+        "symfony/polyfill-php85": "^1.33",
         "symfony/yaml": "^7.4|^8.0"
     },
     "autoload": {
@@ -30,6 +31,7 @@
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.1.33",
         "phpstan/phpstan-strict-rules": "^2.0.7",
+        "symfony/expression-language": "^7.4|^8.0",
         "testo/testo": "^0.10.62"
     },
     "autoload-dev": {

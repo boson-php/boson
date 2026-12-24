@@ -52,6 +52,7 @@
         "phpstan/phpstan": "^2.1.33",
         "phpstan/phpstan-strict-rules": "^2.0.7",
         "symfony/console": "^7.4|^8.0",
+        "symfony/expression-language": "^7.4|^8.0",
         "symfony/var-dumper": "^7.4|^8.0",
         "testo/testo": "^0.10.62"
     },
