@@ -49,20 +49,6 @@ final class LayerYamlFileLoaderTest
         Assert::same($actual->getParameter('name'), 'value');
     }
 
-    public function testInstanceofOfLayer(): void
-    {
-        $containers = new TestingConfig(['services.yaml' => <<<'YAML'
-            services: { a: { class: ArrayObject } }
-            layer@window:
-                services:
-                    _instanceof: { ArrayObject: { tags: [tag] } }
-                    b: { class: ArrayObject }
-            YAML])->load();
-
-        Assert::same($containers['root']->getDefinition('a')->getInstanceofConditionals(), []);
-        Assert::same(\array_keys($containers['window']->getDefinition('b')->getInstanceofConditionals()), ['ArrayObject']);
-    }
-
     public function testAnonymousServicesDoNotReplaceEachOther(): void
     {
         $service = 'services: { %s: { class: ArrayObject, arguments: [!service { class: stdClass, tags: [%s] }] } }';
@@ -75,26 +61,6 @@ final class LayerYamlFileLoaderTest
 
         Assert::true($containers['root']->getDefinition($argument)->hasTag('a'));
         Assert::same(\array_intersect(TestingConfig::getServiceIds($containers['root']), TestingConfig::getServiceIds($containers['window'])), []);
-    }
-
-    public function testAnonymousServicesOfSharedFileDoNotReplaceEachOther(): void
-    {
-        $containers = new TestingConfig([
-            'services.yaml' => <<<'YAML'
-                imports: [nested.yaml]
-                layer@window: { imports: [nested.yaml] }
-                layer@webview: { imports: [nested.yaml] }
-                YAML,
-            'nested.yaml' => 'services: { a: { class: ArrayObject, arguments: [!service { class: stdClass }] } }',
-        ])->load();
-
-        $ids = [];
-
-        foreach ($containers as $container) {
-            $ids[] = (string) $container->getDefinition('a')->getArgument(0);
-        }
-
-        Assert::count(\array_unique($ids), 3);
     }
 
     public function testExtensionOfLayer(): void

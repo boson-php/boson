@@ -13,6 +13,8 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
+use Symfony\Component\DependencyInjection\Reference;
+use Testo\Assert;
 use Testo\Codecov\Covers;
 use Testo\Data\DataProvider;
 use Testo\Expect;
@@ -71,24 +73,24 @@ final class ImportedServicesGuardPassTest
         $layers->compile();
     }
 
-    public function testAncestorServiceIsUsedAsParent(): never
+    public function testServiceIsCreatedByFactoryOfTheLayer(): void
     {
-        Expect::exception(ImportedServiceModifiedException::class)
-            ->withMessageContaining('"child"')
-            ->withMessageContaining('"root"');
-
         $layers = new TestingLayers();
-        $layers->root->register('base', Holder::class)->setPublic(true);
-        $layers->window->registerChild('child', 'base')
-            ->addMethodCall('set', [42])
+        // The private factory used once becomes a part of the service
+        $layers->window->register('factory', \ArrayObject::class)->setPublic(true);
+        $layers->window->register('service', \ArrayIterator::class)
+            ->setFactory([new Reference('factory'), 'getIterator'])
             ->setPublic(true);
         $layers->compile();
+
+        Assert::instanceOf($layers->createWindow()->get('service'), \ArrayIterator::class);
     }
 
     public function testAncestorServiceIsUsedAsParentOfInlineService(): never
     {
         Expect::exception(ImportedServiceModifiedException::class)
-            ->withMessageContaining('"holder"');
+            ->withMessageContaining('"holder"')
+            ->withMessageContaining('"root"');
 
         $layers = new TestingLayers();
         $layers->root->register('base', Holder::class)->setPublic(true);

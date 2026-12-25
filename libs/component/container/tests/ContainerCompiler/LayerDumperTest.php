@@ -23,10 +23,24 @@ final class LayerDumperTest
         $layer = new Layer(new LayerDeclaration('root', children: [new LayerDeclaration('my-window')]));
         new LayerCompiler()->compile($layer);
 
-        $factory = eval(new LayerDumper('Test')->dump($layer, 'Generated'));
+        $create = eval(new LayerDumper('Test')->dump($layer, 'Generated'));
 
-        Assert::same($factory->create('my-window')->name, 'my-window');
+        Assert::same($create()->create('my-window')->name, 'my-window');
         Assert::true(\class_exists('Generated\Test1', false));
+    }
+
+    public function testClassesAreNotIncludedByPath(): void
+    {
+        $layer = new Layer(new LayerDeclaration('root'));
+        $layer->container->register('holder', Holder::class)
+            ->setArguments(['value'])
+            ->setPublic(true);
+        new LayerCompiler()->compile($layer);
+
+        // Symfony includes only classes that are located near the code
+        $code = new LayerDumper()->dump($layer, 'Generated', __DIR__ . '/container.php');
+
+        Assert::string($code)->notContains('Holder.php');
     }
 
     public function testCodeIsRelocatable(): void
@@ -48,7 +62,7 @@ final class LayerDumperTest
 
         \file_put_contents($pathname, '<?php' . $code);
 
-        $factory = require $pathname;
+        $factory = (require $pathname)();
 
         Assert::same($factory->root->get('holder')->value, $directory . 'target/public');
     }

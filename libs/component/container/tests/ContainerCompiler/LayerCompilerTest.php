@@ -142,7 +142,8 @@ final class LayerCompilerTest
     public function testServiceDependsOnDescendant(): never
     {
         Expect::exception(UnavailableServiceException::class)
-            ->withMessageContaining('The "root" layer uses the service "dependency" of the "window" layer');
+            ->withMessageContaining('The "root" layer uses the service "dependency" of the "window" layer')
+            ->withPrevious(ServiceNotFoundException::class);
 
         $layers = new TestingLayers();
         $layers->root->register('consumer', Holder::class)
@@ -187,6 +188,20 @@ final class LayerCompilerTest
             public function process(ContainerBuilder $container): void
             {
                 $container->removeDefinition('dependency');
+            }
+        });
+        $layers->compile();
+    }
+
+    public function testUnknownServiceIsRequestedByCompilerPass(): never
+    {
+        Expect::exception(ServiceNotFoundException::class);
+
+        $layers = new TestingLayers();
+        $layers->window->addCompilerPass(new class implements CompilerPassInterface {
+            public function process(ContainerBuilder $container): void
+            {
+                $container->findDefinition('unknown');
             }
         });
         $layers->compile();

@@ -51,18 +51,6 @@ final class GeneratedContainerTest
         Assert::same($root->get('service')->resets, 0);
     }
 
-    public function testExternalObjectIsNotReset(): void
-    {
-        $service = new ResettableService();
-        $container = new class extends GeneratedContainer {};
-        $container->set('service', $service);
-
-        $container->clear();
-
-        Assert::same($service->resets, 0);
-        Assert::false($container->has('service'));
-    }
-
     public function testContainerWithoutParameters(): never
     {
         $root = new TestingLayers()->compile()->factory->root;

@@ -92,6 +92,7 @@ final class ImportAncestorsPassTest
     {
         $layers = TestingLayers::createWithPage();
         $layers->root->getDefinition(Service::class)->setPublic(true);
+        $layers->root->register('another', Service::class)->setPublic(true);
         $layers->window->autowire(ServiceDecorator::class)
             ->setDecoratedService(Service::class);
         $layers->compile();
@@ -107,6 +108,7 @@ final class ImportAncestorsPassTest
         Assert::instanceOf($root->get(Service::class), Service::class);
         Assert::same($webview->get(Page::class)->service, $decorator);
         Assert::same($webview->get(Service::class), $decorator);
+        Assert::same($webview->get('another'), $root->get('another'));
     }
 
     public function testLayerMayRedefineAncestorAlias(): void
@@ -114,6 +116,7 @@ final class ImportAncestorsPassTest
         $layers = new TestingLayers();
         $layers->root->register('service', Service::class)->setPublic(true);
         $layers->root->setAlias(ServiceInterface::class, 'service')->setPublic(true);
+        $layers->root->setAlias('another', 'service')->setPublic(true);
         $layers->window->register('own', Service::class);
         $layers->window->setAlias(ServiceInterface::class, 'own')->setPublic(true);
         $layers->compile();
@@ -124,6 +127,35 @@ final class ImportAncestorsPassTest
         Assert::same($root->get(ServiceInterface::class), $root->get('service'));
         Assert::notSame($window->get(ServiceInterface::class), $root->get('service'));
         Assert::same($window->get('service'), $root->get('service'));
+        Assert::same($window->get('another'), $root->get('service'));
+    }
+
+    public function testLayerMayReplaceAncestorAliasByService(): void
+    {
+        $layers = new TestingLayers();
+        $layers->root->register('service', Service::class)->setPublic(true);
+        $layers->root->setAlias(ServiceInterface::class, 'service')->setPublic(true);
+        $layers->window->register(ServiceInterface::class, Service::class)->setPublic(true);
+        $layers->compile();
+
+        $root = $layers->factory->root;
+
+        Assert::notSame($layers->createWindow()->get(ServiceInterface::class), $root->get('service'));
+    }
+
+    public function testServiceIsNamedLikeLayer(): void
+    {
+        $layers = new TestingLayers();
+        $layers->root->register('root', Service::class)->setPublic(true);
+        $layers->window->register('window', Service::class)->setPublic(true);
+        $layers->compile();
+
+        $window = $layers->createWindow();
+        $webview = $layers->createWebView($window);
+
+        Assert::same($webview->get('root'), $layers->factory->root->get('root'));
+        Assert::same($webview->get('window'), $window->get('window'));
+        Assert::instanceOf($webview->get('window'), Service::class);
     }
 
     public function testLayerDoesNotChangeAncestorAlias(): void

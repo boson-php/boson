@@ -181,6 +181,23 @@ final class LayeredContainerTest
         Assert::same($actual, $layers->factory->root->get('service'));
     }
 
+    public function testServicesAreNotCreatedAgainByDestructors(): void
+    {
+        $layers = new TestingLayers();
+        $layers->window->register('service', Service::class)->setPublic(true);
+        $layers->window->register('holder', Holder::class)->setPublic(true);
+        $window = $layers->compile()->createWindow();
+        $actual = null;
+
+        $window->get('holder')->set(new DestructibleService(static function () use ($window, &$actual): void {
+            $actual = $window->has('service');
+        }));
+
+        $window->dispose();
+
+        Assert::false($actual);
+    }
+
     public function testFailedCopyDoesNotDisposeServices(): void
     {
         $layers = new TestingLayers();

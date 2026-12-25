@@ -60,10 +60,12 @@ final class TestingLayers
     {
         new LayerCompiler()->compile($this->layer);
 
-        $this->factory = eval(new LayerDumper()->dump(
+        $create = eval(new LayerDumper()->dump(
             layer: $this->layer,
             namespace: 'TestingLayers' . \bin2hex(\random_bytes(8)),
         ));
+
+        $this->factory = $create();
 
         return $this;
     }

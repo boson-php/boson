@@ -18,9 +18,9 @@ final class ImportParametersPassTest
     public function testParametersOfAncestor(): void
     {
         $layers = new TestingLayers();
+        $layers->root->setParameter('own', 'root');
         $layers->root->setParameter('env', 'from-%env(BOSON_CONTAINER_TEST)%');
         $layers->root->setParameter('escaped', '100%% of %%own%%');
-        $layers->root->setParameter('own', 'root');
         $layers->window->setParameter('own', 'window');
         $layers->webview->register('holder', Holder::class)
             ->setArguments([['%env%', '%escaped%', '%own%']])

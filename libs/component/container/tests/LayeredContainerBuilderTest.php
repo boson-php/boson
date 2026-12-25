@@ -71,7 +71,7 @@ final class LayeredContainerBuilderTest
             ->withAddedLayer('window', configure: $setName('window'))
             // The order of layers must not affect configurations of the previous ones
             ->withAddedLayer('webview', 'window', $setName('webview'))
-            ->build($setName('root'));
+            ->build(configure: $setName('root'));
 
         $window = $factory->create('window');
 
@@ -93,12 +93,52 @@ final class LayeredContainerBuilderTest
         $factory->create('window');
     }
 
-    public function testEachBuildHasItsOwnRoot(): void
+    public function testStoredContainersAreNotCompiledAgain(): void
+    {
+        $config = new TestingConfig(['services.yaml' => 'parameters: { name: value }']);
+        $builder = new LayeredContainerBuilder([$config->directory . '/services.yaml']);
+        $calls = 0;
+        $configure = static function () use (&$calls): void {
+            ++$calls;
+        };
+
+        $builder->build($config->directory . '/var/container', $configure);
+        \unlink($config->directory . '/services.yaml');
+        $factory = $builder->build($config->directory . '/var/container', $configure);
+
+        Assert::same($calls, 1);
+        Assert::same($factory->root->getParameter('name'), 'value');
+    }
+
+    public function testContainersAreCompiledAgainInDebugMode(): void
+    {
+        $config = new TestingConfig(['services.yaml' => 'parameters: { name: first }']);
+        $builder = new LayeredContainerBuilder([$config->directory . '/services.yaml'], debug: true);
+
+        $first = $builder->build($config->directory . '/var');
+        \file_put_contents($config->directory . '/services.yaml', 'parameters: { name: second }');
+        $second = $builder->build($config->directory . '/var');
+
+        Assert::same($first->root->getParameter('name'), 'first');
+        Assert::same($second->root->getParameter('name'), 'second');
+    }
+
+    public function testStoredPathsAreRelative(): void
     {
         $config = new TestingConfig(['services.yaml' => '']);
-        $builder = new LayeredContainerBuilder([$config->directory . '/services.yaml']);
+        // Symfony compares the paths with the real one
+        $path = \realpath($config->directory) . \DIRECTORY_SEPARATOR . 'public';
 
-        Assert::notSame($builder->build()->root, $builder->build()->root);
+        $factory = new LayeredContainerBuilder([$config->directory . '/services.yaml'])->build(
+            directory: $config->directory . '/var',
+            configure: static function (ContainerBuilder $container) use ($path): void {
+                $container->setParameter('path', $path);
+            },
+        );
+
+        Assert::same($factory->root->getParameter('path'), $path);
+        Assert::string(\file_get_contents($config->directory . '/var/container.php'))
+            ->notContains(\basename($config->directory));
     }
 
     #[DataSet(['window'])]
