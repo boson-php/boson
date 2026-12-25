@@ -34,8 +34,8 @@ final readonly class LayerDumper
     ) {}
 
     /**
-     * Returns the code without the opening tag, the result
-     * of its execution is a {@see LayeredContainerFactory}.
+     * Returns the code without the opening tag, the result of its execution
+     * is a function that creates a new {@see LayeredContainerFactory}.
      *
      * @param non-empty-string $namespace the namespace of the generated classes,
      *        must be unique among all builds used by the same process
@@ -74,6 +74,9 @@ final readonly class LayerDumper
             'base_class' => '\\' . GeneratedContainer::class,
             'namespace' => $namespace,
             'file' => $pathname,
+            // The code must not include classes by paths, because they may
+            // be already loaded from another copy of the application
+            'inline_class_loader' => false,
         ]);
 
         // An array is returned only with the "as_files" option
@@ -87,7 +90,7 @@ final readonly class LayerDumper
     private function dumpFactory(LayerBlueprint $root, array $layers): string
     {
         return \sprintf(
-            "\nreturn new \\%s(%s, %s);\n",
+            "\nreturn static fn() => new \\%s(%s, %s);\n",
             LayeredContainerFactory::class,
             \var_export($root, true),
             \var_export($layers, true),

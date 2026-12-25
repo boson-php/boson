@@ -10,8 +10,10 @@ use Boson\Component\Container\ContainerCompiler\LayerLoader\LayerFileLoaderFacto
 use Boson\Component\Container\Exception\ContainerException;
 use Boson\Component\Container\Exception\InvalidLayerException;
 use Boson\Component\Container\Exception\UnknownLayerException;
+use Boson\Component\Container\LayeredContainerBuilder\CompiledFile;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\ExceptionInterface;
+use Symfony\Component\Filesystem\Exception\IOException;
 
 /**
  * Describes layers of services and compiles their containers.
@@ -28,6 +30,8 @@ use Symfony\Component\DependencyInjection\Exception\ExceptionInterface;
 final class LayeredContainerBuilder
 {
     private const string ROOT_NAME = 'root';
+
+    private const string FILE_NAME = 'container.php';
 
     private const string NAMESPACE_PREFIX = __NAMESPACE__ . '\Generated\Build';
 
@@ -46,6 +50,10 @@ final class LayeredContainerBuilder
          * @var non-empty-string|null
          */
         private readonly ?string $environment = null,
+        /**
+         * Whether the stored containers are compiled again on every {@see build()}.
+         */
+        private readonly bool $debug = false,
     ) {
         $this->root = new LayerDeclaration(self::ROOT_NAME);
     }
@@ -82,24 +90,61 @@ final class LayeredContainerBuilder
     }
 
     /**
-     * Compiles containers of all layers.
+     * Returns the factory of containers of all layers.
      *
+     * Without the directory, the layers are compiled in memory on every call.
+     *
+     * With the directory, they are compiled only once, or on every call in
+     * the debug mode. While the stored code is being used, the files are not
+     * read, the functions that set up the layers are not called, and changes of
+     * the builder have no effect. Therefore, each application and each
+     * environment needs its own directory.
+     *
+     * @param non-empty-string|null $directory the directory for the compiled code,
+     *        {@see null} means that nothing is written to the disk
      * @param (\Closure(ContainerBuilder): void)|null $configure the same as
      *        in {@see withAddedLayer()}, but for the root layer
      *
      * @throws ContainerException in case of the layers contradict each other
      * @throws ExceptionInterface in case of Symfony rejects the configuration
+     * @throws IOException in case of the compiled code cannot be stored
      */
-    public function build(?\Closure $configure = null): LayeredContainerFactory
+    public function build(?string $directory = null, ?\Closure $configure = null): LayeredContainerFactory
+    {
+        if ($directory === null) {
+            $create = eval($this->compile($configure));
+
+            // The compiler describes the result of the code
+            // @phpstan-ignore callable.nonCallable, return.type
+            return $create();
+        }
+
+        $file = new CompiledFile($directory . '/' . self::FILE_NAME);
+
+        if ($this->debug || !$file->exists) {
+            // The paths in the code are relative only to the existing directory
+            $file->createDirectory();
+            $file->write($this->compile($configure, $file->pathname));
+        }
+
+        return $file->createFactory();
+    }
+
+    /**
+     * @param (\Closure(ContainerBuilder): void)|null $configure
+     * @param non-empty-string|null $pathname
+     */
+    private function compile(?\Closure $configure, ?string $pathname = null): string
     {
         $compiler = new ContainerCompiler(new LayerLoader(new LayerFileLoaderFactory($this->environment)));
 
-        // The classes of the previous builds still
-        // exist and cannot be declared again
-        $namespace = self::NAMESPACE_PREFIX . \bin2hex(\random_bytes(8));
-
-        // The compiler describes the result of the code
-        // @phpstan-ignore return.type
-        return eval($compiler->compile($this->root->withConfiguration($configure), $this->files, $namespace));
+        return $compiler->compile(
+            declaration: $this->root->withConfiguration($configure),
+            files: $this->files,
+            // The classes of the previous builds still
+            // exist and cannot be declared again
+            namespace: self::NAMESPACE_PREFIX . \bin2hex(\random_bytes(8)),
+            pathname: $pathname,
+        );
     }
 }

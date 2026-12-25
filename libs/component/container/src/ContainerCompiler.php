@@ -24,8 +24,8 @@ final readonly class ContainerCompiler
     ) {}
 
     /**
-     * Returns the code without the opening tag, the result
-     * of its execution is a {@see LayeredContainerFactory}.
+     * Returns the code without the opening tag, the result of its execution
+     * is a function that creates a new {@see LayeredContainerFactory}.
      *
      * @param non-empty-list<non-empty-string> $files
      * @param non-empty-string $namespace the namespace of the generated classes,
