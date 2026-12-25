@@ -65,13 +65,11 @@ final class ContextYamlFileLoader extends YamlFileLoader
     }
 
     /**
-     * Replaces the content of the file, because Symfony has
-     * no other way to load services from an array.
-     *
      * @return array<array-key, mixed>
      */
     protected function loadFile(string $file): array
     {
+        // Symfony has no other way to load services from an array
         return $this->content;
     }
 

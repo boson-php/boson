@@ -32,13 +32,11 @@ final readonly class SectionPath
     }
 
     /**
-     * Returns the original directory of the path.
-     *
-     * Circular imports are detected by the path of the
-     * file, so its spelling should not get into the imported ones.
+     * Returns the original spelling of the directory.
      */
     public static function normalizeDirectory(string $directory): string
     {
+        // Symfony detects circular imports by the spelling of the path
         while (\str_ends_with($directory, self::PADDING)) {
             $directory = \substr($directory, 0, -\strlen(self::PADDING));
         }

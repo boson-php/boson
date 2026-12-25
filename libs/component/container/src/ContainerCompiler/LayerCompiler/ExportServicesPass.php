@@ -8,7 +8,7 @@ use Boson\Component\Container\ContainerCompiler\Layer;
 use Symfony\Component\DependencyInjection\Compiler\AbstractRecursivePass;
 
 /**
- * Makes services of the owner available to the compiled descendant that uses them.
+ * Makes services of the owner available to the descendant that uses them.
  *
  * @internal this is an internal library class, please do not use it in your code
  */
