@@ -6,6 +6,7 @@ namespace Boson\Component\Container\ContainerCompiler\LayerCompiler;
 
 use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\Exception\ServiceConflictException;
+use Boson\Component\Container\LayeredContainer\GeneratedContainer;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Alias;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
@@ -24,7 +25,7 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
      *
      * @var list<non-empty-string>
      */
-    private const array NOT_IMPORTED_SERVICES = ['service_container'];
+    private const array NOT_IMPORTED_SERVICES = [GeneratedContainer::SELF_ID];
 
     /**
      * The prefixes of identifiers of services that every container has its own.
@@ -90,7 +91,7 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
             if (isset($own[$id])) {
                 throw ServiceConflictException::becauseServiceIsAlreadyDefined(
                     id: $id,
-                    context: $this->layer->name,
+                    layer: $this->layer->name,
                     ancestor: $ancestor->name,
                 );
             }

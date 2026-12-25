@@ -44,7 +44,7 @@ final class ImportedServicesGuardPass extends AbstractRecursivePass
 
         throw ImportedServiceModifiedException::becauseServiceBelongsToAncestor(
             id: $definition->service,
-            context: $this->layer->name,
+            layer: $this->layer->name,
             ancestor: $definition->owner,
         );
     }
@@ -69,7 +69,7 @@ final class ImportedServicesGuardPass extends AbstractRecursivePass
             // The identifier is always known while the definition is being processed
             // @phpstan-ignore argument.type
             id: $this->currentId,
-            context: $this->layer->name,
+            layer: $this->layer->name,
             ancestor: $owner->name,
         );
     }

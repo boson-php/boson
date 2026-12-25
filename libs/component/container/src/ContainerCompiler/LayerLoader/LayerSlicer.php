@@ -4,62 +4,62 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler\LayerLoader;
 
-use Boson\Component\Container\Exception\InvalidContextException;
-use Boson\Component\Container\Exception\UnknownContextException;
+use Boson\Component\Container\Exception\InvalidLayerException;
+use Boson\Component\Container\Exception\UnknownLayerException;
 
 /**
- * Selects the parts of configuration files that belong to the context.
+ * Selects the parts of configuration files that belong to the layer.
  *
  * @internal this is an internal library class, please do not use it in your code
  */
-final class ContextSlicer
+final class LayerSlicer
 {
     /**
      * Gets {@see true} in case of the content without an
-     * explicit context belongs to the current one.
+     * explicit layer belongs to the current one.
      */
-    public bool $isDefaultContext {
+    public bool $isDefaultLayer {
         get => $this->owner !== null || $this->position === 0;
     }
 
     /**
-     * The name of the context to which the files being loaded belong as
-     * a whole, or {@see null} in case of they are common to all contexts.
+     * The name of the layer to which the files being loaded belong as
+     * a whole, or {@see null} in case of they are common to all layers.
      *
      * @var non-empty-string|null
      */
     private ?string $owner = null;
 
     /**
-     * The position of the context in the tree, zero for the root one.
+     * The position of the layer in the tree, zero for the root one.
      *
      * @var int<0, max>
      */
     private int $position {
-        // The current context is always one of the known ones
+        // The current layer is always one of the known ones
         // @phpstan-ignore return.type
-        get => \array_search($this->context, $this->parser->contexts, true);
+        get => \array_search($this->layer, $this->parser->layers, true);
     }
 
     public function __construct(
         /**
-         * The name of the current context.
+         * The name of the current layer.
          *
          * @var non-empty-string
          */
-        public readonly string $context,
+        public readonly string $layer,
         private readonly ConfigSectionParser $parser,
     ) {}
 
     /**
-     * Returns the sections of the context, indexed
+     * Returns the sections of the layer, indexed
      * by their positions in the file.
      *
      * @param array<array-key, mixed> $content
      *
      * @return array<int<0, max>, ConfigSection>
-     * @throws InvalidContextException in case of the section is not allowed
-     * @throws UnknownContextException in case of the context is not defined
+     * @throws InvalidLayerException in case of the section is not allowed
+     * @throws UnknownLayerException in case of the layer is not defined
      */
     public function slice(array $content, string $file): array
     {
@@ -78,24 +78,24 @@ final class ContextSlicer
 
     /**
      * Returns the spelling of the path that is unique among
-     * all sections of the file in all contexts.
+     * all sections of the file in all layers.
      *
      * @param int<0, max> $section the position of the section in the file
      */
     public function createSectionPath(string $path, int $section = 0): string
     {
-        return SectionPath::create($path, $section * \count($this->parser->contexts) + $this->position);
+        return SectionPath::create($path, $section * \count($this->parser->layers) + $this->position);
     }
 
     /**
-     * Executes the action, all files loaded by it belong to the current context.
+     * Executes the action, all files loaded by it belong to the current layer.
      *
      * @param \Closure(): void $action
      */
-    public function executeInContext(\Closure $action): void
+    public function executeInLayer(\Closure $action): void
     {
         $owner = $this->owner;
-        $this->owner = $this->context;
+        $this->owner = $this->layer;
 
         try {
             $action();
@@ -105,17 +105,17 @@ final class ContextSlicer
     }
 
     /**
-     * Returns the part of the section that belongs to the context, or
+     * Returns the part of the section that belongs to the layer, or
      * {@see null} in case of there is no such part.
      */
     private function select(ConfigSection $section): ?ConfigSection
     {
-        if ($section->isCommon && !$this->isDefaultContext) {
-            // The imported files may contain sections of this context
+        if ($section->isCommon && !$this->isDefaultLayer) {
+            // The imported files may contain sections of this layer
             return $section->imports;
         }
 
-        if ($section->isCommon || $section->context === $this->context) {
+        if ($section->isCommon || $section->layer === $this->layer) {
             return $section;
         }
 

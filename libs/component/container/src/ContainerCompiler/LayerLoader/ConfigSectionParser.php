@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler\LayerLoader;
 
-use Boson\Component\Container\Exception\InvalidContextException;
-use Boson\Component\Container\Exception\UnknownContextException;
+use Boson\Component\Container\Exception\InvalidLayerException;
+use Boson\Component\Container\Exception\UnknownLayerException;
 
 /**
- * Splits the content of configuration files into sections of contexts.
+ * Splits the content of configuration files into sections of layers.
  *
  * @internal this is an internal library class, please do not use it in your code
  */
 final readonly class ConfigSectionParser
 {
-    public const string CONTEXT_PREFIX = 'ctx@';
+    public const string LAYER_PREFIX = 'layer@';
 
     /**
      * The prefix is defined by Symfony and cannot be changed.
@@ -23,35 +23,35 @@ final readonly class ConfigSectionParser
 
     public function __construct(
         /**
-         * The names of all known contexts.
+         * The names of all known layers.
          *
          * @var non-empty-list<non-empty-string>
          */
-        public array $contexts,
+        public array $layers,
         private ?string $environment = null,
         /**
-         * The beginning of the section name, followed by the name of the context.
+         * The beginning of the section name, followed by the name of the layer.
          *
          * @var non-empty-string
          */
-        private string $contextPrefix = self::CONTEXT_PREFIX,
+        private string $layerPrefix = self::LAYER_PREFIX,
     ) {}
 
     /**
-     * Returns the sections of all contexts for the current environment.
+     * Returns the sections of all layers for the current environment.
      *
      * @return non-empty-list<ConfigSection>
-     * @throws InvalidContextException in case of the section is not allowed
-     * @throws UnknownContextException in case of the context is not defined
+     * @throws InvalidLayerException in case of the section is not allowed
+     * @throws UnknownLayerException in case of the layer is not defined
      */
     public function parse(ConfigSection $section, string $file): array
     {
-        $result = [new ConfigSection($this->getOwnContent($section), $section->context)];
+        $result = [new ConfigSection($this->getOwnContent($section), $section->layer)];
 
         // The sections of the environment are the last ones, because they
         // override the common ones regardless of the order in the file
         $children = [
-            ...$this->getContextSections($section, $file),
+            ...$this->getLayerSections($section, $file),
             ...$this->getEnvironmentSections($section, $file),
         ];
 
@@ -82,27 +82,27 @@ final readonly class ConfigSectionParser
 
     private function isNestedSection(string $name): bool
     {
-        return \str_starts_with($name, $this->contextPrefix)
+        return \str_starts_with($name, $this->layerPrefix)
             || \str_starts_with($name, self::ENVIRONMENT_PREFIX);
     }
 
     /**
      * @return list<ConfigSection>
      */
-    private function getContextSections(ConfigSection $section, string $file): array
+    private function getLayerSections(ConfigSection $section, string $file): array
     {
         $sections = [];
 
         foreach ($section->content as $key => $value) {
             $name = (string) $key;
 
-            if (!\str_starts_with($name, $this->contextPrefix)) {
+            if (!\str_starts_with($name, $this->layerPrefix)) {
                 continue;
             }
 
             $sections[] = new ConfigSection(
                 content: $this->getSectionContent($name, $value, $file),
-                context: $this->getSectionContext($name, $section, $file),
+                layer: $this->getSectionLayer($name, $section, $file),
             )->inherit($section);
         }
 
@@ -122,7 +122,7 @@ final readonly class ConfigSectionParser
 
         return [new ConfigSection(
             content: $this->getSectionContent($name, $section->content[$name], $file),
-            context: $section->context,
+            layer: $section->layer,
         )];
     }
 
@@ -137,24 +137,24 @@ final readonly class ConfigSectionParser
             return $value;
         }
 
-        throw InvalidContextException::becauseSectionIsNotArray($name, $file);
+        throw InvalidLayerException::becauseSectionIsNotArray($name, $file);
     }
 
     /**
      * @return non-empty-string
      */
-    private function getSectionContext(string $name, ConfigSection $parent, string $file): string
+    private function getSectionLayer(string $name, ConfigSection $parent, string $file): string
     {
-        $context = \substr($name, \strlen($this->contextPrefix));
+        $layer = \substr($name, \strlen($this->layerPrefix));
 
-        if ($parent->context !== null) {
-            throw InvalidContextException::becauseSectionIsNested($name, $file, $parent->context);
+        if ($parent->layer !== null) {
+            throw InvalidLayerException::becauseSectionIsNested($name, $file, $parent->layer);
         }
 
-        if (!\in_array($context, $this->contexts, true)) {
-            throw UnknownContextException::becauseContextIsNotDefined($context, $file, $this->contexts);
+        if (!\in_array($layer, $this->layers, true)) {
+            throw UnknownLayerException::becauseLayerIsNotDefined($layer, $file, $this->layers);
         }
 
-        return $context;
+        return $layer;
     }
 }

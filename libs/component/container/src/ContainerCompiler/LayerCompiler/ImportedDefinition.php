@@ -60,7 +60,7 @@ final class ImportedDefinition extends Definition
          */
         public readonly string $service,
         /**
-         * The name of the context that owns the service.
+         * The name of the layer that owns the service.
          *
          * @var non-empty-string
          */

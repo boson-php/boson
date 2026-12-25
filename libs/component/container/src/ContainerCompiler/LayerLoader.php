@@ -4,32 +4,31 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler;
 
-use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextLoaderFactory;
-use Boson\Component\Container\Context;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\LayerFileLoaderFactory;
 use Boson\Component\Container\Exception\ContainerException;
 
 /**
- * Fills the layers of all contexts with the services from configuration files.
+ * Fills all layers with the services from configuration files.
  *
  * @internal this is an internal library class, please do not use it in your code
  */
 final readonly class LayerLoader
 {
     public function __construct(
-        private ContextLoaderFactory $loaders = new ContextLoaderFactory(),
+        private LayerFileLoaderFactory $loaders = new LayerFileLoaderFactory(),
     ) {}
 
     /**
      * @param non-empty-list<non-empty-string> $files
      *
-     * @throws ContainerException in case of the files use contexts incorrectly
+     * @throws ContainerException in case of the files use layers incorrectly
      */
-    public function load(Context $context, array $files): Layer
+    public function load(LayerDeclaration $declaration, array $files): Layer
     {
-        $root = new Layer($context);
+        $root = new Layer($declaration);
 
         foreach ($root->tree as $layer) {
-            $this->loadLayer($layer, $context, $files);
+            $this->loadLayer($layer, $declaration, $files);
         }
 
         return $root;
@@ -38,11 +37,11 @@ final readonly class LayerLoader
     /**
      * @param non-empty-list<non-empty-string> $files
      */
-    private function loadLayer(Layer $layer, Context $context, array $files): void
+    private function loadLayer(Layer $layer, LayerDeclaration $root, array $files): void
     {
         $this->prepareContainer($layer);
 
-        $loader = $this->loaders->createLoader($context, $layer->name, $layer->container);
+        $loader = $this->loaders->createLoader($root, $layer->name, $layer->container);
 
         foreach ($files as $file) {
             $loader->load($file);
@@ -62,8 +61,8 @@ final readonly class LayerLoader
 
         $this->importParameters($layer);
 
-        if ($layer->context->configure !== null) {
-            ($layer->context->configure)($container);
+        if ($layer->declaration->configure !== null) {
+            ($layer->declaration->configure)($container);
         }
     }
 

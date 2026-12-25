@@ -16,9 +16,9 @@ use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 final class ConfigFunction
 {
     /**
-     * The parameter that receives the name of the context.
+     * The parameter that receives the name of the layer.
      */
-    public const string CONTEXT_PARAMETER = 'string $context';
+    public const string LAYER_PARAMETER = 'string $layer';
 
     /**
      * The parameter that receives the name of the environment.
@@ -26,14 +26,14 @@ final class ConfigFunction
     public const string ENVIRONMENT_PARAMETER = 'string $env';
 
     /**
-     * Gets {@see true} in case of the function describes several contexts.
+     * Gets {@see true} in case of the function describes several layers.
      */
-    public bool $isContextAware {
-        get => \in_array(self::CONTEXT_PARAMETER, $this->signatures, true);
+    public bool $isLayerAware {
+        get => \in_array(self::LAYER_PARAMETER, $this->signatures, true);
     }
 
     /**
-     * The signatures of all parameters, like "string $context".
+     * The signatures of all parameters, like "string $layer".
      *
      * @var list<string>
      */

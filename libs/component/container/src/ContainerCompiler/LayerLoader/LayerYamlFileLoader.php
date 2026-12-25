@@ -9,11 +9,11 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 
 /**
- * Loads services of the context from YAML files.
+ * Loads services of the layer from YAML files.
  *
  * @internal this is an internal library class, please do not use it in your code
  */
-final class ContextYamlFileLoader extends YamlFileLoader
+final class LayerYamlFileLoader extends YamlFileLoader
 {
     /**
      * The section that is being loaded.
@@ -25,7 +25,7 @@ final class ContextYamlFileLoader extends YamlFileLoader
     public function __construct(
         ContainerBuilder $container,
         FileLocatorInterface $locator,
-        private readonly ContextSlicer $slicer,
+        private readonly LayerSlicer $slicer,
         ?string $environment = null,
     ) {
         parent::__construct($container, $locator, $environment);
@@ -54,7 +54,7 @@ final class ContextYamlFileLoader extends YamlFileLoader
             return;
         }
 
-        $this->slicer->executeInContext(function () use ($path): void {
+        $this->slicer->executeInLayer(function () use ($path): void {
             parent::load($path);
         });
     }

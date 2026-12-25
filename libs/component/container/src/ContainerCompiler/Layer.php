@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler;
 
-use Boson\Component\Container\Context;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * A context together with the definitions of its services.
+ * A layer together with the definitions of its services.
  *
  * @internal this is an internal library class, please do not use it in your code
  */
@@ -17,15 +16,15 @@ final class Layer
     /**
      * The prefix of identifiers reserved for the containers of ancestors.
      */
-    private const string ID_PREFIX = '.context.';
+    private const string ID_PREFIX = '.layer.';
 
     /**
-     * The name of the context.
+     * The name of the layer.
      *
      * @var non-empty-string
      */
     public string $name {
-        get => $this->context->name;
+        get => $this->declaration->name;
     }
 
     /**
@@ -88,14 +87,14 @@ final class Layer
     public readonly array $children;
 
     public function __construct(
-        public readonly Context $context,
+        public readonly LayerDeclaration $declaration,
         public readonly ?self $parent = null,
     ) {
         $this->container = new ContainerBuilder();
 
         $children = [];
 
-        foreach ($context->contexts as $child) {
+        foreach ($declaration->children as $child) {
             $children[] = new self($child, $this);
         }
 
@@ -109,5 +108,29 @@ final class Layer
     public function findAncestorById(string $id): ?self
     {
         return \array_find($this->ancestors, static fn(self $ancestor): bool => $ancestor->id === $id);
+    }
+
+    /**
+     * Returns the layer that owns the service not available in this one, or
+     * {@see null} in case of no other layer has such a service.
+     */
+    public function findUnrelatedOwner(string $service): ?self
+    {
+        $available = [$this, ...$this->ancestors];
+
+        foreach (\array_last($available)->tree as $layer) {
+            if (!\in_array($layer, $available, true) && $layer->hasService($service)) {
+                return $layer;
+            }
+        }
+
+        return null;
+    }
+
+    private function hasService(string $id): bool
+    {
+        // The compiled container no longer has its private services
+        return $this->container->has($id)
+            || isset($this->container->getRemovedIds()[$id]);
     }
 }

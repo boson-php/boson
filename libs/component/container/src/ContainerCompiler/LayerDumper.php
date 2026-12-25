@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler;
 
+use Boson\Component\Container\LayeredContainer\GeneratedContainer;
+use Boson\Component\Container\LayeredContainer\LayerBlueprint;
+use Boson\Component\Container\LayeredContainerFactory;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Dumper\PhpDumper;
 
@@ -31,21 +34,24 @@ final readonly class LayerDumper
     ) {}
 
     /**
+     * Returns the code without the opening tag, the result
+     * of its execution is a {@see LayeredContainerFactory}.
+     *
      * @param non-empty-string $namespace the namespace of the generated classes,
      *        must be unique among all builds used by the same process
      * @param non-empty-string|null $pathname the file in which the code will be stored,
      *        its directory must exist, required to make the code relocatable
      */
-    public function dump(Layer $layer, string $namespace, ?string $pathname = null): CompiledContainers
+    public function dump(Layer $layer, string $namespace, ?string $pathname = null): string
     {
         $code = '';
-        $classes = [];
+        $blueprints = [];
 
         foreach ($layer->tree as $index => $current) {
-            // The name of the context may be not suitable for the name of the class
+            // The name of the layer may be not suitable for the name of the class
             $class = $this->classPrefix . $index;
 
-            $classes[$current->name] = $namespace . '\\' . $class;
+            $blueprints[] = $this->createBlueprint($current, $namespace . '\\' . $class);
             $code .= $this->dumpContainer(
                 container: $current->container,
                 namespace: $namespace,
@@ -54,9 +60,7 @@ final readonly class LayerDumper
             );
         }
 
-        // The classes do not exist until the code is executed
-        // @phpstan-ignore argument.type
-        return new CompiledContainers($code, $classes);
+        return $code . $this->dumpFactory(\array_shift($blueprints), $blueprints);
     }
 
     private function dumpContainer(
@@ -67,6 +71,7 @@ final readonly class LayerDumper
     ): string {
         $code = new PhpDumper($container)->dump([
             'class' => $class,
+            'base_class' => '\\' . GeneratedContainer::class,
             'namespace' => $namespace,
             'file' => $pathname,
         ]);
@@ -74,5 +79,30 @@ final readonly class LayerDumper
         // An array is returned only with the "as_files" option
         // @phpstan-ignore argument.type
         return \substr($code, \strlen(self::OPENING_TAG));
+    }
+
+    /**
+     * @param list<LayerBlueprint> $layers the blueprints of all nested layers
+     */
+    private function dumpFactory(LayerBlueprint $root, array $layers): string
+    {
+        return \sprintf(
+            "\nreturn new \\%s(%s, %s);\n",
+            LayeredContainerFactory::class,
+            \var_export($root, true),
+            \var_export($layers, true),
+        );
+    }
+
+    private function createBlueprint(Layer $layer, string $class): LayerBlueprint
+    {
+        return new LayerBlueprint(
+            name: $layer->name,
+            parent: $layer->parent?->name,
+            id: $layer->id,
+            // The class does not exist until the code is executed
+            // @phpstan-ignore argument.type
+            class: $class,
+        );
     }
 }

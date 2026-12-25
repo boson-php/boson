@@ -13,20 +13,20 @@ use Symfony\Component\DependencyInjection\Loader\FileLoader;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 /**
- * Loads services of the context from PHP files.
+ * Loads services of the layer from PHP files.
  *
  * @internal this is an internal library class, please do not use it in your code
  */
-final class ContextPhpFileLoader extends PhpFileLoader
+final class LayerPhpFileLoader extends PhpFileLoader
 {
     public function __construct(
         ContainerBuilder $container,
         FileLocatorInterface $locator,
-        private readonly ContextSlicer $slicer,
+        private readonly LayerSlicer $slicer,
         /**
          * Arrays returned by PHP files have the same format as YAML files.
          */
-        private readonly ContextYamlFileLoader $yaml,
+        private readonly LayerYamlFileLoader $yaml,
         ?string $environment = null,
     ) {
         parent::__construct($container, $locator, $environment);
@@ -123,7 +123,7 @@ final class ContextPhpFileLoader extends PhpFileLoader
             $content[$key] = ContainerConfigurator::processValue($value, $key === ConfigSection::SERVICES_KEY);
         }
 
-        return new ConfigSection($content, $section->context);
+        return new ConfigSection($content, $section->layer);
     }
 
     private function loadFunction(callable $config, string $path): void
@@ -134,17 +134,17 @@ final class ContextPhpFileLoader extends PhpFileLoader
             return;
         }
 
-        if (!$function->isContextAware && !$this->slicer->isDefaultContext) {
+        if (!$function->isLayerAware && !$this->slicer->isDefaultLayer) {
             return;
         }
 
-        $this->slicer->executeInContext(function () use ($function, $path): void {
+        $this->slicer->executeInLayer(function () use ($function, $path): void {
             $function->call([
                 ContainerConfigurator::class => $this->createConfigurator($path),
                 ContainerBuilder::class => $this->container,
                 FileLoader::class => $this,
                 PhpFileLoader::class => $this,
-                ConfigFunction::CONTEXT_PARAMETER => $this->slicer->context,
+                ConfigFunction::LAYER_PARAMETER => $this->slicer->layer,
                 ConfigFunction::ENVIRONMENT_PARAMETER => $this->env,
             ]);
         });

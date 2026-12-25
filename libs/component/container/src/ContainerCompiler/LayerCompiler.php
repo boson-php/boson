@@ -10,7 +10,9 @@ use Boson\Component\Container\ContainerCompiler\LayerCompiler\ImportedServicesGu
 use Boson\Component\Container\ContainerCompiler\LayerCompiler\ImportParametersPass;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler\RestoreAutoconfigurationPass;
 use Boson\Component\Container\Exception\ContainerException;
+use Boson\Component\Container\Exception\UnavailableServiceException;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
+use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 
 /**
  * Compiles the layer and all layers nested in it.
@@ -29,10 +31,13 @@ final readonly class LayerCompiler
      */
     public function compile(Layer $layer): void
     {
-        $this->registerExternalServices($layer);
         $this->registerCompilerPasses($layer);
 
-        $layer->container->compile();
+        try {
+            $layer->container->compile();
+        } catch (ServiceNotFoundException $e) {
+            throw $this->createServiceException($layer, $e);
+        }
     }
 
     private function registerCompilerPasses(Layer $layer): void
@@ -74,11 +79,30 @@ final readonly class LayerCompiler
         );
     }
 
-    private function registerExternalServices(Layer $layer): void
-    {
-        foreach ($layer->context->services as $service) {
-            $layer->container->register($service, $service)
-                ->setSynthetic(true);
+    /**
+     * Returns the exception that names the owner of the
+     * missing service, or the given one if there is no owner.
+     */
+    private function createServiceException(
+        Layer $layer,
+        ServiceNotFoundException $e,
+    ): UnavailableServiceException|ServiceNotFoundException {
+        // The exception may come from a nested layer that has already handled it
+        if (!$layer->container->hasDefinition($e->getSourceId() ?? '')) {
+            return $e;
         }
+
+        $owner = $layer->findUnrelatedOwner($e->getId());
+
+        if ($owner === null) {
+            return $e;
+        }
+
+        return UnavailableServiceException::becauseServiceBelongsToLayer(
+            id: $e->getId(),
+            layer: $layer->name,
+            owner: $owner->name,
+            previous: $e,
+        );
     }
 }

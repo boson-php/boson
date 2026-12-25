@@ -39,10 +39,10 @@ final class ConfigSection
     private const array NOT_INHERITED_OPTIONS = ['bind'];
 
     /**
-     * Gets {@see true} in case of the section is not limited to any context.
+     * Gets {@see true} in case of the section is not limited to any layer.
      */
     public bool $isCommon {
-        get => $this->context === null;
+        get => $this->layer === null;
     }
 
     /**
@@ -55,7 +55,7 @@ final class ConfigSection
                 return null;
             }
 
-            return new self([self::IMPORTS_KEY => $this->content[self::IMPORTS_KEY]], $this->context);
+            return new self([self::IMPORTS_KEY => $this->content[self::IMPORTS_KEY]], $this->layer);
         }
     }
 
@@ -65,12 +65,12 @@ final class ConfigSection
          */
         public readonly array $content,
         /**
-         * The name of the context to which the section is limited, or
-         * {@see null} in case of it is common to all contexts.
+         * The name of the layer to which the section is limited, or
+         * {@see null} in case of it is common to all layers.
          *
          * @var non-empty-string|null
          */
-        public readonly ?string $context,
+        public readonly ?string $layer,
     ) {}
 
     /**
@@ -90,7 +90,7 @@ final class ConfigSection
             $services[$key] = $this->inheritOptions($services[$key], $parentServices[$key] ?? []);
         }
 
-        return new self([self::SERVICES_KEY => $services] + $this->content, $this->context);
+        return new self([self::SERVICES_KEY => $services] + $this->content, $this->layer);
     }
 
     /**
