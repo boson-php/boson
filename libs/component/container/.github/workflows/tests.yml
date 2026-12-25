@@ -19,6 +19,10 @@ jobs:
             stability: prefer-lowest
           - php: '8.6'
             stability: prefer-lowest
+        include:
+          - php: '8.6'
+            os: ubuntu-latest
+            stability: symfony-dev
     steps:
       - name: Set Git To Use LF
         run: |
@@ -45,11 +49,28 @@ jobs:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-${{ matrix.php }}-composer-${{ hashFiles('**/composer.json') }}
           restore-keys: ${{ runner.os }}-${{ matrix.php }}-composer-
+      - name: Require Development Version Of Symfony
+        if: matrix.stability == 'symfony-dev'
+        run: |
+          composer config minimum-stability stable
+          composer config prefer-stable false
+          composer require --no-update \
+            "symfony/config:^8.0@dev" \
+            "symfony/dependency-injection:^8.0@dev" \
+            "symfony/yaml:^8.0@dev"
+          composer require --no-update --dev \
+            "symfony/expression-language:^8.0@dev"
       - name: Install Dependencies
         uses: nick-fields/retry@v4
         with:
           timeout_minutes: 5
           max_attempts: 5
-          command: composer update --${{ matrix.stability }} --ignore-platform-reqs --prefer-dist --no-interaction --no-progress
+          command: >-
+            composer update
+            ${{ matrix.stability != 'symfony-dev' && format('--{0}', matrix.stability) || '' }}
+            --ignore-platform-reqs
+            --prefer-dist
+            --no-interaction
+            --no-progress
       - name: Execute Tests
         run: php vendor/bin/testo
