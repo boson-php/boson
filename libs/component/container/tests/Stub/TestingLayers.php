@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\Stub;
 
-use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler;
+use Boson\Component\Container\ContainerCompiler\LayerCompiler\Layer;
 use Boson\Component\Container\Context;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -38,6 +38,20 @@ final class TestingLayers
         $this->app = new ContainerBuilder();
         $this->window = new ContainerBuilder();
         $this->webview = new ContainerBuilder();
+    }
+
+    /**
+     * Each layer uses services of all layers above it.
+     */
+    public static function createWithPage(): self
+    {
+        $layers = new self();
+        $layers->app->register(Service::class, Service::class);
+        $layers->app->setAlias(ServiceInterface::class, Service::class);
+        $layers->window->autowire(Title::class)->setPublic(true);
+        $layers->webview->autowire(Page::class)->setPublic(true);
+
+        return $layers;
     }
 
     public function compile(): self

@@ -1,0 +1,5 @@
+ctx@window:
+  services:
+    Boson\Component\Container\Tests\Stub\:
+      resource: '../Stub/'
+      exclude: '../Stub/{ServiceDecorator,ServiceExtension,Testing*}.php'
