@@ -23,7 +23,6 @@ final class ImportedDefinition extends Definition
     private const array CONSTRUCTION_TAGS = [
         'container.service_locator',
         'container.service_subscriber',
-        'container.service_subscriber.locator',
     ];
 
     /**
@@ -35,19 +34,22 @@ final class ImportedDefinition extends Definition
             || $this->getProperties() !== []
             || $this->getConfigurator() !== null
             || $this->isShared()
-            || !$this->isCreatedByOwner;
+            || $this->isLazy()
+            || $this->getFactory() !== $this->source;
     }
 
-    private bool $isCreatedByOwner {
-        get {
-            $factory = $this->getFactory();
+    public readonly bool $isAutoconfiguredByOwner;
 
-            return \is_array($factory)
-                && $factory[0] instanceof Reference
-                && (string) $factory[0] === $this->container;
-        }
-    }
+    /**
+     * The factory that takes the service from its owner.
+     *
+     * @var array{Reference, non-empty-string}
+     */
+    private readonly array $source;
 
+    /**
+     * @param non-empty-string $container the identifier of the container that owns the service
+     */
     public function __construct(
         /**
          * The identifier of the service in the owner.
@@ -59,19 +61,17 @@ final class ImportedDefinition extends Definition
          * @var non-empty-string
          */
         public readonly string $owner,
-        /**
-         * The identifier of the container that owns the service.
-         *
-         * @var non-empty-string
-         */
-        private readonly string $container,
+        string $container,
         Definition $origin,
     ) {
         // The class may be unknown (for example, an external
         // service), but it is required for all services with a factory
         parent::__construct($origin->getClass() ?? 'object', [$service]);
 
-        $this->setFactory([new Reference($container), 'get']);
+        $this->isAutoconfiguredByOwner = $origin->isAutoconfigured();
+        $this->source = [new Reference($container), 'get'];
+
+        $this->setFactory($this->source);
         $this->setPublic($origin->isPublic());
         $this->setTags(\array_diff_key($origin->getTags(), \array_flip(self::CONSTRUCTION_TAGS)));
 

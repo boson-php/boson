@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Container\ContainerCompiler;
+namespace Boson\Component\Container\ContainerCompiler\LayerLoader;
 
-use Boson\Component\Container\ContainerCompiler\ContextLoaderFactory\ContextPhpFileLoader;
-use Boson\Component\Container\ContainerCompiler\ContextLoaderFactory\ContextSlicer;
-use Boson\Component\Container\ContainerCompiler\ContextLoaderFactory\ContextYamlFileLoader;
 use Boson\Component\Container\Context;
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\Config\FileLocatorInterface;
 use Symfony\Component\Config\Loader\DelegatingLoader;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\Config\Loader\LoaderResolver;
@@ -24,28 +22,37 @@ use Symfony\Component\DependencyInjection\Loader\GlobFileLoader;
 final readonly class ContextLoaderFactory
 {
     public function __construct(
-        private Context $root,
         private ?string $environment = null,
+        private FileLocatorInterface $locator = new FileLocator(),
+        /**
+         * The beginning of the section name, followed by the name of the context.
+         *
+         * @var non-empty-string
+         */
+        private string $contextPrefix = ConfigSectionParser::CONTEXT_PREFIX,
     ) {}
 
     /**
-     * @param non-empty-string $context
+     * @param Context $root the whole tree of contexts
+     * @param non-empty-string $context the name of the context to load
      */
-    public function createLoader(string $context, ContainerBuilder $container): LoaderInterface
+    public function createLoader(Context $root, string $context, ContainerBuilder $container): LoaderInterface
     {
-        $locator = new FileLocator();
-        $slicer = new ContextSlicer($this->root, $context, $this->environment);
+        $slicer = new ContextSlicer(
+            context: $context,
+            parser: new ConfigSectionParser($root->names, $this->environment, $this->contextPrefix),
+        );
 
         $yaml = new ContextYamlFileLoader(
             container: $container,
-            locator: $locator,
+            locator: $this->locator,
             slicer: $slicer,
             environment: $this->environment,
         );
 
         $php = new ContextPhpFileLoader(
             container: $container,
-            locator: $locator,
+            locator: $this->locator,
             slicer: $slicer,
             sections: $yaml,
             environment: $this->environment,
@@ -54,8 +61,8 @@ final readonly class ContextLoaderFactory
         return new DelegatingLoader(new LoaderResolver([
             $yaml,
             $php,
-            new GlobFileLoader($container, $locator, $this->environment),
-            new DirectoryLoader($container, $locator, $this->environment),
+            new GlobFileLoader($container, $this->locator, $this->environment),
+            new DirectoryLoader($container, $this->locator, $this->environment),
         ]));
     }
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Container\ContainerCompiler\ContextLoaderFactory;
+namespace Boson\Component\Container\ContainerCompiler\LayerLoader;
 
 /**
  * Different spellings of the same path.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler\LayerCompiler;
 
+use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;

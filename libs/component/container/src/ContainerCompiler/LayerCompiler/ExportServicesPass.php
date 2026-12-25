@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler\LayerCompiler;
 
+use Boson\Component\Container\ContainerCompiler\Layer;
 use Symfony\Component\DependencyInjection\Compiler\AbstractRecursivePass;
 
 /**
@@ -25,7 +26,7 @@ final class ExportServicesPass extends AbstractRecursivePass
             return parent::processValue($value, $isRoot);
         }
 
-        if ($value->owner === $this->owner->context->name) {
+        if ($value->owner === $this->owner->name) {
             $this->owner->container->getDefinition($value->service)
                 ->setPublic(true);
         }

@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler\LayerCompiler;
 
+use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\Exception\ServiceConflictException;
 use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\Alias;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 
 /**
- * Makes services and parameters of all ancestors visible in the layer.
+ * Makes services of all ancestors visible in the layer.
  *
  * @internal this is an internal library class, please do not use it in your code
  */
@@ -22,50 +24,60 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
      */
     private const string GENERATED_LOCATOR_PREFIX = '.service_locator.';
 
+    /**
+     * The identifiers of services that every container has its own.
+     *
+     * @var list<non-empty-string>
+     */
+    private const array NOT_IMPORTED_SERVICES = ['service_container'];
+
+    /**
+     * The tag that marks classes excluded by the configuration.
+     */
+    private const string EXCLUDED_TAG = 'container.excluded';
+
     public function __construct(
         private Layer $layer,
     ) {}
 
     public function process(ContainerBuilder $container): void
     {
-        $own = $container->getAliases() + \array_filter(
-            $container->getDefinitions(),
-            fn(Definition $definition): bool => !$this->isExcluded($definition),
-        );
+        $own = $this->getDeclaredServices($container);
 
         foreach ($this->layer->ancestors as $ancestor) {
-            $container->register($ancestor->id, ContainerInterface::class)
-                ->setSynthetic(true)
-                ->setPublic(true);
-
-            $this->importParameters($container, $ancestor);
+            $this->importContainer($container, $ancestor);
             $this->importDefinitions($container, $ancestor, $own);
             $this->importAliases($container, $ancestor);
         }
     }
 
-    private function importParameters(ContainerBuilder $container, Layer $ancestor): void
+    private function importContainer(ContainerBuilder $container, Layer $ancestor): void
     {
-        $parameters = $ancestor->container->getParameterBag();
-
-        foreach ($parameters->all() as $name => $value) {
-            if ($container->hasParameter($name)) {
-                continue;
-            }
-
-            // The value has already been resolved by the ancestor, so it has
-            // to be converted back to the form in which it can be resolved again
-            $value = $ancestor->container->resolveEnvPlaceholders($parameters->escapeValue($value));
-
-            // The conversion keeps the type of the parameter,
-            // but Symfony declares its result as "mixed"
-            // @phpstan-ignore argument.type
-            $container->setParameter($name, $value);
-        }
+        $container->register($ancestor->id, ContainerInterface::class)
+            ->setSynthetic(true)
+            ->setPublic(true);
     }
 
     /**
-     * @param array<string, mixed> $own the services declared by the layer itself
+     * Returns all services and aliases of the container, except for the excluded ones.
+     *
+     * @return array<string, Alias|Definition>
+     */
+    private function getDeclaredServices(ContainerBuilder $container): array
+    {
+        $services = $container->getAliases();
+
+        foreach ($container->getDefinitions() as $id => $definition) {
+            if (!$this->isExcluded($definition)) {
+                $services[$id] = $definition;
+            }
+        }
+
+        return $services;
+    }
+
+    /**
+     * @param array<string, Alias|Definition> $own the services declared by the layer itself
      */
     private function importDefinitions(ContainerBuilder $container, Layer $ancestor, array $own): void
     {
@@ -77,8 +89,8 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
             if (isset($own[$id])) {
                 throw ServiceConflictException::becauseServiceIsAlreadyDefined(
                     id: $id,
-                    context: $this->layer->context->name,
-                    ancestor: $ancestor->context->name,
+                    context: $this->layer->name,
+                    ancestor: $ancestor->name,
                 );
             }
 
@@ -90,7 +102,7 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
 
             $container->setDefinition($id, new ImportedDefinition(
                 service: $id,
-                owner: $ancestor->context->name,
+                owner: $ancestor->name,
                 container: $ancestor->id,
                 origin: $definition,
             ));
@@ -115,7 +127,7 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
         // imported directly from their owners
         return !$definition instanceof ImportedDefinition
             && !$definition->isAbstract()
-            && $id !== 'service_container'
+            && !\in_array($id, self::NOT_IMPORTED_SERVICES, true)
             && !\str_starts_with($id, self::GENERATED_LOCATOR_PREFIX);
     }
 
@@ -131,6 +143,6 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
      */
     private function isExcluded(Definition $definition): bool
     {
-        return $definition->hasTag('container.excluded');
+        return $definition->hasTag(self::EXCLUDED_TAG);
     }
 }

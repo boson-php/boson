@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Boson\Component\Container;
 
 use Boson\Component\Container\Exception\InvalidContextException;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
  * Describes a named layer of services with its own lifetime
@@ -27,17 +28,13 @@ final class Context
      */
     public array $names {
         get {
-            if (isset($this->names)) {
-                return $this->names;
-            }
-
             $names = [$this->name];
 
             foreach ($this->contexts as $context) {
                 $names = [...$names, ...$context->names];
             }
 
-            return $this->names = $names;
+            return $names;
         }
     }
 
@@ -64,6 +61,13 @@ final class Context
          * @var list<Context>
          */
         public readonly array $contexts = [],
+        /**
+         * The function that sets up the container of the context
+         * before the configuration files are loaded.
+         *
+         * @var (\Closure(ContainerBuilder): void)|null
+         */
+        public readonly ?\Closure $configure = null,
     ) {
         self::namesAreUniqueOrFail($this->names);
     }

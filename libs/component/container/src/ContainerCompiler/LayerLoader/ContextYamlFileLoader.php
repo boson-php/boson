@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Container\ContainerCompiler\ContextLoaderFactory;
+namespace Boson\Component\Container\ContainerCompiler\LayerLoader;
 
 use Symfony\Component\Config\FileLocatorInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -37,11 +37,8 @@ final class ContextYamlFileLoader extends YamlFileLoader
         // @phpstan-ignore argument.type
         $path = $this->locator->locate($resource);
 
-        // The file must be tracked even if there is nothing to load from it
-        $this->container->fileExists($path);
-
         foreach ($this->slicer->slice($this->parseFile($path), $path) as $position => $section) {
-            $this->loadSection($section, SectionPath::create($path, $position));
+            $this->loadSection($section, $this->slicer->createSectionPath($path, $position));
         }
 
         return null;

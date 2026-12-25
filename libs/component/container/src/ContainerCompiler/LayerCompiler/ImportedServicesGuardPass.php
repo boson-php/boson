@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler\LayerCompiler;
 
+use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\Exception\ImportedServiceModifiedException;
-use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
-use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Compiler\AbstractRecursivePass;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 
@@ -15,23 +15,27 @@ use Symfony\Component\DependencyInjection\Reference;
  *
  * @internal this is an internal library class, please do not use it in your code
  */
-final readonly class ImportedServicesGuardPass implements CompilerPassInterface
+final class ImportedServicesGuardPass extends AbstractRecursivePass
 {
+    protected bool $skipScalars = true;
+
     public function __construct(
-        private Layer $layer,
+        private readonly Layer $layer,
     ) {}
 
-    public function process(ContainerBuilder $container): void
+    protected function processValue(mixed $value, bool $isRoot = false): mixed
     {
-        foreach ($container->getDefinitions() as $id => $definition) {
-            if ($definition instanceof ImportedDefinition) {
-                $this->serviceIsNotModifiedOrFail($definition);
+        if ($value instanceof ImportedDefinition) {
+            $this->serviceIsNotModifiedOrFail($value);
 
-                continue;
-            }
-
-            $this->serviceIsNotInheritedOrFail($id, $definition);
+            return $value;
         }
+
+        if ($value instanceof Definition) {
+            $this->serviceIsNotInheritedOrFail($value);
+        }
+
+        return parent::processValue($value, $isRoot);
     }
 
     private function serviceIsNotModifiedOrFail(ImportedDefinition $definition): void
@@ -42,7 +46,7 @@ final readonly class ImportedServicesGuardPass implements CompilerPassInterface
 
         throw ImportedServiceModifiedException::becauseServiceBelongsToAncestor(
             id: $definition->service,
-            context: $this->layer->context->name,
+            context: $this->layer->name,
             ancestor: $definition->owner,
         );
     }
@@ -51,7 +55,7 @@ final readonly class ImportedServicesGuardPass implements CompilerPassInterface
      * A service that inherits an imported one does not create a new object,
      * but receives and changes the object of the ancestor.
      */
-    private function serviceIsNotInheritedOrFail(string $id, Definition $definition): void
+    private function serviceIsNotInheritedOrFail(Definition $definition): void
     {
         $factory = $definition->getFactory();
 
@@ -59,20 +63,18 @@ final readonly class ImportedServicesGuardPass implements CompilerPassInterface
             return;
         }
 
-        $container = (string) $factory[0];
-        $owner = \array_find(
-            $this->layer->ancestors,
-            static fn(Layer $ancestor): bool => $ancestor->id === $container,
-        );
+        $owner = $this->layer->findAncestorById((string) $factory[0]);
 
         if ($owner === null) {
             return;
         }
 
         throw ImportedServiceModifiedException::becauseServiceIsInherited(
-            id: $id,
-            context: $this->layer->context->name,
-            ancestor: $owner->context->name,
+            // The identifier is always known while the definition is being processed
+            // @phpstan-ignore argument.type
+            id: $this->currentId,
+            context: $this->layer->name,
+            ancestor: $owner->name,
         );
     }
 }

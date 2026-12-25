@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Container\ContainerCompiler\LayerCompiler;
+namespace Boson\Component\Container\ContainerCompiler;
 
 use Boson\Component\Container\Context;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -20,12 +20,21 @@ final class Layer
     private const string ID_PREFIX = '.context.';
 
     /**
+     * The name of the context.
+     *
+     * @var non-empty-string
+     */
+    public string $name {
+        get => $this->context->name;
+    }
+
+    /**
      * The identifier under which descendants see the container of this layer.
      *
      * @var non-empty-string
      */
     public string $id {
-        get => self::ID_PREFIX . $this->context->name;
+        get => self::ID_PREFIX . $this->name;
     }
 
     public readonly ContainerBuilder $container;
@@ -63,25 +72,42 @@ final class Layer
     }
 
     /**
+     * The list that contains this layer and all layers nested in it.
+     *
+     * @var non-empty-list<Layer>
+     */
+    public array $tree {
+        get => [$this, ...$this->descendants];
+    }
+
+    /**
      * The list of direct descendants.
      *
      * @var list<Layer>
      */
     public readonly array $children;
 
-    /**
-     * @param array<non-empty-string, ContainerBuilder> $containers the containers
-     *        of the whole tree, indexed by the context name
-     */
     public function __construct(
         public readonly Context $context,
-        array $containers,
-        private readonly ?self $parent = null,
+        public readonly ?self $parent = null,
     ) {
-        $this->container = $containers[$context->name];
-        $this->children = \array_map(
-            fn(Context $child): self => new self($child, $containers, $this),
-            $context->contexts,
-        );
+        $this->container = new ContainerBuilder();
+
+        $children = [];
+
+        foreach ($context->contexts as $child) {
+            $children[] = new self($child, $this);
+        }
+
+        $this->children = $children;
+    }
+
+    /**
+     * Returns the ancestor with the given identifier of the container, or
+     * {@see null} in case of the layer has no such ancestor.
+     */
+    public function findAncestorById(string $id): ?self
+    {
+        return \array_find($this->ancestors, static fn(self $ancestor): bool => $ancestor->id === $id);
     }
 }
