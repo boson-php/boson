@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\ContainerCompiler\LayerLoader;
 
-use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextLoaderFactory;
-use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextYamlFileLoader;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\LayerFileLoaderFactory;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\LayerYamlFileLoader;
 use Boson\Component\Container\Tests\Stub\ServiceExtension;
 use Boson\Component\Container\Tests\Stub\TestingConfig;
 use Symfony\Component\Config\Exception\FileLoaderImportCircularReferenceException;
@@ -22,10 +22,10 @@ use Testo\Expect;
 use Testo\Test;
 
 #[Test]
-#[Covers(ContextYamlFileLoader::class)]
-final class ContextYamlFileLoaderTest
+#[Covers(LayerYamlFileLoader::class)]
+final class LayerYamlFileLoaderTest
 {
-    public function testFileWithoutContextsIsLoadedLikeInSymfony(): void
+    public function testFileWithoutLayersIsLoadedLikeInSymfony(): void
     {
         $config = new TestingConfig(['services.yaml' => <<<'YAML'
             parameters: { name: value }
@@ -43,23 +43,23 @@ final class ContextYamlFileLoaderTest
         new YamlFileLoader($expected, new FileLocator(), 'dev')
             ->load($config->directory . '/services.yaml');
 
-        $actual = $config->load('dev')['app'];
+        $actual = $config->load('dev')['root'];
 
         Assert::equals($actual->getDefinitions(), $expected->getDefinitions());
         Assert::same($actual->getParameter('name'), 'value');
     }
 
-    public function testInstanceofOfContext(): void
+    public function testInstanceofOfLayer(): void
     {
         $containers = new TestingConfig(['services.yaml' => <<<'YAML'
             services: { a: { class: ArrayObject } }
-            ctx@window:
+            layer@window:
                 services:
                     _instanceof: { ArrayObject: { tags: [tag] } }
                     b: { class: ArrayObject }
             YAML])->load();
 
-        Assert::same($containers['app']->getDefinition('a')->getInstanceofConditionals(), []);
+        Assert::same($containers['root']->getDefinition('a')->getInstanceofConditionals(), []);
         Assert::same(\array_keys($containers['window']->getDefinition('b')->getInstanceofConditionals()), ['ArrayObject']);
     }
 
@@ -68,13 +68,13 @@ final class ContextYamlFileLoaderTest
         $service = 'services: { %s: { class: ArrayObject, arguments: [!service { class: stdClass, tags: [%s] }] } }';
         $containers = new TestingConfig(['services.yaml' => \implode("\n", [
             \sprintf($service, 'a', 'a'),
-            'when@dev: { ' . \sprintf($service, 'b', 'b') . ', ctx@window: { ' . \sprintf($service, 'c', 'c') . ' } }',
+            'when@dev: { ' . \sprintf($service, 'b', 'b') . ', layer@window: { ' . \sprintf($service, 'c', 'c') . ' } }',
         ])])->load('dev');
 
-        $argument = (string) $containers['app']->getDefinition('a')->getArgument(0);
+        $argument = (string) $containers['root']->getDefinition('a')->getArgument(0);
 
-        Assert::true($containers['app']->getDefinition($argument)->hasTag('a'));
-        Assert::same(\array_intersect(TestingConfig::getServiceIds($containers['app']), TestingConfig::getServiceIds($containers['window'])), []);
+        Assert::true($containers['root']->getDefinition($argument)->hasTag('a'));
+        Assert::same(\array_intersect(TestingConfig::getServiceIds($containers['root']), TestingConfig::getServiceIds($containers['window'])), []);
     }
 
     public function testAnonymousServicesOfSharedFileDoNotReplaceEachOther(): void
@@ -82,8 +82,8 @@ final class ContextYamlFileLoaderTest
         $containers = new TestingConfig([
             'services.yaml' => <<<'YAML'
                 imports: [nested.yaml]
-                ctx@window: { imports: [nested.yaml] }
-                ctx@webview: { imports: [nested.yaml] }
+                layer@window: { imports: [nested.yaml] }
+                layer@webview: { imports: [nested.yaml] }
                 YAML,
             'nested.yaml' => 'services: { a: { class: ArrayObject, arguments: [!service { class: stdClass }] } }',
         ])->load();
@@ -97,14 +97,14 @@ final class ContextYamlFileLoaderTest
         Assert::count(\array_unique($ids), 3);
     }
 
-    public function testExtensionOfContext(): void
+    public function testExtensionOfLayer(): void
     {
-        $config = new TestingConfig(['services.yaml' => 'ctx@window: { stub: { key: 1 }, when@dev: { stub: { key: 2 } } }']);
+        $config = new TestingConfig(['services.yaml' => 'layer@window: { stub: { key: 1 }, when@dev: { stub: { key: 2 } } }']);
         $container = new ContainerBuilder();
         $container->registerExtension(new ServiceExtension());
 
-        new ContextLoaderFactory('dev')
-            ->createLoader($config->context, 'window', $container)
+        new LayerFileLoaderFactory('dev')
+            ->createLoader($config->root, 'window', $container)
             ->load($config->directory . '/services.yaml');
 
         Assert::same($container->getExtensionConfig('stub'), [['key' => 1], ['key' => 2]]);
@@ -128,7 +128,7 @@ final class ContextYamlFileLoaderTest
     }
 
     #[DataSet(['when@dev: { imports: [nested.yaml] }'])]
-    #[DataSet(['ctx@window: { imports: [nested.yaml] }'])]
+    #[DataSet(['layer@window: { imports: [nested.yaml] }'])]
     public function testCircularImport(string $content): never
     {
         Expect::exception(FileLoaderImportCircularReferenceException::class);

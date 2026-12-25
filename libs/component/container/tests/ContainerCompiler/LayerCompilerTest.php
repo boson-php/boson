@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\ContainerCompiler;
 
+use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler;
+use Boson\Component\Container\ContainerCompiler\LayerDeclaration;
+use Boson\Component\Container\Exception\UnavailableServiceException;
 use Boson\Component\Container\Tests\Stub\Holder;
 use Boson\Component\Container\Tests\Stub\Page;
 use Boson\Component\Container\Tests\Stub\Service;
@@ -28,14 +31,14 @@ final class LayerCompilerTest
     public function testAncestorServiceIsTheSameInAllLayers(): void
     {
         $layers = TestingLayers::createWithPage();
-        $layers->app->getDefinition(Service::class)->setPublic(true);
+        $layers->root->getDefinition(Service::class)->setPublic(true);
         $layers->compile();
 
-        $app = $layers->createApp();
-        $window = $layers->createWindow($app);
-        $webview = $layers->createWebView($app, $window);
+        $root = $layers->factory->root;
+        $window = $layers->createWindow();
+        $webview = $layers->createWebView($window);
 
-        $service = $app->get(Service::class);
+        $service = $root->get(Service::class);
 
         Assert::same($window->get(Title::class)->service, $service);
         Assert::same($webview->get(Page::class)->service, $service);
@@ -47,11 +50,11 @@ final class LayerCompilerTest
     {
         $layers = TestingLayers::createWithPage()->compile();
 
-        $app = $layers->createApp();
-        $window1 = $layers->createWindow($app);
-        $window2 = $layers->createWindow($app);
-        $webview1 = $layers->createWebView($app, $window1);
-        $webview2 = $layers->createWebView($app, $window1);
+        $root = $layers->factory->root;
+        $window1 = $layers->createWindow();
+        $window2 = $layers->createWindow();
+        $webview1 = $layers->createWebView($window1);
+        $webview2 = $layers->createWebView($window1);
 
         $title = $window1->get(Title::class);
 
@@ -68,9 +71,9 @@ final class LayerCompilerTest
         // The object cannot be created by the container itself
         Assert::true($layers->window->getDefinition(Window::class)->isSynthetic());
 
-        $app = $layers->createApp();
-        $window = $layers->createWindow($app);
-        $webview = $layers->createWebView($app, $window);
+        $root = $layers->factory->root;
+        $window = $layers->createWindow();
+        $webview = $layers->createWebView($window);
 
         Assert::same($webview->get(Page::class)->window, $window->get(Window::class));
     }
@@ -78,22 +81,22 @@ final class LayerCompilerTest
     public function testUnusedPrivateServiceIsRemoved(): void
     {
         $layers = TestingLayers::createWithPage();
-        $layers->app->register('unused', Holder::class);
+        $layers->root->register('unused', Holder::class);
         $layers->compile();
 
-        Assert::false($layers->app->has('unused'));
+        Assert::false($layers->root->has('unused'));
         Assert::false($layers->window->has('unused'));
     }
 
     public function testNonSharedAncestorServiceStaysNonShared(): void
     {
         $layers = new TestingLayers();
-        $layers->app->register('service', Service::class)
+        $layers->root->register('service', Service::class)
             ->setShared(false)
             ->setPublic(true);
         $layers->compile();
 
-        $window = $layers->createWindow($layers->createApp());
+        $window = $layers->createWindow();
 
         Assert::notSame($window->get('service'), $window->get('service'));
     }
@@ -101,26 +104,26 @@ final class LayerCompilerTest
     public function testLazyServices(): void
     {
         $layers = new TestingLayers();
-        $layers->app->register('lazy.app', \ArrayObject::class)->setLazy(true);
+        $layers->root->register('lazy.root', \ArrayObject::class)->setLazy(true);
         $layers->window->register('lazy.window', \ArrayObject::class)->setLazy(true);
         $layers->window->register('holder', Holder::class)
-            ->setArguments([[new Reference('lazy.app'), new Reference('lazy.window')]])
+            ->setArguments([[new Reference('lazy.root'), new Reference('lazy.window')]])
             ->setPublic(true);
         $layers->compile();
 
-        $app = $layers->createApp();
-        [$fromApp, $fromWindow] = $layers->createWindow($app)->get('holder')->value;
+        $root = $layers->factory->root;
+        [$fromRoot, $fromWindow] = $layers->createWindow()->get('holder')->value;
 
-        Assert::same($fromApp, $app->get('lazy.app'));
-        Assert::count($fromApp, 0);
+        Assert::same($fromRoot, $root->get('lazy.root'));
+        Assert::count($fromRoot, 0);
         Assert::count($fromWindow, 0);
     }
 
     public function testLateCompilerPassOfAncestorIsAppliedBeforeDescendants(): void
     {
         $layers = new TestingLayers();
-        $layers->app->register('holder', Holder::class)->setPublic(true);
-        $layers->app->addCompilerPass(new class implements CompilerPassInterface {
+        $layers->root->register('holder', Holder::class)->setPublic(true);
+        $layers->root->addCompilerPass(new class implements CompilerPassInterface {
             public function process(ContainerBuilder $container): void
             {
                 $container->register('late', Service::class);
@@ -131,20 +134,73 @@ final class LayerCompilerTest
             ->setPublic(true);
         $layers->compile();
 
-        $app = $layers->createApp();
+        $root = $layers->factory->root;
 
-        Assert::same($layers->createWindow($app)->get('window.holder')->value, $app->get('late'));
+        Assert::same($layers->createWindow()->get('window.holder')->value, $root->get('late'));
     }
 
     public function testServiceDependsOnDescendant(): never
     {
-        Expect::exception(ServiceNotFoundException::class);
+        Expect::exception(UnavailableServiceException::class)
+            ->withMessageContaining('The "root" layer uses the service "dependency" of the "window" layer');
 
         $layers = new TestingLayers();
-        $layers->app->register('consumer', Holder::class)
+        $layers->root->register('consumer', Holder::class)
             ->setArguments([new Reference('dependency')])
             ->setPublic(true);
         $layers->window->register('dependency', Service::class);
+        // The nested layers see the service too, but do not own it
+        $layers->webview->register('another.consumer', Holder::class)
+            ->setArguments([new Reference('dependency')])
+            ->setPublic(true);
+        $layers->compile();
+    }
+
+    public function testServiceDependsOnSibling(): never
+    {
+        Expect::exception(UnavailableServiceException::class)
+            ->withMessageContaining('The "second" layer uses the service "dependency" of the "first" layer');
+
+        $root = new Layer(new LayerDeclaration('root', children: [
+            new LayerDeclaration('first'),
+            new LayerDeclaration('second'),
+        ]));
+        [$first, $second] = $root->children;
+        $first->container->register('dependency', Service::class);
+        $second->container->register('consumer', Holder::class)
+            ->setArguments([new Reference('dependency')])
+            ->setPublic(true);
+
+        new LayerCompiler()->compile($root);
+    }
+
+    public function testServiceRemovedByCompilerPassIsReportedBySymfony(): never
+    {
+        Expect::exception(ServiceNotFoundException::class);
+
+        $layers = new TestingLayers();
+        $layers->window->register('dependency', Service::class);
+        $layers->window->register('consumer', Holder::class)
+            ->setArguments([new Reference('dependency')])
+            ->setPublic(true);
+        $layers->window->addCompilerPass(new class implements CompilerPassInterface {
+            public function process(ContainerBuilder $container): void
+            {
+                $container->removeDefinition('dependency');
+            }
+        });
+        $layers->compile();
+    }
+
+    public function testUnknownServiceIsReportedBySymfony(): never
+    {
+        Expect::exception(ServiceNotFoundException::class);
+
+        $layers = new TestingLayers();
+        $layers->root->register('dependency', Service::class)->setAbstract(true);
+        $layers->window->register('consumer', Holder::class)
+            ->setArguments([new Reference('dependency')])
+            ->setPublic(true);
         $layers->compile();
     }
 }

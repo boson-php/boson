@@ -4,4 +4,9 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\Stub;
 
-final class Window {}
+use Boson\Component\Container\LayeredContainer;
+
+final class Window
+{
+    public LayeredContainer $container;
+}

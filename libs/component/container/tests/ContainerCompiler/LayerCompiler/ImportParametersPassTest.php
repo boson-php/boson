@@ -18,17 +18,16 @@ final class ImportParametersPassTest
     public function testParametersOfAncestor(): void
     {
         $layers = new TestingLayers();
-        $layers->app->setParameter('env', 'from-%env(BOSON_CONTAINER_TEST)%');
-        $layers->app->setParameter('escaped', '100%% of %%own%%');
-        $layers->app->setParameter('own', 'app');
+        $layers->root->setParameter('env', 'from-%env(BOSON_CONTAINER_TEST)%');
+        $layers->root->setParameter('escaped', '100%% of %%own%%');
+        $layers->root->setParameter('own', 'root');
         $layers->window->setParameter('own', 'window');
         $layers->webview->register('holder', Holder::class)
             ->setArguments([['%env%', '%escaped%', '%own%']])
             ->setPublic(true);
         $layers->compile();
 
-        $app = $layers->createApp();
-        $webview = $layers->createWebView($app, $layers->createWindow($app));
+        $webview = $layers->createWebView($layers->createWindow());
 
         $_ENV['BOSON_CONTAINER_TEST'] = 'value';
 
@@ -38,6 +37,6 @@ final class ImportParametersPassTest
             unset($_ENV['BOSON_CONTAINER_TEST']);
         }
 
-        Assert::same($app->getParameter('own'), 'app');
+        Assert::same($layers->root->getParameter('own'), 'root');
     }
 }

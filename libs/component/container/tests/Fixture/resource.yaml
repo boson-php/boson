@@ -1,4 +1,4 @@
-ctx@window:
+layer@window:
   services:
     Boson\Component\Container\Tests\Stub\:
       resource: '../Stub/'

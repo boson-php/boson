@@ -25,10 +25,10 @@ final class ImportedServicesGuardPassTest
     public function testCompilerPassModifiesAncestorService(): never
     {
         Expect::exception(ImportedServiceModifiedException::class)
-            ->withMessageContaining('belongs to the "app" context and cannot be modified by the "window"');
+            ->withMessageContaining('belongs to the "root" layer and cannot be modified by the "window"');
 
         $layers = new TestingLayers();
-        $layers->app->register('holder', Holder::class)->setPublic(true);
+        $layers->root->register('holder', Holder::class)->setPublic(true);
         $layers->window->addCompilerPass(new class implements CompilerPassInterface {
             public function process(ContainerBuilder $container): void
             {
@@ -57,7 +57,7 @@ final class ImportedServicesGuardPassTest
         Expect::exception(ImportedServiceModifiedException::class);
 
         $layers = new TestingLayers();
-        $layers->app->register('holder', Holder::class)->setPublic(true);
+        $layers->root->register('holder', Holder::class)->setPublic(true);
         $layers->window->addCompilerPass(new class ($modify) implements CompilerPassInterface {
             public function __construct(
                 private \Closure $modify,
@@ -75,10 +75,10 @@ final class ImportedServicesGuardPassTest
     {
         Expect::exception(ImportedServiceModifiedException::class)
             ->withMessageContaining('"child"')
-            ->withMessageContaining('"app"');
+            ->withMessageContaining('"root"');
 
         $layers = new TestingLayers();
-        $layers->app->register('base', Holder::class)->setPublic(true);
+        $layers->root->register('base', Holder::class)->setPublic(true);
         $layers->window->registerChild('child', 'base')
             ->addMethodCall('set', [42])
             ->setPublic(true);
@@ -91,7 +91,7 @@ final class ImportedServicesGuardPassTest
             ->withMessageContaining('"holder"');
 
         $layers = new TestingLayers();
-        $layers->app->register('base', Holder::class)->setPublic(true);
+        $layers->root->register('base', Holder::class)->setPublic(true);
         $layers->window->register('holder', Holder::class)
             ->setArguments([new ChildDefinition('base')->addMethodCall('set', [42])])
             ->setPublic(true);

@@ -26,7 +26,7 @@ final class RestoreAutoconfigurationPassTest
     public function testAttributeOfAncestorService(bool $isAutoconfigured, string $index): void
     {
         $layers = new TestingLayers();
-        $layers->app->register('service', IndexedService::class)
+        $layers->root->register('service', IndexedService::class)
             ->setAutoconfigured($isAutoconfigured)
             ->addTag('tag');
         $layers->window->register('holder', Holder::class)
@@ -34,9 +34,9 @@ final class RestoreAutoconfigurationPassTest
             ->setPublic(true);
         $layers->compile();
 
-        $services = $layers->createWindow($layers->createApp())->get('holder')->value;
+        $window = $layers->createWindow();
 
-        Assert::same(\array_keys(\iterator_to_array($services)), [$index]);
+        Assert::same(\array_keys(\iterator_to_array($window->get('holder')->value)), [$index]);
     }
 
     public function testAttributeIsAvailableInCompilerPassOfTheLayer(): void
@@ -56,7 +56,7 @@ final class RestoreAutoconfigurationPassTest
         };
 
         $layers = new TestingLayers();
-        $layers->app->register('service', IndexedService::class)
+        $layers->root->register('service', IndexedService::class)
             ->setAutoconfigured(true)
             ->addTag('tag');
         $layers->window->addCompilerPass($pass);

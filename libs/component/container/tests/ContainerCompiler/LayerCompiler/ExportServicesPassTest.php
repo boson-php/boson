@@ -21,31 +21,31 @@ final class ExportServicesPassTest
     public function testServiceUsedByGrandchildOnlyIsExported(): void
     {
         $layers = new TestingLayers();
-        $layers->app->register('service', Service::class);
+        $layers->root->register('service', Service::class);
         $layers->webview->register('holder', Holder::class)
             ->setArguments([new Reference('service')])
             ->setPublic(true);
         $layers->compile();
 
-        $app = $layers->createApp();
-        $webview = $layers->createWebView($app, $layers->createWindow($app));
+        $root = $layers->factory->root;
+        $webview = $layers->createWebView($layers->createWindow());
 
-        Assert::same($webview->get('holder')->value, $app->get('service'));
+        Assert::same($webview->get('holder')->value, $root->get('service'));
         Assert::false($layers->window->has('service'));
     }
 
     public function testServiceUsedByGrandchildInExpressionOnlyIsExported(): void
     {
         $layers = new TestingLayers();
-        $layers->app->register('service', Service::class);
+        $layers->root->register('service', Service::class);
         $layers->webview->register('holder', Holder::class)
             ->setArguments([new Expression('service("service")')])
             ->setPublic(true);
         $layers->compile();
 
-        $app = $layers->createApp();
-        $webview = $layers->createWebView($app, $layers->createWindow($app));
+        $root = $layers->factory->root;
+        $webview = $layers->createWebView($layers->createWindow());
 
-        Assert::same($webview->get('holder')->value, $app->get('service'));
+        Assert::same($webview->get('holder')->value, $root->get('service'));
     }
 }

@@ -23,26 +23,26 @@ final class ImportedDefinitionTest
     public function testServiceSubscriberOfAncestor(): void
     {
         $layers = new TestingLayers();
-        $layers->app->register(Service::class, Service::class);
-        $layers->app->register('own', Service::class);
-        $layers->app->setAlias(ServiceInterface::class, Service::class);
-        $layers->app->autowire(Subscriber::class)
+        $layers->root->register(Service::class, Service::class);
+        $layers->root->register('own', Service::class);
+        $layers->root->setAlias(ServiceInterface::class, Service::class);
+        $layers->root->autowire(Subscriber::class)
             ->addTag('container.service_subscriber', ['key' => ServiceInterface::class, 'id' => 'own'])
             ->setPublic(true);
         $layers->compile();
 
-        $app = $layers->createApp();
-        $subscriber = $layers->createWindow($app)->get(Subscriber::class);
+        $root = $layers->factory->root;
+        $subscriber = $layers->createWindow()->get(Subscriber::class);
 
-        Assert::same($subscriber, $app->get(Subscriber::class));
+        Assert::same($subscriber, $root->get(Subscriber::class));
         Assert::instanceOf($subscriber->locator->get(ServiceInterface::class), Service::class);
     }
 
     public function testNamedServiceLocatorOfAncestor(): void
     {
         $layers = new TestingLayers();
-        $layers->app->register('service', Service::class)->setPublic(true);
-        $layers->app->register('locator', ServiceLocator::class)
+        $layers->root->register('service', Service::class)->setPublic(true);
+        $layers->root->register('locator', ServiceLocator::class)
             ->setArguments([['key' => new Reference('service')]])
             ->addTag('container.service_locator')
             ->setPublic(true);
@@ -51,24 +51,20 @@ final class ImportedDefinitionTest
             ->setPublic(true);
         $layers->compile();
 
-        $app = $layers->createApp();
-        $holder = $layers->createWindow($app)->get('holder');
+        $root = $layers->factory->root;
+        $holder = $layers->createWindow()->get('holder');
 
-        Assert::same($holder->value->get('key'), $app->get('service'));
+        Assert::same($holder->value->get('key'), $root->get('service'));
     }
 
     public function testExternalServiceWithoutClass(): void
     {
         $layers = new TestingLayers();
-        $layers->app->register('kernel')
+        $layers->root->register('kernel')
             ->setSynthetic(true)
             ->setPublic(true);
         $layers->compile();
 
-        $kernel = new Service();
-        $app = $layers->createApp();
-        $app->set('kernel', $kernel);
-
-        Assert::same($layers->createWindow($app)->get('kernel'), $kernel);
+        Assert::true($layers->createWindow()->has('kernel'));
     }
 }

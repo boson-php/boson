@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\Stub;
 
-use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextLoaderFactory;
-use Boson\Component\Container\Context;
+use Boson\Component\Container\ContainerCompiler\LayerDeclaration;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\LayerFileLoaderFactory;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * Configuration files loaded into the "app", "window" and "webview" layers.
+ * Configuration files loaded into the "root", "window" and "webview" layers.
  */
 final readonly class TestingConfig
 {
-    public Context $context;
+    public LayerDeclaration $root;
 
     /**
      * @var non-empty-string
@@ -27,8 +27,8 @@ final readonly class TestingConfig
     public function __construct(
         private array $files,
     ) {
-        $this->context = new Context('app', contexts: [
-            new Context('window', contexts: [new Context('webview')]),
+        $this->root = new LayerDeclaration('root', children: [
+            new LayerDeclaration('window', children: [new LayerDeclaration('webview')]),
         ]);
 
         $this->directory = \sys_get_temp_dir() . '/boson-container-' . \bin2hex(\random_bytes(8));
@@ -49,13 +49,13 @@ final readonly class TestingConfig
      */
     public function load(?string $environment = null): array
     {
-        $factory = new ContextLoaderFactory($environment);
+        $factory = new LayerFileLoaderFactory($environment);
         $containers = [];
 
-        foreach ($this->context->names as $name) {
+        foreach ($this->root->names as $name) {
             $containers[$name] = new ContainerBuilder();
 
-            $factory->createLoader($this->context, $name, $containers[$name])
+            $factory->createLoader($this->root, $name, $containers[$name])
                 ->load($this->directory . '/' . \array_key_first($this->files));
         }
 

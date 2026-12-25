@@ -6,8 +6,9 @@ namespace Boson\Component\Container\Tests\ContainerCompiler;
 
 use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler;
+use Boson\Component\Container\ContainerCompiler\LayerDeclaration;
 use Boson\Component\Container\ContainerCompiler\LayerDumper;
-use Boson\Component\Container\Context;
+use Boson\Component\Container\Tests\Stub\Holder;
 use Boson\Component\Container\Tests\Stub\TestingConfig;
 use Testo\Assert;
 use Testo\Codecov\Covers;
@@ -17,17 +18,15 @@ use Testo\Test;
 #[Covers(LayerDumper::class)]
 final class LayerDumperTest
 {
-    public function testClassesOfLayers(): void
+    public function testNameOfLayerIsNotSuitableForClass(): void
     {
-        $layer = new Layer(new Context('app', contexts: [new Context('my-window')]));
+        $layer = new Layer(new LayerDeclaration('root', children: [new LayerDeclaration('my-window')]));
         new LayerCompiler()->compile($layer);
 
-        $containers = new LayerDumper('Test')->dump($layer, 'Generated');
+        $factory = eval(new LayerDumper('Test')->dump($layer, 'Generated'));
 
-        eval($containers->code);
-
-        Assert::same($containers->classes, ['app' => 'Generated\Test0', 'my-window' => 'Generated\Test1']);
-        Assert::true(new $containers->classes['my-window']()->isCompiled());
+        Assert::same($factory->create('my-window')->name, 'my-window');
+        Assert::true(\class_exists('Generated\Test1', false));
     }
 
     public function testCodeIsRelocatable(): void
@@ -38,17 +37,19 @@ final class LayerDumperTest
         $directory = \realpath($config->directory) . \DIRECTORY_SEPARATOR;
         $pathname = $directory . 'target/var/container.php';
 
-        $layer = new Layer(new Context('app'));
+        $layer = new Layer(new LayerDeclaration('root'));
         $layer->container->setParameter('path', $directory . 'source/public');
+        $layer->container->register('holder', Holder::class)
+            ->setArguments(['%path%'])
+            ->setPublic(true);
         new LayerCompiler()->compile($layer);
 
-        $containers = new LayerDumper()
-            ->dump($layer, 'Relocated', $directory . 'source/var/container.php');
+        $code = new LayerDumper()->dump($layer, 'Relocated', $directory . 'source/var/container.php');
 
-        \file_put_contents($pathname, '<?php' . $containers->code);
+        \file_put_contents($pathname, '<?php' . $code);
 
-        require $pathname;
+        $factory = require $pathname;
 
-        Assert::same(new $containers->classes['app']()->getParameter('path'), $directory . 'target/public');
+        Assert::same($factory->root->get('holder')->value, $directory . 'target/public');
     }
 }

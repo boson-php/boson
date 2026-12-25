@@ -7,7 +7,7 @@ namespace Boson\Component\Container\Tests\ContainerCompiler\LayerCompiler;
 use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler\CompileDescendantsPass;
-use Boson\Component\Container\Context;
+use Boson\Component\Container\ContainerCompiler\LayerDeclaration;
 use Boson\Component\Container\Tests\Stub\Holder;
 use Boson\Component\Container\Tests\Stub\Service;
 use Symfony\Component\DependencyInjection\Reference;
@@ -21,14 +21,14 @@ final class CompileDescendantsPassTest
 {
     public function testVisibilityDoesNotDependOnTheOrderOfSiblings(): void
     {
-        $app = new Layer(new Context('app', contexts: [
-            new Context('one', contexts: [new Context('nested')]),
-            new Context('two'),
+        $root = new Layer(new LayerDeclaration('root', children: [
+            new LayerDeclaration('one', children: [new LayerDeclaration('nested')]),
+            new LayerDeclaration('two'),
         ]));
 
-        [$one, $nested, $two] = $app->descendants;
+        [$one, $nested, $two] = $root->descendants;
 
-        $app->container->register('service', Service::class);
+        $root->container->register('service', Service::class);
 
         foreach ([$one, $nested] as $layer) {
             $layer->container->register('holder.' . $layer->name, Holder::class)
@@ -36,9 +36,9 @@ final class CompileDescendantsPassTest
                 ->setPublic(true);
         }
 
-        new LayerCompiler()->compile($app);
+        new LayerCompiler()->compile($root);
 
-        Assert::true($app->container->getDefinition('service')->isPublic());
+        Assert::true($root->container->getDefinition('service')->isPublic());
         Assert::false($two->container->has('service'));
     }
 }

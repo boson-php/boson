@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\ContainerCompiler;
 
+use Boson\Component\Container\ContainerCompiler\LayerDeclaration;
 use Boson\Component\Container\ContainerCompiler\LayerLoader;
-use Boson\Component\Container\Context;
 use Boson\Component\Container\Tests\Stub\Holder;
 use Boson\Component\Container\Tests\Stub\TestingConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -21,20 +21,20 @@ final class LayerLoaderTest
     {
         $config = new TestingConfig(['services.yaml' => <<<'YAML'
             parameters: { file: '%directory%/{Holder}.php', variable: '%env(NAME)%' }
-            ctx@window:
+            layer@window:
                 services:
                     Boson\Component\Container\Tests\Stub\: { resource: '%file%' }
             YAML]);
 
-        $context = new Context(
-            name: 'app',
-            contexts: [new Context('window')],
+        $layer = new LayerDeclaration(
+            name: 'root',
+            children: [new LayerDeclaration('window')],
             configure: static function (ContainerBuilder $container): void {
                 $container->setParameter('directory', \dirname(__DIR__) . '/Stub');
             },
         );
 
-        [$window] = new LayerLoader()->load($context, [$config->directory . '/services.yaml'])->descendants;
+        [$window] = new LayerLoader()->load($layer, [$config->directory . '/services.yaml'])->descendants;
 
         Assert::true($window->container->hasDefinition(Holder::class));
         // The variable is resolved by the layer that uses it
@@ -46,10 +46,10 @@ final class LayerLoaderTest
         $config = new TestingConfig(['services.yaml' => '']);
         $actual = [];
 
-        $layer = new LayerLoader()->load(new Context('app', contexts: [
-            new Context(
+        $layer = new LayerLoader()->load(new LayerDeclaration('root', children: [
+            new LayerDeclaration(
                 name: 'window',
-                contexts: [new Context('webview')],
+                children: [new LayerDeclaration('webview')],
                 configure: static function (ContainerBuilder $container) use (&$actual): void {
                     $actual[] = $container;
                 },
@@ -62,7 +62,7 @@ final class LayerLoaderTest
     public function testFilesAreNotMonitoredForChanges(): void
     {
         $config = new TestingConfig(['services.yaml' => '']);
-        $layer = new LayerLoader()->load(new Context('app'), [$config->directory . '/services.yaml']);
+        $layer = new LayerLoader()->load(new LayerDeclaration('root'), [$config->directory . '/services.yaml']);
 
         Assert::false($layer->container->isTrackingResources());
     }
@@ -75,7 +75,7 @@ final class LayerLoaderTest
         ]);
 
         $layer = new LayerLoader()
-            ->load(new Context('app'), [$config->directory . '/a.yaml', $config->directory . '/b.yaml']);
+            ->load(new LayerDeclaration('root'), [$config->directory . '/a.yaml', $config->directory . '/b.yaml']);
 
         Assert::same($layer->container->getParameterBag()->all(), ['a' => 1, 'common' => 'b', 'b' => 2]);
     }

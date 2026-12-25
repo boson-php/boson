@@ -40,6 +40,6 @@ final class ConfigSectionTest
             ->inherit(new ConfigSection(['services' => $parent, 'parameters' => ['name' => 'parent']], null));
 
         Assert::same($section->content, ['services' => $expected, 'parameters' => ['name' => 'own']]);
-        Assert::same($section->context, 'window');
+        Assert::same($section->layer, 'window');
     }
 }

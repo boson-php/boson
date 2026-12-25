@@ -36,17 +36,17 @@ final class ConfigFunctionTest
 
     public static function getParameters(): iterable
     {
-        yield 'context' => [static fn(string $context) => null, true];
-        yield 'nullable context' => [static fn(?string $context) => null, true];
+        yield 'layer' => [static fn(string $layer) => null, true];
+        yield 'nullable layer' => [static fn(?string $layer) => null, true];
         yield 'another name' => [static fn(string $env) => null, false];
-        yield 'another type' => [static fn(?ContainerBuilder $context) => null, false];
-        yield 'without type' => [static fn($context) => null, false];
+        yield 'another type' => [static fn(?ContainerBuilder $layer) => null, false];
+        yield 'without type' => [static fn($layer) => null, false];
     }
 
     #[DataProvider('getParameters')]
-    public function testContextIsRecognizedByTypeAndName(\Closure $function, bool $isContextAware): void
+    public function testLayerIsRecognizedByTypeAndName(\Closure $function, bool $isLayerAware): void
     {
-        Assert::same(new ConfigFunction($function, 'file.php')->isContextAware, $isContextAware);
+        Assert::same(new ConfigFunction($function, 'file.php')->isLayerAware, $isLayerAware);
     }
 
     public function testArgumentsArePassedByTypeAndName(): void
@@ -54,8 +54,8 @@ final class ConfigFunctionTest
         $container = new ContainerBuilder();
         $actual = [];
 
-        new ConfigFunction(static function (?string $env, ?ContainerBuilder $context) use (&$actual): void {
-            $actual = [$env, $context];
+        new ConfigFunction(static function (?string $env, ?ContainerBuilder $layer) use (&$actual): void {
+            $actual = [$env, $layer];
         }, 'file.php')->call([
             ContainerBuilder::class => $container,
             ConfigFunction::ENVIRONMENT_PARAMETER => 'dev',

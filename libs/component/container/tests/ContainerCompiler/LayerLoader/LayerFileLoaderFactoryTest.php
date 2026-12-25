@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\ContainerCompiler\LayerLoader;
 
-use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextLoaderFactory;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\LayerFileLoaderFactory;
 use Boson\Component\Container\Tests\Stub\DevService;
 use Boson\Component\Container\Tests\Stub\Holder;
 use Boson\Component\Container\Tests\Stub\Service;
@@ -20,56 +20,56 @@ use Testo\Data\DataSet;
 use Testo\Test;
 
 #[Test]
-#[Covers(ContextLoaderFactory::class)]
-final class ContextLoaderFactoryTest
+#[Covers(LayerFileLoaderFactory::class)]
+final class LayerFileLoaderFactoryTest
 {
     public static function getEqualFiles(): iterable
     {
         yield 'yaml' => ['services.yaml', <<<'YAML'
-            parameters: { name: app }
+            parameters: { name: root }
             services: { a: { class: stdClass } }
-            ctx@window:
+            layer@window:
                 parameters: { name: window }
                 services: { b: { class: stdClass } }
-            ctx@webview:
+            layer@webview:
                 services: { c: { class: stdClass } }
             YAML];
 
         yield 'php array' => ['services.php', <<<'PHP'
             <?php
             return [
-                'parameters' => ['name' => 'app'],
+                'parameters' => ['name' => 'root'],
                 'services' => ['a' => ['class' => 'stdClass']],
-                'ctx@window' => [
+                'layer@window' => [
                     'parameters' => ['name' => 'window'],
                     'services' => ['b' => ['class' => 'stdClass']],
                 ],
-                'ctx@webview' => ['services' => ['c' => ['class' => 'stdClass']]],
+                'layer@webview' => ['services' => ['c' => ['class' => 'stdClass']]],
             ];
             PHP];
 
         yield 'php function' => ['services.php', <<<'PHP'
             <?php
             use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
-            return static function (ContainerConfigurator $container, string $context): void {
-                if ($context !== 'webview') {
-                    $container->parameters()->set('name', $context);
+            return static function (ContainerConfigurator $container, string $layer): void {
+                if ($layer !== 'webview') {
+                    $container->parameters()->set('name', $layer);
                 }
-                $id = ['app' => 'a', 'window' => 'b', 'webview' => 'c'][$context];
+                $id = ['root' => 'a', 'window' => 'b', 'webview' => 'c'][$layer];
                 $container->services()->set($id, 'stdClass');
             };
             PHP];
     }
 
     #[DataProvider('getEqualFiles')]
-    public function testEachContextReceivesItsOwnPart(string $name, string $content): void
+    public function testEachLayerReceivesItsOwnPart(string $name, string $content): void
     {
         $containers = new TestingConfig([$name => $content])->load();
 
-        Assert::same(TestingConfig::getServiceIds($containers['app']), ['a']);
+        Assert::same(TestingConfig::getServiceIds($containers['root']), ['a']);
         Assert::same(TestingConfig::getServiceIds($containers['window']), ['b']);
         Assert::same(TestingConfig::getServiceIds($containers['webview']), ['c']);
-        Assert::same($containers['app']->getParameter('name'), 'app');
+        Assert::same($containers['root']->getParameter('name'), 'root');
         Assert::same($containers['window']->getParameter('name'), 'window');
         Assert::false($containers['webview']->hasParameter('name'));
     }
@@ -78,24 +78,24 @@ final class ContextLoaderFactoryTest
     {
         $containers = new TestingConfig([
             'services.yaml' => 'imports: [nested.php]',
-            'nested.php' => '<?php return ["imports" => ["last.yaml"], "ctx@window" => ["imports" => ["window.php"]]];',
-            'last.yaml' => 'ctx@webview: { services: { c: { class: stdClass } } }',
+            'nested.php' => '<?php return ["imports" => ["last.yaml"], "layer@window" => ["imports" => ["window.php"]]];',
+            'last.yaml' => 'layer@webview: { services: { c: { class: stdClass } } }',
             'window.php' => '<?php return static function (Symfony\Component\DependencyInjection\ContainerBuilder $b)'
                 . ' { $b->register("b"); };',
         ])->load();
 
-        Assert::same(TestingConfig::getServiceIds($containers['app']), []);
+        Assert::same(TestingConfig::getServiceIds($containers['root']), []);
         Assert::same(TestingConfig::getServiceIds($containers['window']), ['b']);
         Assert::same(TestingConfig::getServiceIds($containers['webview']), ['c']);
     }
 
-    public function testContextPrefixIsConfigurable(): void
+    public function testLayerPrefixIsConfigurable(): void
     {
         $config = new TestingConfig(['services.yaml' => 'layer:window: { services: { a: { class: stdClass } } }']);
         $container = new ContainerBuilder();
 
-        new ContextLoaderFactory(contextPrefix: 'layer:')
-            ->createLoader($config->context, 'window', $container)
+        new LayerFileLoaderFactory(layerPrefix: 'layer:')
+            ->createLoader($config->root, 'window', $container)
             ->load($config->directory . '/services.yaml');
 
         Assert::true($container->hasDefinition('a'));
@@ -108,8 +108,8 @@ final class ContextLoaderFactoryTest
         $config = new TestingConfig(['services.' . $extension => $content]);
         $container = new ContainerBuilder();
 
-        new ContextLoaderFactory(locator: new FileLocator($config->directory))
-            ->createLoader($config->context, 'app', $container)
+        new LayerFileLoaderFactory(locator: new FileLocator($config->directory))
+            ->createLoader($config->root, 'root', $container)
             ->load('services.' . $extension);
 
         Assert::true($container->hasDefinition('a'));
@@ -128,7 +128,7 @@ final class ContextLoaderFactoryTest
                 YAML,
         ])->load($environment);
 
-        Assert::same(!$containers['app']->getDefinition(DevService::class)->hasTag('container.excluded'), $isLoaded);
+        Assert::same(!$containers['root']->getDefinition(DevService::class)->hasTag('container.excluded'), $isLoaded);
     }
 
     #[DataSet(['resource.yaml'])]
@@ -138,8 +138,8 @@ final class ContextLoaderFactoryTest
         $config = new TestingConfig(['services.yaml' => '']);
         $container = new ContainerBuilder();
 
-        new ContextLoaderFactory()
-            ->createLoader($config->context, 'window', $container)
+        new LayerFileLoaderFactory()
+            ->createLoader($config->root, 'window', $container)
             ->load(\dirname(__DIR__, 2) . '/Fixture/' . $name);
 
         Assert::false($container->getDefinition(Holder::class)->hasTag('container.excluded'));

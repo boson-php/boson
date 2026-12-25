@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Boson\Component\Container\Tests\ContainerCompiler\LayerLoader;
 
 use Boson\Component\Container\ContainerCompiler\LayerLoader\ConfigSectionParser;
-use Boson\Component\Container\Exception\InvalidContextException;
-use Boson\Component\Container\Exception\UnknownContextException;
+use Boson\Component\Container\Exception\InvalidLayerException;
+use Boson\Component\Container\Exception\UnknownLayerException;
 use Boson\Component\Container\Tests\Stub\TestingConfig;
 use Testo\Assert;
 use Testo\Codecov\Covers;
@@ -18,20 +18,20 @@ use Testo\Test;
 #[Covers(ConfigSectionParser::class)]
 final class ConfigSectionParserTest
 {
-    public function testEnvironmentAndContextAreNestedInAnyOrder(): void
+    public function testEnvironmentAndLayerAreNestedInAnyOrder(): void
     {
         // The environment is written first to make sure that
         // it overrides the common part regardless of the order
         $containers = new TestingConfig(['services.yaml' => <<<'YAML'
             when@dev:
-                ctx@window:
+                layer@window:
                     parameters: { outer: dev }
             when@prod:
-                ctx@window:
+                layer@window:
                     parameters: { outer: prod }
                 when@dev:
                     parameters: { nested: dev }
-            ctx@window:
+            layer@window:
                 when@dev:
                     parameters: { inner: dev }
                 when@prod:
@@ -41,23 +41,23 @@ final class ConfigSectionParserTest
 
         Assert::same($containers['window']->getParameter('outer'), 'dev');
         Assert::same($containers['window']->getParameter('inner'), 'dev');
-        Assert::false($containers['app']->hasParameter('outer'));
-        Assert::false($containers['app']->hasParameter('nested'));
+        Assert::false($containers['root']->hasParameter('outer'));
+        Assert::false($containers['root']->hasParameter('nested'));
     }
 
     public function testEnvironmentWithoutNameIsNotLoaded(): void
     {
         $containers = new TestingConfig(['services.yaml' => 'when@: { services: { a: { class: stdClass } } }'])->load();
 
-        Assert::same(TestingConfig::getServiceIds($containers['app']), []);
+        Assert::same(TestingConfig::getServiceIds($containers['root']), []);
     }
 
-    public function testContextInheritsOptionsOfServices(): void
+    public function testLayerInheritsOptionsOfServices(): void
     {
         $containers = new TestingConfig(['services.yaml' => <<<'YAML'
             services:
                 _defaults: { autowire: true }
-            ctx@window:
+            layer@window:
                 services:
                     a: { class: stdClass }
                 when@dev:
@@ -72,13 +72,13 @@ final class ConfigSectionParserTest
 
     public static function getInvalidSections(): iterable
     {
-        yield 'unknown context' => ['ctx@windwo: ~', UnknownContextException::class, '"app", "window", "webview"'];
-        yield 'nested contexts' => [
-            'ctx@window: { ctx@webview: ~ }',
-            InvalidContextException::class,
-            'for the "window" context only',
+        yield 'unknown layer' => ['layer@windwo: ~', UnknownLayerException::class, '[root, window, webview]'];
+        yield 'nested layers' => [
+            'layer@window: { layer@webview: ~ }',
+            InvalidLayerException::class,
+            'for the "window" layer only',
         ];
-        yield 'not an array' => ['ctx@window: 42', InvalidContextException::class, 'must contain an array'];
+        yield 'not an array' => ['layer@window: 42', InvalidLayerException::class, 'must contain an array'];
     }
 
     /**
