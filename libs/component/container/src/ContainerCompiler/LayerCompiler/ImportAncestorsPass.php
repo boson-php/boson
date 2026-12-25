@@ -44,17 +44,6 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
         }
     }
 
-    /**
-     * @param array<string, mixed> $services
-     *
-     * @return list<string>
-     */
-    private function getIds(array $services): array
-    {
-        // PHP converts numeric keys of an array to integers
-        return \array_map(\strval(...), \array_keys($services));
-    }
-
     private function importParameters(ContainerBuilder $container, Layer $ancestor): void
     {
         $parameters = $ancestor->container->getParameterBag();
@@ -80,9 +69,7 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
      */
     private function importDefinitions(ContainerBuilder $container, Layer $ancestor, array $own): void
     {
-        foreach ($this->getIds($ancestor->container->getDefinitions()) as $id) {
-            $definition = $ancestor->container->getDefinition($id);
-
+        foreach ($ancestor->container->getDefinitions() as $id => $definition) {
             if (!$this->isImportable($id, $definition)) {
                 continue;
             }
@@ -112,9 +99,7 @@ final readonly class ImportAncestorsPass implements CompilerPassInterface
 
     private function importAliases(ContainerBuilder $container, Layer $ancestor): void
     {
-        foreach ($this->getIds($ancestor->container->getAliases()) as $id) {
-            $alias = $ancestor->container->getAlias($id);
-
+        foreach ($ancestor->container->getAliases() as $id => $alias) {
             // The service may be not importable, for example the abstract one
             if ($this->isDeclared($container, $id) || !$container->has((string) $alias)) {
                 continue;

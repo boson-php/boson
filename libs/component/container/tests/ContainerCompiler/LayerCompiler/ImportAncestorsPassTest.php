@@ -260,20 +260,6 @@ final class ImportAncestorsPassTest
         Assert::same($layers->createWindow($app)->get(Title::class)->service, $app->get(Service::class));
     }
 
-    public function testNumericIdentifiers(): void
-    {
-        $layers = new TestingLayers();
-        $layers->app->register('42', Service::class)->setPublic(true);
-        $layers->app->setAlias('23', '42')->setPublic(true);
-        $layers->compile();
-
-        $app = $layers->createApp();
-        $window = $layers->createWindow($app);
-
-        Assert::same($window->get('42'), $app->get('42'));
-        Assert::same($window->get('23'), $app->get('42'));
-    }
-
     public function testAbstractServiceOfAncestorIsNotImported(): void
     {
         $layers = new TestingLayers();

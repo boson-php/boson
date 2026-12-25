@@ -51,7 +51,7 @@ final readonly class ImportedServicesGuardPass implements CompilerPassInterface
      * A service that inherits an imported one does not create a new object,
      * but receives and changes the object of the ancestor.
      */
-    private function serviceIsNotInheritedOrFail(int|string $id, Definition $definition): void
+    private function serviceIsNotInheritedOrFail(string $id, Definition $definition): void
     {
         $factory = $definition->getFactory();
 
@@ -70,8 +70,7 @@ final readonly class ImportedServicesGuardPass implements CompilerPassInterface
         }
 
         throw ImportedServiceModifiedException::becauseServiceIsInherited(
-            // PHP converts numeric keys of an array to integers
-            id: (string) $id,
+            id: $id,
             context: $this->layer->context->name,
             ancestor: $owner->context->name,
         );
