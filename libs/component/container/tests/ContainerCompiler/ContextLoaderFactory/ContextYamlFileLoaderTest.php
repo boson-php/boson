@@ -169,7 +169,6 @@ final class ContextYamlFileLoaderTest
     public static function getInvalidFiles(): iterable
     {
         yield 'unknown context' => ['ctx@windwo: ~', UnknownContextException::class, '"app", "window", "webview"'];
-        yield 'root context' => ['ctx@app: ~', InvalidContextException::class, '"ctx@app"'];
         yield 'nested contexts' => [
             'ctx@window: { ctx@webview: ~ }',
             InvalidContextException::class,

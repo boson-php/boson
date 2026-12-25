@@ -13,16 +13,6 @@ final class InvalidContextException extends ContainerException
         return new self($message, previous: $previous);
     }
 
-    public static function becauseSectionBelongsToRoot(
-        string $section,
-        string $file,
-        ?\Throwable $previous = null,
-    ): self {
-        $message = 'The "%s" section in "%s" is not allowed, define services of the root context at the top level';
-
-        return new self(\sprintf($message, $section, $file), previous: $previous);
-    }
-
     public static function becauseSectionIsNested(
         string $section,
         string $file,

@@ -180,10 +180,6 @@ final class ContextSlicer
             throw InvalidContextException::becauseSectionIsNested($name, $file, $parent->context);
         }
 
-        if ($context === $this->root->name) {
-            throw InvalidContextException::becauseSectionBelongsToRoot($name, $file);
-        }
-
         if ($context === '' || !\in_array($context, $this->root->names, true)) {
             throw UnknownContextException::becauseContextIsNotDefined($context, $file, $this->root->names);
         }
