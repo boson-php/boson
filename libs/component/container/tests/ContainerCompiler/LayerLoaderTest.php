@@ -59,6 +59,14 @@ final class LayerLoaderTest
         Assert::same($actual, [$layer->children[0]->container]);
     }
 
+    public function testFilesAreNotMonitoredForChanges(): void
+    {
+        $config = new TestingConfig(['services.yaml' => '']);
+        $layer = new LayerLoader()->load(new Context('app'), [$config->directory . '/services.yaml']);
+
+        Assert::false($layer->container->isTrackingResources());
+    }
+
     public function testAllFilesAreLoaded(): void
     {
         $config = new TestingConfig([

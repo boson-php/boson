@@ -27,6 +27,7 @@ final class ConfigSectionTest
             ['a' => null, '_defaults' => ['public' => true]],
         ];
         yield 'invalid own options' => [['_defaults' => 42], ['_defaults' => ['public' => true]], ['_defaults' => 42]];
+        yield 'empty own options' => [['_defaults' => null], ['_defaults' => ['public' => true]], ['_defaults' => null]];
         yield 'invalid parent options' => [['_defaults' => ['public' => true]], ['_defaults' => 42], ['_defaults' => ['public' => true]]];
         yield 'no parent services' => [['a' => null], null, ['a' => null]];
         yield 'no own services' => [null, ['_defaults' => ['public' => true]], null];

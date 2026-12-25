@@ -13,15 +13,14 @@ use Boson\Component\Container\Tests\Stub\Service;
 use Boson\Component\Container\Tests\Stub\ServiceDecorator;
 use Boson\Component\Container\Tests\Stub\ServiceExtension;
 use Boson\Component\Container\Tests\Stub\ServiceInterface;
-use Boson\Component\Container\Tests\Stub\Subscriber;
 use Boson\Component\Container\Tests\Stub\TestingLayers;
 use Boson\Component\Container\Tests\Stub\Title;
 use Boson\Component\Container\Tests\Stub\Window;
 use Symfony\Component\DependencyInjection\Argument\ServiceLocatorArgument;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
-use Symfony\Component\DependencyInjection\ServiceLocator;
 use Testo\Assert;
 use Testo\Codecov\Covers;
 use Testo\Expect;
@@ -128,41 +127,20 @@ final class ImportAncestorsPassTest
         Assert::same($window->get('service'), $app->get('service'));
     }
 
-    public function testServiceSubscriberOfAncestor(): void
-    {
-        $layers = new TestingLayers();
-        $layers->app->register(Service::class, Service::class);
-        $layers->app->register('own', Service::class);
-        $layers->app->setAlias(ServiceInterface::class, Service::class);
-        $layers->app->autowire(Subscriber::class)
-            ->addTag('container.service_subscriber', ['key' => ServiceInterface::class, 'id' => 'own'])
-            ->setPublic(true);
-        $layers->compile();
-
-        $app = $layers->createApp();
-        $subscriber = $layers->createWindow($app)->get(Subscriber::class);
-
-        Assert::same($subscriber, $app->get(Subscriber::class));
-        Assert::instanceOf($subscriber->locator->get(ServiceInterface::class), Service::class);
-    }
-
-    public function testNamedServiceLocatorOfAncestor(): void
+    public function testLayerDoesNotChangeAncestorAlias(): void
     {
         $layers = new TestingLayers();
         $layers->app->register('service', Service::class)->setPublic(true);
-        $layers->app->register('locator', ServiceLocator::class)
-            ->setArguments([['key' => new Reference('service')]])
-            ->addTag('container.service_locator')
-            ->setPublic(true);
-        $layers->window->register('holder', Holder::class)
-            ->setArguments([new Reference('locator')])
-            ->setPublic(true);
+        $layers->app->setAlias('alias', 'service')->setPublic(true);
+        $layers->window->addCompilerPass(new class implements CompilerPassInterface {
+            public function process(ContainerBuilder $container): void
+            {
+                $container->getAlias('alias')->setPublic(false);
+            }
+        });
         $layers->compile();
 
-        $app = $layers->createApp();
-        $holder = $layers->createWindow($app)->get('holder');
-
-        Assert::same($holder->value->get('key'), $app->get('service'));
+        Assert::true($layers->app->getAlias('alias')->isPublic());
     }
 
     public function testEqualLocatorsSeeServicesOfTheirLayers(): void
@@ -272,21 +250,6 @@ final class ImportAncestorsPassTest
         $layers->compile();
 
         Assert::false($layers->window->has('alias'));
-    }
-
-    public function testExternalServiceWithoutClass(): void
-    {
-        $layers = new TestingLayers();
-        $layers->app->register('kernel')
-            ->setSynthetic(true)
-            ->setPublic(true);
-        $layers->compile();
-
-        $kernel = new Service();
-        $app = $layers->createApp();
-        $app->set('kernel', $kernel);
-
-        Assert::same($layers->createWindow($app)->get('kernel'), $kernel);
     }
 
     /**

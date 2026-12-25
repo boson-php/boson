@@ -10,6 +10,7 @@ use Boson\Component\Container\Tests\Stub\ServiceInterface;
 use Boson\Component\Container\Tests\Stub\TestingConfig;
 use Symfony\Component\Config\Exception\FileLoaderImportCircularReferenceException;
 use Symfony\Component\Config\Exception\LoaderLoadException;
+use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Testo\Assert;
 use Testo\Codecov\Covers;
 use Testo\Expect;
@@ -44,6 +45,17 @@ final class ContextPhpFileLoaderTest
             PHP])->load();
 
         Assert::same($containers['window']->getDefinition('a')->getArgument(0)->getClass(), 'stdClass');
+    }
+
+    public function testServiceObjectIsNotAllowedInParameters(): never
+    {
+        Expect::exception(InvalidArgumentException::class);
+
+        new TestingConfig(['services.php' => <<<'PHP'
+            <?php
+            use Symfony\Component\DependencyInjection\Reference;
+            return ['parameters' => ['a' => new Reference('b')]];
+            PHP])->load();
     }
 
     public function testDefaultsAddedBySymfonyAreInheritedByContext(): void
@@ -149,7 +161,7 @@ final class ContextPhpFileLoaderTest
         Assert::same($container->getDefinition(Service::class)->getInstanceofConditionals(), []);
     }
 
-    public function testContextOfFileImportedByFunctionIsNotLost(): never
+    public function testContextSectionIsNotAllowedInFileImportedByFunction(): never
     {
         Expect::exception(LoaderLoadException::class)
             ->withMessageContaining('"ctx@window"');

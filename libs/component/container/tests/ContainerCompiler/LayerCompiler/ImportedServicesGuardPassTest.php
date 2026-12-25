@@ -67,7 +67,7 @@ final class ImportedServicesGuardPassTest
             {
                 ($this->modify)($container->getDefinition('holder'));
             }
-        }, PassConfig::TYPE_BEFORE_REMOVING, -1000);
+        }, PassConfig::TYPE_AFTER_REMOVING, \PHP_INT_MIN);
         $layers->compile();
     }
 
