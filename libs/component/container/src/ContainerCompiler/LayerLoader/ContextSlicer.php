@@ -19,14 +19,16 @@ final class ContextSlicer
      * explicit context belongs to the current one.
      */
     public bool $isDefaultContext {
-        get => !$this->isCommon || $this->position === 0;
+        get => $this->owner !== null || $this->position === 0;
     }
 
     /**
-     * Gets {@see false} while loading files that
-     * belong to the current context as a whole.
+     * The name of the context to which the files being loaded belong as
+     * a whole, or {@see null} in case of they are common to all contexts.
+     *
+     * @var non-empty-string|null
      */
-    private bool $isCommon = true;
+    private ?string $owner = null;
 
     /**
      * The position of the context in the tree, zero for the root one.
@@ -61,15 +63,9 @@ final class ContextSlicer
      */
     public function slice(array $content, string $file): array
     {
-        $context = null;
-
-        if (!$this->isCommon) {
-            $context = $this->context;
-        }
-
         $result = [];
 
-        foreach ($this->parser->parse(new ConfigSection($content, $context), $file) as $position => $section) {
+        foreach ($this->parser->parse(new ConfigSection($content, $this->owner), $file) as $position => $section) {
             $selected = $this->select($section);
 
             if ($selected !== null) {
@@ -98,27 +94,31 @@ final class ContextSlicer
      */
     public function executeInContext(\Closure $action): void
     {
-        $isCommon = $this->isCommon;
-        $this->isCommon = false;
+        $owner = $this->owner;
+        $this->owner = $this->context;
 
         try {
             $action();
         } finally {
-            $this->isCommon = $isCommon;
+            $this->owner = $owner;
         }
     }
 
+    /**
+     * Returns the part of the section that belongs to the context, or
+     * {@see null} in case of there is no such part.
+     */
     private function select(ConfigSection $section): ?ConfigSection
     {
-        if ($section->context === $this->context || ($section->context === null && $this->isDefaultContext)) {
+        if ($section->isCommon && !$this->isDefaultContext) {
+            // The imported files may contain sections of this context
+            return $section->imports;
+        }
+
+        if ($section->isCommon || $section->context === $this->context) {
             return $section;
         }
 
-        if ($section->context !== null) {
-            return null;
-        }
-
-        // The imported files may contain sections of this context
-        return $section->imports;
+        return null;
     }
 }

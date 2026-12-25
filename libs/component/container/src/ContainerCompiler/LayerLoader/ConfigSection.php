@@ -39,6 +39,13 @@ final class ConfigSection
     private const array NOT_INHERITED_OPTIONS = ['bind'];
 
     /**
+     * Gets {@see true} in case of the section is not limited to any context.
+     */
+    public bool $isCommon {
+        get => $this->context === null;
+    }
+
+    /**
      * The section that contains only the imports of this one, or
      * {@see null} in case of there are no imports.
      */
@@ -79,7 +86,8 @@ final class ConfigSection
         }
 
         foreach (self::INHERITED_KEYS as $key) {
-            $services[$key] = $this->inheritOptions($services[$key] ?? [], $parentServices[$key] ?? []);
+            $services += [$key => []];
+            $services[$key] = $this->inheritOptions($services[$key], $parentServices[$key] ?? []);
         }
 
         return new self([self::SERVICES_KEY => $services] + $this->content, $this->context);

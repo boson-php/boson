@@ -17,8 +17,6 @@ use Symfony\Component\DependencyInjection\Reference;
  */
 final class ImportedServicesGuardPass extends AbstractRecursivePass
 {
-    protected bool $skipScalars = true;
-
     public function __construct(
         private readonly Layer $layer,
     ) {}
@@ -51,10 +49,6 @@ final class ImportedServicesGuardPass extends AbstractRecursivePass
         );
     }
 
-    /**
-     * A service that inherits an imported one does not create a new object,
-     * but receives and changes the object of the ancestor.
-     */
     private function serviceIsNotInheritedOrFail(Definition $definition): void
     {
         $factory = $definition->getFactory();
@@ -69,6 +63,8 @@ final class ImportedServicesGuardPass extends AbstractRecursivePass
             return;
         }
 
+        // Such a service would change the object of
+        // the ancestor instead of creating its own
         throw ImportedServiceModifiedException::becauseServiceIsInherited(
             // The identifier is always known while the definition is being processed
             // @phpstan-ignore argument.type

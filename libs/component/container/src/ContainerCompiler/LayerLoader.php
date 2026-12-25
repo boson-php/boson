@@ -38,11 +38,11 @@ final readonly class LayerLoader
     /**
      * @param non-empty-list<non-empty-string> $files
      */
-    private function loadLayer(Layer $layer, Context $root, array $files): void
+    private function loadLayer(Layer $layer, Context $context, array $files): void
     {
         $this->prepareContainer($layer);
 
-        $loader = $this->loaders->createLoader($root, $layer->name, $layer->container);
+        $loader = $this->loaders->createLoader($context, $layer->name, $layer->container);
 
         foreach ($files as $file) {
             $loader->load($file);
@@ -60,13 +60,20 @@ final readonly class LayerLoader
         // decides when the containers have to be rebuilt
         $container->setResourceTracking(false);
 
-        if ($layer->parent !== null) {
-            $container->getParameterBag()
-                ->add($layer->parent->container->getParameterBag()->all());
-        }
+        $this->importParameters($layer);
 
         if ($layer->context->configure !== null) {
             ($layer->context->configure)($container);
         }
+    }
+
+    private function importParameters(Layer $layer): void
+    {
+        if ($layer->parent === null) {
+            return;
+        }
+
+        $layer->container->getParameterBag()
+            ->add($layer->parent->container->getParameterBag()->all());
     }
 }

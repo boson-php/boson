@@ -14,8 +14,6 @@ use Symfony\Component\DependencyInjection\Compiler\AbstractRecursivePass;
  */
 final class ExportServicesPass extends AbstractRecursivePass
 {
-    protected bool $skipScalars = true;
-
     public function __construct(
         private readonly Layer $owner,
     ) {}

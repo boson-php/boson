@@ -26,7 +26,7 @@ final class ContextPhpFileLoader extends PhpFileLoader
         /**
          * Arrays returned by PHP files have the same format as YAML files.
          */
-        private readonly ContextYamlFileLoader $sections,
+        private readonly ContextYamlFileLoader $yaml,
         ?string $environment = null,
     ) {
         parent::__construct($container, $locator, $environment);
@@ -107,15 +107,13 @@ final class ContextPhpFileLoader extends PhpFileLoader
     private function loadSections(array $config, string $path): void
     {
         foreach ($this->slicer->slice($config, $path) as $section) {
-            // Unlike YAML, the array has no anonymous services whose
-            // identifiers depend on the path, so it can be the same
-            $this->sections->loadSection($this->processSection($section), $path);
+            // Only anonymous services of YAML files need a unique path
+            $this->yaml->loadSection($this->processSection($section), $path);
         }
     }
 
     /**
-     * Returns the section in which the objects created by the functions
-     * of Symfony are replaced by the values that YAML files consist of.
+     * Returns the section converted to the format of YAML files.
      */
     private function processSection(ConfigSection $section): ConfigSection
     {
@@ -140,18 +138,9 @@ final class ContextPhpFileLoader extends PhpFileLoader
             return;
         }
 
-        $configurator = new ContainerConfigurator(
-            container: $this->container,
-            loader: $this,
-            instanceof: $this->instanceof,
-            path: $this->slicer->createSectionPath($path),
-            file: $path,
-            env: $this->env,
-        );
-
-        $this->slicer->executeInContext(function () use ($function, $configurator): void {
+        $this->slicer->executeInContext(function () use ($function, $path): void {
             $function->call([
-                ContainerConfigurator::class => $configurator,
+                ContainerConfigurator::class => $this->createConfigurator($path),
                 ContainerBuilder::class => $this->container,
                 FileLoader::class => $this,
                 PhpFileLoader::class => $this,
@@ -159,5 +148,17 @@ final class ContextPhpFileLoader extends PhpFileLoader
                 ConfigFunction::ENVIRONMENT_PARAMETER => $this->env,
             ]);
         });
+    }
+
+    private function createConfigurator(string $path): ContainerConfigurator
+    {
+        return new ContainerConfigurator(
+            container: $this->container,
+            loader: $this,
+            instanceof: $this->instanceof,
+            path: $this->slicer->createSectionPath($path),
+            file: $path,
+            env: $this->env,
+        );
     }
 }

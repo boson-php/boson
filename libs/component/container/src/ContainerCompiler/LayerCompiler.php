@@ -51,25 +51,25 @@ final readonly class LayerCompiler
             priority: \PHP_INT_MAX,
         );
 
-        // The autoconfiguration of the layer should not affect the services
-        // of ancestors, so it has to be applied before
+        // The autoconfiguration of the layer should
+        // not affect the services of ancestors
         $container->addCompilerPass(
             pass: new RestoreAutoconfigurationPass(),
             type: PassConfig::TYPE_BEFORE_OPTIMIZATION,
             priority: self::AUTOCONFIGURATION_PRIORITY - 1,
         );
 
-        $container->addCompilerPass(
-            pass: new ImportedServicesGuardPass($layer),
-            type: PassConfig::TYPE_BEFORE_REMOVING,
-            priority: \PHP_INT_MIN + 1,
-        );
-
-        // Nothing should change the layer after its services
-        // have been imported by the nested ones
+        // The nested layers may need services that this one does not use
         $container->addCompilerPass(
             pass: new CompileDescendantsPass($layer, $this),
             type: PassConfig::TYPE_BEFORE_REMOVING,
+            priority: \PHP_INT_MIN,
+        );
+
+        // No compiler pass of the user should bypass the check
+        $container->addCompilerPass(
+            pass: new ImportedServicesGuardPass($layer),
+            type: PassConfig::TYPE_AFTER_REMOVING,
             priority: \PHP_INT_MIN,
         );
     }
@@ -78,8 +78,7 @@ final readonly class LayerCompiler
     {
         foreach ($layer->context->services as $service) {
             $layer->container->register($service, $service)
-                ->setSynthetic(true)
-                ->setPublic(true);
+                ->setSynthetic(true);
         }
     }
 }

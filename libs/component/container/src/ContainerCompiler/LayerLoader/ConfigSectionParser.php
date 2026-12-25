@@ -46,43 +46,84 @@ final readonly class ConfigSectionParser
      */
     public function parse(ConfigSection $section, string $file): array
     {
-        $content = $contexts = $environments = [];
+        $result = [new ConfigSection($this->getOwnContent($section), $section->context)];
+
+        // The sections of the environment are the last ones, because they
+        // override the common ones regardless of the order in the file
+        $children = [
+            ...$this->getContextSections($section, $file),
+            ...$this->getEnvironmentSections($section, $file),
+        ];
+
+        foreach ($children as $child) {
+            $result = [...$result, ...$this->parse($child, $file)];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Returns the content of the section without the nested ones.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function getOwnContent(ConfigSection $section): array
+    {
+        $content = [];
+
+        foreach ($section->content as $key => $value) {
+            if (!$this->isNestedSection((string) $key)) {
+                $content[$key] = $value;
+            }
+        }
+
+        return $content;
+    }
+
+    private function isNestedSection(string $name): bool
+    {
+        return \str_starts_with($name, $this->contextPrefix)
+            || \str_starts_with($name, self::ENVIRONMENT_PREFIX);
+    }
+
+    /**
+     * @return list<ConfigSection>
+     */
+    private function getContextSections(ConfigSection $section, string $file): array
+    {
+        $sections = [];
 
         foreach ($section->content as $key => $value) {
             $name = (string) $key;
 
-            if (\str_starts_with($name, $this->contextPrefix)) {
-                $contexts[] = new ConfigSection(
-                    content: $this->getSectionContent($name, $value, $file),
-                    context: $this->getSectionContext($name, $section, $file),
-                )->inherit($section);
-
+            if (!\str_starts_with($name, $this->contextPrefix)) {
                 continue;
             }
 
-            if (!\str_starts_with($name, self::ENVIRONMENT_PREFIX)) {
-                $content[$key] = $value;
-
-                continue;
-            }
-
-            if ($this->environment !== null && $name === self::ENVIRONMENT_PREFIX . $this->environment) {
-                $environments[] = new ConfigSection(
-                    content: $this->getSectionContent($name, $value, $file),
-                    context: $section->context,
-                );
-            }
+            $sections[] = new ConfigSection(
+                content: $this->getSectionContent($name, $value, $file),
+                context: $this->getSectionContext($name, $section, $file),
+            )->inherit($section);
         }
 
-        $result = [new ConfigSection($content, $section->context)];
+        return $sections;
+    }
 
-        // The sections of the environment are the last ones, because they
-        // override the common ones regardless of the order in the file
-        foreach ([...$contexts, ...$environments] as $nested) {
-            $result = [...$result, ...$this->parse($nested, $file)];
+    /**
+     * @return list<ConfigSection>
+     */
+    private function getEnvironmentSections(ConfigSection $section, string $file): array
+    {
+        $name = self::ENVIRONMENT_PREFIX . $this->environment;
+
+        if ($this->environment === null || !isset($section->content[$name])) {
+            return [];
         }
 
-        return $result;
+        return [new ConfigSection(
+            content: $this->getSectionContent($name, $section->content[$name], $file),
+            context: $section->context,
+        )];
     }
 
     /**

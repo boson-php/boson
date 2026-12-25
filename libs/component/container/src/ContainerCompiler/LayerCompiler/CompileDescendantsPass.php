@@ -23,14 +23,22 @@ final readonly class CompileDescendantsPass implements CompilerPassInterface
 
     public function process(ContainerBuilder $container): void
     {
+        // The result should not depend on the order of the children
+        $this->compileChildren();
+        $this->exportServices();
+    }
+
+    private function compileChildren(): void
+    {
         foreach ($this->layer->children as $child) {
             $this->compiler->compile($child);
         }
+    }
 
+    private function exportServices(): void
+    {
         $exports = new ExportServicesPass($this->layer);
 
-        // Exporting after each child would make the visibility of
-        // services depend on the order in which children are declared
         foreach ($this->layer->descendants as $descendant) {
             $exports->process($descendant->container);
         }

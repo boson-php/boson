@@ -12,7 +12,6 @@ use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\Config\Loader\LoaderResolver;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\DirectoryLoader;
-use Symfony\Component\DependencyInjection\Loader\GlobFileLoader;
 
 /**
  * Creates loaders of configuration files for each context of the tree.
@@ -54,14 +53,13 @@ final readonly class ContextLoaderFactory
             container: $container,
             locator: $this->locator,
             slicer: $slicer,
-            sections: $yaml,
+            yaml: $yaml,
             environment: $this->environment,
         );
 
         return new DelegatingLoader(new LoaderResolver([
             $yaml,
             $php,
-            new GlobFileLoader($container, $this->locator, $this->environment),
             new DirectoryLoader($container, $this->locator, $this->environment),
         ]));
     }

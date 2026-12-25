@@ -18,7 +18,7 @@ final readonly class RestoreAutoconfigurationPass implements CompilerPassInterfa
     {
         foreach ($container->getDefinitions() as $definition) {
             if ($definition instanceof ImportedDefinition) {
-                $definition->setAutoconfigured($definition->isAutoconfiguredByOwner);
+                $definition->restoreAutoconfiguration();
             }
         }
     }

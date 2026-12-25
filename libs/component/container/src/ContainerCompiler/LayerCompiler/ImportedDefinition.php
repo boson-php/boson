@@ -15,8 +15,7 @@ use Symfony\Component\DependencyInjection\Reference;
 final class ImportedDefinition extends Definition
 {
     /**
-     * The tags that describe how the container has to build a service. They
-     * are meaningless here, because the service is built by its owner.
+     * The tags that are meaningful only to the owner of the service.
      *
      * @var list<non-empty-string>
      */
@@ -26,7 +25,12 @@ final class ImportedDefinition extends Definition
     ];
 
     /**
-     * Gets {@see true} in case of the definition differs from the imported one.
+     * The class of a service whose real class is unknown.
+     */
+    private const string UNKNOWN_CLASS = 'object';
+
+    /**
+     * Gets {@see true} in case of the layer changed the imported service.
      */
     public bool $isModified {
         get => $this->getArguments() !== [$this->service]
@@ -38,7 +42,7 @@ final class ImportedDefinition extends Definition
             || $this->getFactory() !== $this->source;
     }
 
-    public readonly bool $isAutoconfiguredByOwner;
+    private readonly bool $isAutoconfiguredByOwner;
 
     /**
      * The factory that takes the service from its owner.
@@ -64,9 +68,8 @@ final class ImportedDefinition extends Definition
         string $container,
         Definition $origin,
     ) {
-        // The class may be unknown (for example, an external
-        // service), but it is required for all services with a factory
-        parent::__construct($origin->getClass() ?? 'object', [$service]);
+        // Symfony requires the class for all services created by a factory
+        parent::__construct($origin->getClass() ?? self::UNKNOWN_CLASS, [$service]);
 
         $this->isAutoconfiguredByOwner = $origin->isAutoconfigured();
         $this->source = [new Reference($container), 'get'];
@@ -78,5 +81,13 @@ final class ImportedDefinition extends Definition
         // The sharing is up to the owner: a shared proxy
         // turns its non-shared services into singletons
         $this->setShared(false);
+    }
+
+    /**
+     * Applies the autoconfiguration settings of the owner.
+     */
+    public function restoreAutoconfiguration(): void
+    {
+        $this->setAutoconfigured($this->isAutoconfiguredByOwner);
     }
 }

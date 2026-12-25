@@ -15,6 +15,11 @@ namespace Boson\Component\Container\ContainerCompiler\LayerLoader;
 final readonly class SectionPath
 {
     /**
+     * The part of the path that changes its spelling, but not its meaning.
+     */
+    private const string PADDING = '/.';
+
+    /**
      * @param int<0, max> $position
      */
     public static function create(string $path, int $position): string
@@ -23,7 +28,7 @@ final readonly class SectionPath
             return $path;
         }
 
-        return \dirname($path) . '/' . \str_repeat('./', $position) . \basename($path);
+        return \dirname($path) . \str_repeat(self::PADDING, $position) . '/' . \basename($path);
     }
 
     /**
@@ -34,8 +39,8 @@ final readonly class SectionPath
      */
     public static function normalizeDirectory(string $directory): string
     {
-        while (\str_ends_with($directory, '/.')) {
-            $directory = \substr($directory, 0, -2);
+        while (\str_ends_with($directory, self::PADDING)) {
+            $directory = \substr($directory, 0, -\strlen(self::PADDING));
         }
 
         return $directory;

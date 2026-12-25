@@ -48,7 +48,7 @@ final class ContextYamlFileLoader extends YamlFileLoader
     {
         $this->content = $section->content;
 
-        if ($section->context === null) {
+        if ($section->isCommon) {
             parent::load($path);
 
             return;
