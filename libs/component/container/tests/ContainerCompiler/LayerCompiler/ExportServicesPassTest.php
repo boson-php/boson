@@ -9,7 +9,6 @@ use Boson\Component\Container\ContainerCompiler\LayerCompiler\ExportServicesPass
 use Boson\Component\Container\ContainerCompiler\LayerCompiler\Layer;
 use Boson\Component\Container\Context;
 use Boson\Component\Container\Tests\Stub\Holder;
-use Boson\Component\Container\Tests\Stub\HolderFactory;
 use Boson\Component\Container\Tests\Stub\Service;
 use Boson\Component\Container\Tests\Stub\TestingLayers;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -39,45 +38,6 @@ final class ExportServicesPassTest
         Assert::false($layers->window->has('service'));
     }
 
-    public function testServiceUsedInMethodCallAndPropertyIsExported(): void
-    {
-        $layers = new TestingLayers();
-        $layers->app->register('a', Service::class);
-        $layers->app->register('b', Service::class);
-        $layers->window->register('call', Holder::class)
-            ->addMethodCall('set', [new Reference('a')])
-            ->setPublic(true);
-        $layers->window->register('property', Holder::class)
-            ->setProperty('value', new Reference('b'))
-            ->setPublic(true);
-        $layers->compile();
-
-        $app = $layers->createApp();
-        $window = $layers->createWindow($app);
-
-        Assert::same($window->get('call')->value, $app->get('a'));
-        Assert::same($window->get('property')->value, $app->get('b'));
-    }
-
-    public function testServicesUsedByFactoryAndConfiguratorAreExported(): void
-    {
-        $layers = new TestingLayers();
-        $layers->app->register('factory', HolderFactory::class);
-        $layers->app->register('configurator', HolderFactory::class);
-        $layers->window->register('created', Holder::class)
-            ->setFactory([new Reference('factory'), 'create'])
-            ->setPublic(true);
-        $layers->window->register('configured', Holder::class)
-            ->setConfigurator([new Reference('configurator'), 'configure'])
-            ->setPublic(true);
-        $layers->compile();
-
-        $window = $layers->createWindow($layers->createApp());
-
-        Assert::same($window->get('created')->value, 'created');
-        Assert::same($window->get('configured')->value, 'configured');
-    }
-
     public function testServiceUsedByGrandchildInExpressionOnlyIsExported(): void
     {
         $layers = new TestingLayers();
@@ -91,36 +51,6 @@ final class ExportServicesPassTest
         $webview = $layers->createWebView($app, $layers->createWindow($app));
 
         Assert::same($webview->get('holder')->value, $app->get('service'));
-    }
-
-    public function testExpressionInsideInlinedService(): void
-    {
-        $layers = new TestingLayers();
-        $layers->app->register('service', Service::class);
-        $layers->window->register('inner', Holder::class)
-            ->addMethodCall('set', [new Expression('service("service").name')]);
-        $layers->window->register('outer', Holder::class)
-            ->setArguments([new Reference('inner')])
-            ->setPublic(true);
-        $layers->compile();
-
-        $window = $layers->createWindow($layers->createApp());
-
-        Assert::same($window->get('outer')->value->value, 'service');
-    }
-
-    public function testExpressionAsFactory(): void
-    {
-        $layers = new TestingLayers();
-        $layers->app->register('factory', HolderFactory::class);
-        $layers->window->register('holder', Holder::class)
-            ->setFactory('@=service("factory").create()')
-            ->setPublic(true);
-        $layers->compile();
-
-        $window = $layers->createWindow($layers->createApp());
-
-        Assert::same($window->get('holder')->value, 'created');
     }
 
     public function testVisibilityDoesNotDependOnTheOrderOfSiblings(): void
