@@ -25,15 +25,19 @@ final class Context
      *
      * @var non-empty-list<non-empty-string>
      */
-    private array $names {
+    public array $names {
         get {
+            if (isset($this->names)) {
+                return $this->names;
+            }
+
             $names = [$this->name];
 
             foreach ($this->contexts as $context) {
                 $names = [...$names, ...$context->names];
             }
 
-            return $names;
+            return $this->names = $names;
         }
     }
 
