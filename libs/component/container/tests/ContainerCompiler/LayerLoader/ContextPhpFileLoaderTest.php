@@ -2,18 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Container\Tests\ContainerCompiler\ContextLoaderFactory;
+namespace Boson\Component\Container\Tests\ContainerCompiler\LayerLoader;
 
-use Boson\Component\Container\ContainerCompiler\ContextLoaderFactory\ContextPhpFileLoader;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextPhpFileLoader;
 use Boson\Component\Container\Tests\Stub\Service;
 use Boson\Component\Container\Tests\Stub\ServiceInterface;
 use Boson\Component\Container\Tests\Stub\TestingConfig;
 use Symfony\Component\Config\Exception\FileLoaderImportCircularReferenceException;
 use Symfony\Component\Config\Exception\LoaderLoadException;
-use Symfony\Component\DependencyInjection\Exception\LogicException;
 use Testo\Assert;
 use Testo\Codecov\Covers;
-use Testo\Data\DataProvider;
 use Testo\Expect;
 use Testo\Test;
 
@@ -48,6 +46,19 @@ final class ContextPhpFileLoaderTest
         Assert::same($containers['window']->getDefinition('a')->getArgument(0)->getClass(), 'stdClass');
     }
 
+    public function testDefaultsAddedBySymfonyAreInheritedByContext(): void
+    {
+        $containers = new TestingConfig(['services.php' => <<<'PHP'
+            <?php
+            return Symfony\Component\DependencyInjection\Loader\Configurator\App::config([
+                'services' => [],
+                'ctx@window' => ['services' => ['a' => ['class' => 'stdClass']]],
+            ]);
+            PHP])->load();
+
+        Assert::true($containers['window']->getDefinition('a')->isAutowired());
+    }
+
     public function testAnonymousServicesOfFunctionDoNotReplaceEachOther(): void
     {
         $containers = new TestingConfig(['services.php' => <<<'PHP'
@@ -61,57 +72,53 @@ final class ContextPhpFileLoaderTest
         Assert::same(\array_intersect(TestingConfig::getServiceIds($containers['app']), TestingConfig::getServiceIds($containers['window'])), []);
     }
 
-    public static function getConditions(): iterable
+    public function testFunctionReceivesEnvironmentAndLoader(): void
     {
-        yield 'when' => ['#[When("prod")] #[When("dev")]', ['a']];
-        yield 'another when' => ['#[When("prod")]', []];
-        yield 'when not' => ['#[WhenNot("dev")]', []];
-        yield 'another when not' => ['#[WhenNot("prod")]', ['a']];
-    }
-
-    /**
-     * @param list<string> $expected
-     */
-    #[DataProvider('getConditions')]
-    public function testFunctionIsLimitedByEnvironment(string $attributes, array $expected): void
-    {
-        $containers = new TestingConfig(['services.php' => <<<PHP
+        $config = new TestingConfig(['services.php' => <<<'PHP'
             <?php
             use Symfony\Component\DependencyInjection\Attribute\When;
-            use Symfony\Component\DependencyInjection\Attribute\WhenNot;
             use Symfony\Component\DependencyInjection\ContainerBuilder;
-            return $attributes static function (ContainerBuilder \$container): void {
-                \$container->register('a');
+            use Symfony\Component\DependencyInjection\Loader\FileLoader;
+            use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+            return #[When('dev')] static function (
+                ContainerBuilder $container,
+                FileLoader $loader,
+                PhpFileLoader $php,
+                string $env,
+            ): void {
+                $container->register($env);
             };
-            PHP])->load('dev');
+            PHP]);
 
-        Assert::same(TestingConfig::getServiceIds($containers['app']), $expected);
+        Assert::same(TestingConfig::getServiceIds($config->load('dev')['app']), ['dev']);
+        Assert::same(TestingConfig::getServiceIds($config->load('prod')['app']), []);
     }
 
-    public function testFunctionWithContradictoryConditions(): never
-    {
-        Expect::exception(LogicException::class);
-
-        new TestingConfig(['services.php' => <<<'PHP'
-            <?php
-            use Symfony\Component\DependencyInjection\Attribute\When;
-            use Symfony\Component\DependencyInjection\Attribute\WhenNot;
-            return #[When('dev')] #[WhenNot('prod')] static function (): void {};
-            PHP])->load('dev');
-    }
-
-    public function testArgumentIsRecognizedByTypeAndName(): void
+    public function testFunctionWithoutContextBelongsToRoot(): void
     {
         $containers = new TestingConfig(['services.php' => <<<'PHP'
             <?php
             use Symfony\Component\DependencyInjection\ContainerBuilder;
-            return static function (?ContainerBuilder $context, ?string $env): void {
-                $context->register($env);
+            return static function (ContainerBuilder $container): void {
+                $container->register('a');
             };
-            PHP])->load('dev');
+            PHP])->load();
 
-        Assert::same(TestingConfig::getServiceIds($containers['app']), ['dev']);
+        Assert::same(TestingConfig::getServiceIds($containers['app']), ['a']);
         Assert::same(TestingConfig::getServiceIds($containers['window']), []);
+    }
+
+    public function testEnvironmentIsAvailableInFileAndConfigurator(): void
+    {
+        $container = new TestingConfig(['services.php' => <<<'PHP'
+            <?php
+            use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+            return static function (ContainerConfigurator $configurator) use ($env): void {
+                $configurator->parameters()->set('file', $env)->set('configurator', $configurator->env());
+            };
+            PHP])->load('dev')['app'];
+
+        Assert::same($container->getParameterBag()->all(), ['file' => 'dev', 'configurator' => 'dev']);
     }
 
     public function testAliasOfClassRegisteredByLoader(): void

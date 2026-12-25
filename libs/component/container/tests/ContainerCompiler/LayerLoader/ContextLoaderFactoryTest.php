@@ -2,14 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Container\Tests\ContainerCompiler;
+namespace Boson\Component\Container\Tests\ContainerCompiler\LayerLoader;
 
-use Boson\Component\Container\ContainerCompiler\ContextLoaderFactory;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextLoaderFactory;
+use Boson\Component\Container\Tests\Stub\DevService;
 use Boson\Component\Container\Tests\Stub\Holder;
 use Boson\Component\Container\Tests\Stub\Service;
 use Boson\Component\Container\Tests\Stub\ServiceDecorator;
 use Boson\Component\Container\Tests\Stub\ServiceInterface;
 use Boson\Component\Container\Tests\Stub\TestingConfig;
+use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Testo\Assert;
 use Testo\Codecov\Covers;
@@ -87,49 +89,46 @@ final class ContextLoaderFactoryTest
         Assert::same(TestingConfig::getServiceIds($containers['webview']), ['c']);
     }
 
-    public static function getImports(): iterable
+    public function testContextPrefixIsConfigurable(): void
     {
-        yield 'file' => ['nested/services.yaml'];
-        yield 'glob' => ['nested/*.yaml'];
-        yield 'directory' => ['nested/'];
+        $config = new TestingConfig(['services.yaml' => 'layer:window: { services: { a: { class: stdClass } } }']);
+        $container = new ContainerBuilder();
+
+        new ContextLoaderFactory(contextPrefix: 'layer:')
+            ->createLoader($config->context, 'window', $container)
+            ->load($config->directory . '/services.yaml');
+
+        Assert::true($container->hasDefinition('a'));
     }
 
-    #[DataProvider('getImports')]
-    public function testCommonImportIsDividedBetweenContexts(string $resource): void
+    #[DataSet(['yaml', 'services: { a: { class: stdClass } }'])]
+    #[DataSet(['php', '<?php return ["services" => ["a" => ["class" => "stdClass"]]];'])]
+    public function testFilesAreFoundByLocator(string $extension, string $content): void
     {
+        $config = new TestingConfig(['services.' . $extension => $content]);
+        $container = new ContainerBuilder();
+
+        new ContextLoaderFactory(locator: new FileLocator($config->directory))
+            ->createLoader($config->context, 'app', $container)
+            ->load('services.' . $extension);
+
+        Assert::true($container->hasDefinition('a'));
+    }
+
+    #[DataSet(['dev', true])]
+    #[DataSet(['prod', false])]
+    public function testClassIsLimitedByEnvironment(string $environment, bool $isLoaded): void
+    {
+        $resource = \dirname(__DIR__, 2) . '/Stub/{DevService}.php';
         $containers = new TestingConfig([
-            'services.yaml' => "imports: ['$resource']",
-            'nested/services.yaml' => <<<'YAML'
-                services: { a: { class: stdClass } }
-                ctx@window:
-                    services: { b: { class: stdClass } }
+            'services.yaml' => <<<YAML
+                services:
+                    _defaults: { autoconfigure: true }
+                    Boson\Component\Container\Tests\Stub\: { resource: '$resource' }
                 YAML,
-        ])->load();
+        ])->load($environment);
 
-        Assert::same(TestingConfig::getServiceIds($containers['app']), ['a']);
-        Assert::same(TestingConfig::getServiceIds($containers['window']), ['b']);
-        Assert::same(TestingConfig::getServiceIds($containers['webview']), []);
-    }
-
-    public function testImportOfContextBelongsToItEntirely(): void
-    {
-        $containers = new TestingConfig([
-            'services.yaml' => 'ctx@window: { imports: [nested.yaml] }',
-            'nested.yaml' => 'services: { a: { class: stdClass } }',
-        ])->load();
-
-        Assert::same(TestingConfig::getServiceIds($containers['app']), []);
-        Assert::same(TestingConfig::getServiceIds($containers['window']), ['a']);
-    }
-
-    public function testCommonImportAfterSectionOfContext(): void
-    {
-        $containers = new TestingConfig([
-            'services.yaml' => 'when@dev: { ctx@window: ~, when@dev: { imports: [nested.yaml] } }',
-            'nested.yaml' => 'ctx@window: { services: { a: { class: stdClass } } }',
-        ])->load('dev');
-
-        Assert::same(TestingConfig::getServiceIds($containers['window']), ['a']);
+        Assert::same(!$containers['app']->getDefinition(DevService::class)->hasTag('container.excluded'), $isLoaded);
     }
 
     #[DataSet(['resource.yaml'])]
@@ -139,22 +138,13 @@ final class ContextLoaderFactoryTest
         $config = new TestingConfig(['services.yaml' => '']);
         $container = new ContainerBuilder();
 
-        new ContextLoaderFactory($config->context)
-            ->createLoader('window', $container)
-            ->load(__DIR__ . '/../Fixture/' . $name);
+        new ContextLoaderFactory()
+            ->createLoader($config->context, 'window', $container)
+            ->load(\dirname(__DIR__, 2) . '/Fixture/' . $name);
 
         Assert::false($container->getDefinition(Holder::class)->hasTag('container.excluded'));
         Assert::true($container->getDefinition(ServiceDecorator::class)->hasTag('container.excluded'));
         // The alias is created for the only implementation of the interface
         Assert::same((string) $container->getAlias(ServiceInterface::class), Service::class);
-    }
-
-    #[DataSet(['services.yaml', 'services: ~'])]
-    #[DataSet(['services.php', '<?php return [];'])]
-    public function testFileWithoutOwnPartIsTracked(string $name, string $content): void
-    {
-        $containers = new TestingConfig([$name => $content])->load();
-
-        Assert::count($containers['webview']->getResources(), 1);
     }
 }

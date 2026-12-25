@@ -101,8 +101,8 @@ final class LayerCompilerTest
     public function testLazyServices(): void
     {
         $layers = new TestingLayers();
-        $layers->app->register('lazy.app', Service::class)->setLazy(true);
-        $layers->window->register('lazy.window', Service::class)->setLazy(true);
+        $layers->app->register('lazy.app', \ArrayObject::class)->setLazy(true);
+        $layers->window->register('lazy.window', \ArrayObject::class)->setLazy(true);
         $layers->window->register('holder', Holder::class)
             ->setArguments([[new Reference('lazy.app'), new Reference('lazy.window')]])
             ->setPublic(true);
@@ -112,8 +112,8 @@ final class LayerCompilerTest
         [$fromApp, $fromWindow] = $layers->createWindow($app)->get('holder')->value;
 
         Assert::same($fromApp, $app->get('lazy.app'));
-        Assert::same($fromApp->name, 'service');
-        Assert::same($fromWindow->name, 'service');
+        Assert::count($fromApp, 0);
+        Assert::count($fromWindow, 0);
     }
 
     public function testLateCompilerPassOfAncestorIsAppliedBeforeDescendants(): void

@@ -2,13 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Container\Tests\ContainerCompiler\ContextLoaderFactory;
+namespace Boson\Component\Container\Tests\ContainerCompiler\LayerLoader;
 
-use Boson\Component\Container\ContainerCompiler\ContextLoaderFactory;
-use Boson\Component\Container\ContainerCompiler\ContextLoaderFactory\ContextSlicer;
-use Boson\Component\Container\ContainerCompiler\ContextLoaderFactory\ContextYamlFileLoader;
-use Boson\Component\Container\Exception\InvalidContextException;
-use Boson\Component\Container\Exception\UnknownContextException;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextLoaderFactory;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextYamlFileLoader;
 use Boson\Component\Container\Tests\Stub\ServiceExtension;
 use Boson\Component\Container\Tests\Stub\TestingConfig;
 use Symfony\Component\Config\Exception\FileLoaderImportCircularReferenceException;
@@ -26,7 +23,6 @@ use Testo\Test;
 
 #[Test]
 #[Covers(ContextYamlFileLoader::class)]
-#[Covers(ContextSlicer::class)]
 final class ContextYamlFileLoaderTest
 {
     public function testFileWithoutContextsIsLoadedLikeInSymfony(): void
@@ -51,59 +47,6 @@ final class ContextYamlFileLoaderTest
 
         Assert::equals($actual->getDefinitions(), $expected->getDefinitions());
         Assert::same($actual->getParameter('name'), 'value');
-    }
-
-    public function testEnvironmentAndContextAreNestedInAnyOrder(): void
-    {
-        // The environment is written first to make sure that
-        // it overrides the common part regardless of the order
-        $containers = new TestingConfig(['services.yaml' => <<<'YAML'
-            when@dev:
-                ctx@window:
-                    parameters: { outer: dev }
-            when@prod:
-                ctx@window:
-                    parameters: { outer: prod }
-                when@dev:
-                    parameters: { nested: dev }
-            ctx@window:
-                when@dev:
-                    parameters: { inner: dev }
-                when@prod:
-                    parameters: { inner: prod }
-                parameters: { outer: common, inner: common }
-            YAML])->load('dev');
-
-        Assert::same($containers['window']->getParameter('outer'), 'dev');
-        Assert::same($containers['window']->getParameter('inner'), 'dev');
-        Assert::false($containers['app']->hasParameter('outer'));
-        Assert::false($containers['app']->hasParameter('nested'));
-    }
-
-    public function testEnvironmentWithoutNameIsNotLoaded(): void
-    {
-        $containers = new TestingConfig(['services.yaml' => 'when@: { services: { a: { class: stdClass } } }'])->load();
-
-        Assert::same(TestingConfig::getServiceIds($containers['app']), []);
-    }
-
-    public function testDefaultsOfSectionsAreIndependent(): void
-    {
-        $window = new TestingConfig(['services.yaml' => <<<'YAML'
-            services:
-                _defaults: { autowire: true }
-            ctx@window:
-                services:
-                    _defaults: { public: true }
-                    a: { class: stdClass }
-                when@dev:
-                    services:
-                        b: { class: stdClass }
-            YAML])->load('dev')['window'];
-
-        Assert::true($window->getDefinition('a')->isPublic());
-        Assert::false($window->getDefinition('a')->isAutowired());
-        Assert::false($window->getDefinition('b')->isPublic());
     }
 
     public function testInstanceofOfContext(): void
@@ -145,10 +88,11 @@ final class ContextYamlFileLoaderTest
             'nested.yaml' => 'services: { a: { class: ArrayObject, arguments: [!service { class: stdClass }] } }',
         ])->load();
 
-        $ids = \array_map(
-            static fn(ContainerBuilder $container): string => (string) $container->getDefinition('a')->getArgument(0),
-            $containers,
-        );
+        $ids = [];
+
+        foreach ($containers as $container) {
+            $ids[] = (string) $container->getDefinition('a')->getArgument(0);
+        }
 
         Assert::count(\array_unique($ids), 3);
     }
@@ -159,8 +103,8 @@ final class ContextYamlFileLoaderTest
         $container = new ContainerBuilder();
         $container->registerExtension(new ServiceExtension());
 
-        new ContextLoaderFactory($config->context, 'dev')
-            ->createLoader('window', $container)
+        new ContextLoaderFactory('dev')
+            ->createLoader($config->context, 'window', $container)
             ->load($config->directory . '/services.yaml');
 
         Assert::same($container->getExtensionConfig('stub'), [['key' => 1], ['key' => 2]]);
@@ -168,13 +112,6 @@ final class ContextYamlFileLoaderTest
 
     public static function getInvalidFiles(): iterable
     {
-        yield 'unknown context' => ['ctx@windwo: ~', UnknownContextException::class, '"app", "window", "webview"'];
-        yield 'nested contexts' => [
-            'ctx@window: { ctx@webview: ~ }',
-            InvalidContextException::class,
-            'for the "window" context only',
-        ];
-        yield 'not an array' => ['ctx@window: 42', InvalidContextException::class, 'must contain an array'];
         yield 'unknown extension' => ['service: ~', LogicException::class, '"service"'];
         yield 'not an array in the root' => ['42', InvalidArgumentException::class, 'should contain an array'];
     }

@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\ContainerCompiler\LayerCompiler;
 
+use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler\ExportServicesPass;
-use Boson\Component\Container\ContainerCompiler\LayerCompiler\Layer;
 use Boson\Component\Container\Context;
 use Boson\Component\Container\Tests\Stub\Holder;
 use Boson\Component\Container\Tests\Stub\Service;
 use Boson\Component\Container\Tests\Stub\TestingLayers;
-use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Testo\Assert;
@@ -55,29 +54,24 @@ final class ExportServicesPassTest
 
     public function testVisibilityDoesNotDependOnTheOrderOfSiblings(): void
     {
-        $context = new Context('app', contexts: [
+        $app = new Layer(new Context('app', contexts: [
             new Context('one', contexts: [new Context('nested')]),
             new Context('two'),
-        ]);
+        ]));
 
-        $containers = [
-            'app' => new ContainerBuilder(),
-            'one' => new ContainerBuilder(),
-            'nested' => new ContainerBuilder(),
-            'two' => new ContainerBuilder(),
-        ];
+        [$one, $nested, $two] = $app->descendants;
 
-        $containers['app']->register('service', Service::class);
+        $app->container->register('service', Service::class);
 
-        foreach (['one', 'nested'] as $name) {
-            $containers[$name]->register('holder.' . $name, Holder::class)
+        foreach ([$one, $nested] as $layer) {
+            $layer->container->register('holder.' . $layer->name, Holder::class)
                 ->setArguments([new Reference('service')])
                 ->setPublic(true);
         }
 
-        new LayerCompiler()->compile(new Layer($context, $containers));
+        new LayerCompiler()->compile($app);
 
-        Assert::true($containers['app']->getDefinition('service')->isPublic());
-        Assert::false($containers['two']->has('service'));
+        Assert::true($app->container->getDefinition('service')->isPublic());
+        Assert::false($two->container->has('service'));
     }
 }

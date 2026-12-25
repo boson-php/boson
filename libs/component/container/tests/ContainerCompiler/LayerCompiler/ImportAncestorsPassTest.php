@@ -6,6 +6,7 @@ namespace Boson\Component\Container\Tests\ContainerCompiler\LayerCompiler;
 
 use Boson\Component\Container\ContainerCompiler\LayerCompiler\ImportAncestorsPass;
 use Boson\Component\Container\Exception\ServiceConflictException;
+use Boson\Component\Container\Tests\Stub\EnvProcessor;
 use Boson\Component\Container\Tests\Stub\Holder;
 use Boson\Component\Container\Tests\Stub\Page;
 use Boson\Component\Container\Tests\Stub\Service;
@@ -76,6 +77,19 @@ final class ImportAncestorsPassTest
         Assert::same($layers->window->getDefinition(Service::class)->getMethodCalls(), []);
     }
 
+    public function testEnvironmentProcessorOfAncestor(): void
+    {
+        $layers = new TestingLayers();
+        $layers->app->register(EnvProcessor::class, EnvProcessor::class)
+            ->addTag('container.env_var_processor');
+        $layers->window->register('holder', Holder::class)
+            ->setArguments(['%env(stub:NAME)%'])
+            ->setPublic(true);
+        $layers->compile();
+
+        Assert::same($layers->createWindow($layers->createApp())->get('holder')->value, 'stub-NAME');
+    }
+
     public function testDecoratorIsVisibleInTheLayerAndItsDescendantsOnly(): void
     {
         $layers = TestingLayers::createWithPage();
@@ -118,9 +132,10 @@ final class ImportAncestorsPassTest
     {
         $layers = new TestingLayers();
         $layers->app->register(Service::class, Service::class);
+        $layers->app->register('own', Service::class);
         $layers->app->setAlias(ServiceInterface::class, Service::class);
         $layers->app->autowire(Subscriber::class)
-            ->addTag('container.service_subscriber')
+            ->addTag('container.service_subscriber', ['key' => ServiceInterface::class, 'id' => 'own'])
             ->setPublic(true);
         $layers->compile();
 
@@ -171,27 +186,6 @@ final class ImportAncestorsPassTest
 
         Assert::instanceOf($app->get('holder.app')->value->get('key'), Service::class);
         Assert::instanceOf($window->get('holder.window')->value->get('key'), ServiceDecorator::class);
-    }
-
-    public function testParametersOfAncestor(): void
-    {
-        $_ENV['BOSON_CONTAINER_TEST'] = 'value';
-
-        $layers = new TestingLayers();
-        $layers->app->setParameter('env', 'from-%env(BOSON_CONTAINER_TEST)%');
-        $layers->app->setParameter('escaped', '100%% of %%own%%');
-        $layers->app->setParameter('own', 'app');
-        $layers->window->setParameter('own', 'window');
-        $layers->webview->register('holder', Holder::class)
-            ->setArguments([['%env%', '%escaped%', '%own%']])
-            ->setPublic(true);
-        $layers->compile();
-
-        $app = $layers->createApp();
-        $webview = $layers->createWebView($app, $layers->createWindow($app));
-
-        Assert::same($webview->get('holder')->value, ['from-value', '100% of %own%', 'window']);
-        Assert::same($app->getParameter('own'), 'app');
     }
 
     public function testServiceIsAlreadyDefinedInAncestor(): never

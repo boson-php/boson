@@ -8,6 +8,7 @@ use Boson\Component\Container\ContainerCompiler\LayerCompiler\ImportedServicesGu
 use Boson\Component\Container\Exception\ImportedServiceModifiedException;
 use Boson\Component\Container\Tests\Stub\Holder;
 use Boson\Component\Container\Tests\Stub\TestingLayers;
+use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -44,6 +45,7 @@ final class ImportedServicesGuardPassTest
         yield 'configurator' => [static fn(Definition $definition) => $definition->setConfigurator('strlen')];
         yield 'factory' => [static fn(Definition $definition) => $definition->setFactory(null)];
         yield 'sharing' => [static fn(Definition $definition) => $definition->setShared(true)];
+        yield 'laziness' => [static fn(Definition $definition) => $definition->setLazy(true)];
     }
 
     /**
@@ -79,6 +81,19 @@ final class ImportedServicesGuardPassTest
         $layers->app->register('base', Holder::class)->setPublic(true);
         $layers->window->registerChild('child', 'base')
             ->addMethodCall('set', [42])
+            ->setPublic(true);
+        $layers->compile();
+    }
+
+    public function testAncestorServiceIsUsedAsParentOfInlineService(): never
+    {
+        Expect::exception(ImportedServiceModifiedException::class)
+            ->withMessageContaining('"holder"');
+
+        $layers = new TestingLayers();
+        $layers->app->register('base', Holder::class)->setPublic(true);
+        $layers->window->register('holder', Holder::class)
+            ->setArguments([new ChildDefinition('base')->addMethodCall('set', [42])])
             ->setPublic(true);
         $layers->compile();
     }
