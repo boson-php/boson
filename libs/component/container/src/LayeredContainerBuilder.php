@@ -39,7 +39,7 @@ final class LayeredContainerBuilder
 
     public function __construct(
         /**
-         * The list of configuration files, common to all layers.
+         * The list of absolute paths to configuration files, common to all layers.
          *
          * @var non-empty-list<non-empty-string>
          */

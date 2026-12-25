@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\ContainerCompiler\LayerLoader;
 
-use Boson\Component\Container\ContainerCompiler\LayerDeclaration;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Config\FileLocatorInterface;
 use Symfony\Component\Config\Loader\DelegatingLoader;
@@ -32,14 +31,15 @@ final readonly class LayerFileLoaderFactory
     ) {}
 
     /**
-     * @param LayerDeclaration $root the whole tree of layers
+     * @param non-empty-list<non-empty-string> $layers the names of all
+     *        layers, starting from the root one
      * @param non-empty-string $layer the name of the layer to load
      */
-    public function createLoader(LayerDeclaration $root, string $layer, ContainerBuilder $container): LoaderInterface
+    public function createLoader(array $layers, string $layer, ContainerBuilder $container): LoaderInterface
     {
         $slicer = new LayerSlicer(
             layer: $layer,
-            parser: new ConfigSectionParser($root->names, $this->environment, $this->layerPrefix),
+            parser: new ConfigSectionParser($layers, $this->environment, $this->layerPrefix),
         );
 
         $yaml = new LayerYamlFileLoader(

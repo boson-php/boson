@@ -28,20 +28,21 @@ final readonly class LayerLoader
         $root = new Layer($declaration);
 
         foreach ($root->tree as $layer) {
-            $this->loadLayer($layer, $declaration, $files);
+            $this->loadLayer($layer, $declaration->names, $files);
         }
 
         return $root;
     }
 
     /**
+     * @param non-empty-list<non-empty-string> $names the names of all layers
      * @param non-empty-list<non-empty-string> $files
      */
-    private function loadLayer(Layer $layer, LayerDeclaration $root, array $files): void
+    private function loadLayer(Layer $layer, array $names, array $files): void
     {
         $this->prepareContainer($layer);
 
-        $loader = $this->loaders->createLoader($root, $layer->name, $layer->container);
+        $loader = $this->loaders->createLoader($names, $layer->name, $layer->container);
 
         foreach ($files as $file) {
             $loader->load($file);

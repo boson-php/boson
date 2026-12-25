@@ -70,7 +70,7 @@ final class LayerYamlFileLoaderTest
         $container->registerExtension(new ServiceExtension());
 
         new LayerFileLoaderFactory('dev')
-            ->createLoader($config->root, 'window', $container)
+            ->createLoader(TestingConfig::LAYERS, 'window', $container)
             ->load($config->directory . '/services.yaml');
 
         Assert::same($container->getExtensionConfig('stub'), [['key' => 1], ['key' => 2]]);

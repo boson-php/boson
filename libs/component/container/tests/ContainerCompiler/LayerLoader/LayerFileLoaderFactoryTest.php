@@ -95,7 +95,7 @@ final class LayerFileLoaderFactoryTest
         $container = new ContainerBuilder();
 
         new LayerFileLoaderFactory(layerPrefix: 'layer:')
-            ->createLoader($config->root, 'window', $container)
+            ->createLoader(TestingConfig::LAYERS, 'window', $container)
             ->load($config->directory . '/services.yaml');
 
         Assert::true($container->hasDefinition('a'));
@@ -109,7 +109,7 @@ final class LayerFileLoaderFactoryTest
         $container = new ContainerBuilder();
 
         new LayerFileLoaderFactory(locator: new FileLocator($config->directory))
-            ->createLoader($config->root, 'root', $container)
+            ->createLoader(TestingConfig::LAYERS, 'root', $container)
             ->load('services.' . $extension);
 
         Assert::true($container->hasDefinition('a'));
@@ -135,11 +135,10 @@ final class LayerFileLoaderFactoryTest
     #[DataSet(['resource.php'])]
     public function testResourceIsRelativeToTheFile(string $name): void
     {
-        $config = new TestingConfig(['services.yaml' => '']);
         $container = new ContainerBuilder();
 
         new LayerFileLoaderFactory()
-            ->createLoader($config->root, 'window', $container)
+            ->createLoader(TestingConfig::LAYERS, 'window', $container)
             ->load(\dirname(__DIR__, 2) . '/Fixture/' . $name);
 
         Assert::false($container->getDefinition(Holder::class)->hasTag('container.excluded'));
