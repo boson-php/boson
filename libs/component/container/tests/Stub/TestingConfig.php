@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\Stub;
 
-use Boson\Component\Container\ContainerCompiler\ContextLoaderFactory;
+use Boson\Component\Container\ContainerCompiler\LayerLoader\ContextLoaderFactory;
 use Boson\Component\Container\Context;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -49,13 +49,13 @@ final readonly class TestingConfig
      */
     public function load(?string $environment = null): array
     {
-        $factory = new ContextLoaderFactory($this->context, $environment);
+        $factory = new ContextLoaderFactory($environment);
         $containers = [];
 
         foreach ($this->context->names as $name) {
             $containers[$name] = new ContainerBuilder();
 
-            $factory->createLoader($name, $containers[$name])
+            $factory->createLoader($this->context, $name, $containers[$name])
                 ->load($this->directory . '/' . \array_key_first($this->files));
         }
 

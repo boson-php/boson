@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Boson\Component\Container\Tests\Stub;
 
+use Boson\Component\Container\ContainerCompiler\Layer;
 use Boson\Component\Container\ContainerCompiler\LayerCompiler;
-use Boson\Component\Container\ContainerCompiler\LayerCompiler\Layer;
+use Boson\Component\Container\ContainerCompiler\LayerDumper;
 use Boson\Component\Container\Context;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Dumper\PhpDumper;
 
 /**
  * The "app", "window" and "webview" layers, which are
@@ -17,16 +17,13 @@ use Symfony\Component\DependencyInjection\Dumper\PhpDumper;
  */
 final class TestingLayers
 {
-    /**
-     * @var int<0, max>
-     */
-    private static int $lastId = 0;
-
     public readonly ContainerBuilder $app;
 
     public readonly ContainerBuilder $window;
 
     public readonly ContainerBuilder $webview;
+
+    private readonly Layer $layer;
 
     /**
      * @var array<non-empty-string, class-string<Container>>
@@ -35,9 +32,17 @@ final class TestingLayers
 
     public function __construct()
     {
-        $this->app = new ContainerBuilder();
-        $this->window = new ContainerBuilder();
-        $this->webview = new ContainerBuilder();
+        $this->layer = new Layer(new Context('app', contexts: [
+            new Context('window', services: [Window::class], contexts: [
+                new Context('webview'),
+            ]),
+        ]));
+
+        [$window, $webview] = $this->layer->descendants;
+
+        $this->app = $this->layer->container;
+        $this->window = $window->container;
+        $this->webview = $webview->container;
     }
 
     /**
@@ -56,30 +61,12 @@ final class TestingLayers
 
     public function compile(): self
     {
-        $context = new Context('app', contexts: [
-            new Context('window', services: [Window::class], contexts: [
-                new Context('webview'),
-            ]),
-        ]);
+        new LayerCompiler()->compile($this->layer);
 
-        $containers = [
-            'app' => $this->app,
-            'window' => $this->window,
-            'webview' => $this->webview,
-        ];
+        $compiled = new LayerDumper()->dump($this->layer, 'TestingLayers' . \bin2hex(\random_bytes(8)));
+        $this->classes = $compiled->classes;
 
-        new LayerCompiler()->compile(new Layer($context, $containers));
-
-        ++self::$lastId;
-
-        foreach ($containers as $name => $container) {
-            $class = 'BosonTestingContainer' . self::$lastId . $name;
-            $code = new PhpDumper($container)->dump(['class' => $class]);
-
-            eval(\substr($code, \strlen('<?php')));
-
-            $this->classes[$name] = $class;
-        }
+        eval($compiled->code);
 
         return $this;
     }

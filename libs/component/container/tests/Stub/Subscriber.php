@@ -15,6 +15,6 @@ final readonly class Subscriber implements ServiceSubscriberInterface
 
     public static function getSubscribedServices(): array
     {
-        return [ServiceInterface::class];
+        return [ServiceInterface::class, Service::class];
     }
 }
