@@ -6,7 +6,6 @@ namespace Boson\Component\Pasm\Driver\Memory;
 
 use Boson\Component\Pasm\Exception\InternalErrorException;
 use FFI\CData;
-use FFI\ParserException;
 
 /**
  * The memory is never writable and executable at the same time.
@@ -40,12 +39,4 @@ interface ExecutableMemoryInterface
      * @throws InternalErrorException in case of release fails
      */
     public function release(CData $memory, int $length): void;
-
-    /**
-     * @param non-empty-string $signature
-     *
-     * @throws ParserException in case of the signature is not a valid
-     *         C function pointer type
-     */
-    public function cast(string $signature, CData $memory): CData;
 }

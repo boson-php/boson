@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Pasm\Driver\Win32;
+namespace Boson\Component\Pasm\Driver\Memory\WindowsMemory;
 
 use FFI\CData;
-use FFI\CType;
 use FFI\Env\Exception\EnvironmentException;
 use FFI\Env\Runtime;
 use FFI\Exception as FFIException;
@@ -54,23 +53,13 @@ final readonly class Kernel32
     }
 
     /**
-     * @param CType|non-empty-string $type
+     * @param non-empty-string $type
      *
      * @throws ParserException in case of the type declaration is invalid
      */
-    public function new(CType|string $type): CData
+    public function new(string $type): CData
     {
         return $this->ffi->new($type);
-    }
-
-    /**
-     * @param CType|non-empty-string $type
-     *
-     * @throws ParserException in case of the type declaration is invalid
-     */
-    public function cast(CType|string $type, CData|int|float|bool|null $ptr): CData
-    {
-        return $this->ffi->cast($type, $ptr);
     }
 
     /**

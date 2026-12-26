@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Boson\Component\Pasm\Driver;
 
+use Boson\Component\Pasm\Driver\Memory\CompiledFunction;
 use Boson\Component\Pasm\Driver\Memory\ExecutableMemoryInterface;
-use Boson\Component\Pasm\Exception\InternalErrorException;
-use Boson\Component\WeakType\ObservableWeakMap;
+use Boson\Component\Pasm\Driver\Memory\MemoryBlock;
 use FFI\CData;
+use FFI\CType;
+use FFI\ParserException;
 
 /**
  * @internal this is an internal library class, please do not use it in your code
@@ -15,14 +17,6 @@ use FFI\CData;
  */
 abstract class MemoryDriver implements DriverInterface
 {
-    /**
-     * Note: Shared by the process, since a function must stay callable
-     *       after its driver is destroyed.
-     *
-     * @var ObservableWeakMap<CData, CData>|null
-     */
-    private static ?ObservableWeakMap $functions = null;
-
     public function __construct(
         private readonly ExecutableMemoryInterface $memory,
     ) {}
@@ -31,47 +25,33 @@ abstract class MemoryDriver implements DriverInterface
     {
         $length = \strlen($code);
 
-        $memory = $this->memory->allocate($length);
+        $block = new MemoryBlock($this->memory, $this->memory->allocate($length), $length);
 
-        try {
-            \FFI::memcpy($memory, $code, $length);
+        \FFI::memcpy($block->address, $code, $length);
 
-            $this->memory->protect($memory, $length);
+        $this->memory->protect($block->address, $length);
 
-            $function = $this->memory->cast($signature, $memory);
-        } catch (\Throwable $e) {
-            self::release($this->memory, $memory, $length);
+        $function = \FFI::cdef()->cast($signature, $block->address);
 
-            throw $e;
-        }
+        self::assertFunctionPointer($function, $signature);
 
-        // The release must not refer to the driver,
-        // which may be destroyed before the function
-        $allocator = $this->memory;
-
-        self::$functions ??= new ObservableWeakMap();
-
-        // @phpstan-ignore return.type
-        return self::$functions->watch(
-            key: $function,
-            value: $memory,
-            onRelease: static function (CData $memory) use ($allocator, $length): void {
-                self::release($allocator, $memory, $length);
-            },
-        );
+        // PHP releases a temporary CData before calling it,
+        // so the function must not be returned as is
+        return new CompiledFunction($function, $block);
     }
 
     /**
-     * @param int<0, max> $length
+     * @throws ParserException
      */
-    private static function release(ExecutableMemoryInterface $allocator, CData $memory, int $length): void
+    private static function assertFunctionPointer(CData $function, string $signature): void
     {
-        try {
-            $allocator->release($memory, $length);
-        } catch (InternalErrorException $e) {
-            // The release is called by the GC, so an exception would
-            // be thrown at an arbitrary point of the program
-            \trigger_error($e->getMessage() . ', the memory of the compiled code is leaked', \E_USER_WARNING);
+        $type = \FFI::typeof($function);
+
+        if ($type->getKind() === CType::TYPE_POINTER
+            && $type->getPointerType()->getKind() === CType::TYPE_FUNC) {
+            return;
         }
+
+        throw new ParserException(\sprintf('The "%s" is not a function pointer type', $signature));
     }
 }

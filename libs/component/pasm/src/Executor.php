@@ -10,7 +10,6 @@ use Boson\Component\Pasm\Driver\LinuxDriver;
 use Boson\Component\Pasm\Driver\MacOSDriver;
 use Boson\Component\Pasm\Driver\WindowsDriver;
 use Boson\Component\Pasm\Exception\NoAvailableDriverException;
-use FFI\Env\Runtime;
 
 final readonly class Executor implements ExecutorInterface
 {
@@ -47,8 +46,6 @@ final readonly class Executor implements ExecutorInterface
 
     public function compile(string $signature, string $code): callable
     {
-        Runtime::assertAvailable();
-
         $driver = $this->select();
 
         return $driver?->compile($signature, $code)

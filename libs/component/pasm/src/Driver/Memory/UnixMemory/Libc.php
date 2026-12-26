@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Pasm\Driver\Nix;
+namespace Boson\Component\Pasm\Driver\Memory\UnixMemory;
 
 use FFI\CData;
-use FFI\CType;
 use FFI\Env\Exception\EnvironmentException;
 use FFI\Env\Runtime;
 use FFI\Exception as FFIException;
@@ -54,13 +53,13 @@ final readonly class Libc
     }
 
     /**
-     * @param CType|non-empty-string $type
+     * @param non-empty-string $type
      *
      * @throws ParserException in case of the type declaration is invalid
      */
-    public function cast(CType|string $type, CData|int|float|bool|null $ptr): CData
+    public function cast(string $type, int $address): CData
     {
-        return $this->ffi->cast($type, $ptr);
+        return $this->ffi->cast($type, $address);
     }
 
     /**
@@ -72,9 +71,9 @@ final readonly class Libc
      * @link https://man7.org/linux/man-pages/man2/mmap.2.html
      *
      * @param int<0, max> $length
-     * @param int<-2147483648, 2147483647> $prot
-     * @param int<-2147483648, 2147483647> $flags
-     * @param int<-2147483648, 2147483647> $fd
+     * @param Int32 $prot
+     * @param Int32 $flags
+     * @param Int32 $fd
      *
      * @return int The address of the mapped memory, or `MAP_FAILED`
      *         (that is, `(void *) -1`) on error
@@ -92,9 +91,9 @@ final readonly class Libc
      * @link https://man7.org/linux/man-pages/man2/mprotect.2.html
      *
      * @param int<0, max> $length
-     * @param int<-2147483648, 2147483647> $prot
+     * @param Int32 $prot
      *
-     * @return int<-2147483648, 2147483647> `0` on success, `-1` on error
+     * @return Int32 `0` on success, `-1` on error
      */
     public function mprotect(CData $addr, int $length, int $prot): int
     {
@@ -110,7 +109,7 @@ final readonly class Libc
      *
      * @param int<0, max> $length
      *
-     * @return int<-2147483648, 2147483647> `0` on success, `-1` on error
+     * @return Int32 `0` on success, `-1` on error
      */
     public function munmap(CData $addr, int $length): int
     {

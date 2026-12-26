@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\Pasm\Driver\Memory;
 
-use Boson\Component\Pasm\Driver\Nix\Libc;
+use Boson\Component\Pasm\Driver\Memory\UnixMemory\Libc;
 use Boson\Component\Pasm\Exception\InternalErrorException;
 use FFI\CData;
 
@@ -88,12 +88,6 @@ final readonly class UnixMemory implements ExecutableMemoryInterface
 
     public function protect(CData $memory, int $length): void
     {
-        /**
-         * On error, the {@see Libc::mprotect()} system calls return `-1`,
-         * and `errno` is set to indicate the error.
-         *
-         * @link https://man7.org/linux/man-pages/man2/mprotect.2.html
-         */
         if ($this->libc->mprotect($memory, $length, self::PROT_READ | self::PROT_EXEC) === 0) {
             return;
         }
@@ -105,12 +99,6 @@ final readonly class UnixMemory implements ExecutableMemoryInterface
 
     public function release(CData $memory, int $length): void
     {
-        /**
-         * Upon successful completion, {@see Libc::munmap()} shall return `0`;
-         * otherwise, it shall return `-1` and set errno to indicate the error.
-         *
-         * @link https://man7.org/linux/man-pages/man3/munmap.3p.html
-         */
         if ($this->libc->munmap($memory, $length) === 0) {
             return;
         }
@@ -118,10 +106,5 @@ final readonly class UnixMemory implements ExecutableMemoryInterface
         throw InternalErrorException::becauseInternalErrorOccurs(
             message: 'munmap failed (could not release memory)',
         );
-    }
-
-    public function cast(string $signature, CData $memory): CData
-    {
-        return $this->libc->cast($signature, $memory);
     }
 }

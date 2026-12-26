@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Boson\Component\Pasm\Driver\Memory;
 
-use Boson\Component\Pasm\Driver\Win32\Kernel32;
+use Boson\Component\Pasm\Driver\Memory\WindowsMemory\Kernel32;
 use Boson\Component\Pasm\Exception\InternalErrorException;
 use FFI\CData;
 
@@ -65,7 +65,7 @@ final readonly class WindowsMemory implements ExecutableMemoryInterface
             flProtect: self::PAGE_READWRITE,
         );
 
-        if ($memory !== null && !\FFI::isNull($memory)) {
+        if ($memory !== null) {
             return $memory;
         }
 
@@ -108,10 +108,5 @@ final readonly class WindowsMemory implements ExecutableMemoryInterface
             'VirtualFree failed (could not release memory, error 0x%x)',
             $this->kernel32->GetLastError(),
         ));
-    }
-
-    public function cast(string $signature, CData $memory): CData
-    {
-        return $this->kernel32->cast($signature, $memory);
     }
 }
