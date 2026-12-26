@@ -58,14 +58,20 @@ final class InstructionSetTest
         }
     }
 
-    #[DataSet(['avx2'], 'case name')]
-    #[DataSet(['AVX2'], 'upper case')]
-    #[DataSet(['pni'], 'alias')]
-    public function testCustomInstructionSetCannotBeBuiltin(string $name): void
+    public function testInstructionSetWithPredefinedNameIsCreated(): void
+    {
+        $custom = new InstructionSet('AVX2');
+
+        Assert::same($custom->name, 'avx2');
+        Assert::notSame($custom, InstructionSet::AVX2);
+        Assert::true($custom->equals(InstructionSet::AVX2));
+    }
+
+    public function testEmptyNameIsRejected(): never
     {
         Expect::exception(InvalidInstructionSetException::class);
 
-        new InstructionSet($name);
+        InstructionSet::of('');
     }
 
     public function testCustomInstructionSet(): void
@@ -98,6 +104,34 @@ final class InstructionSetTest
         Assert::same(InstructionSet::of($custom), $custom);
         Assert::same(InstructionSet::of('pni'), InstructionSet::SSE3);
         Assert::same(InstructionSet::of(InstructionSet::AVX), InstructionSet::AVX);
+        Assert::notSame(new InstructionSet('altivec'), $custom);
+    }
+
+    public function testCustomInstructionSetIsCreatedByFunction(): void
+    {
+        $expected = null;
+
+        $custom = InstructionSet::of('SHA3', static function (InstructionSet $base) use (&$expected): InstructionSet {
+            return $expected = new InstructionSet($base->name);
+        });
+
+        Assert::same($custom, $expected);
+        Assert::same($custom->name, 'sha3');
+        Assert::same(InstructionSet::of('sha3'), $custom);
+    }
+
+    public function testKnownInstructionSetIsNotCreatedByFunction(): void
+    {
+        $otherwise = static function (): never {
+            Assert::fail('The function must not be called');
+        };
+
+        $given = new InstructionSet('altivec');
+        $created = InstructionSet::of('vsx');
+
+        Assert::same(InstructionSet::of($given, $otherwise), $given);
+        Assert::same(InstructionSet::of('pni', $otherwise), InstructionSet::SSE3);
+        Assert::same(InstructionSet::of('vsx', $otherwise), $created);
     }
 
     public function testUnknownInstructionSetNameIsCaseInsensitive(): void

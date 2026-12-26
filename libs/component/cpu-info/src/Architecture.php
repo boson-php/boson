@@ -21,25 +21,18 @@ final readonly class Architecture implements ArchitectureInterface
     use ArchitectureImpl;
 
     /**
-     * Creates the custom architecture, the predefined one
-     * is provided by the {@see Architecture::of()}.
+     * Creates the architecture with the given name and parent.
      *
      * ```
-     * new Architecture('s390x'); // OK
-     * new Architecture('amd64'); // InvalidArchitectureException
+     * new Architecture('x32', parent: Architecture::Amd64);
      * ```
      *
      * @throws InvalidArchitectureException in case of the name is empty
-     *         or the name of a predefined architecture is passed
      */
     public function __construct(string $name, ?ArchitectureInterface $parent = null)
     {
         if ($name === '') {
             throw InvalidArchitectureException::becauseNameIsEmpty();
-        }
-
-        if (self::tryFromMachine($name) !== null) {
-            throw InvalidArchitectureException::becauseNameIsBuiltIn($name);
         }
 
         $this->name = \strtolower($name);
@@ -242,19 +235,31 @@ final readonly class Architecture implements ArchitectureInterface
     }
 
     /**
-     * Returns the predefined architecture by its name,
-     * or the custom one in case of the name is unknown.
+     * Returns the architecture by its name. The same name
+     * is the same architecture.
      *
      * ```
-     * Architecture::of('x86_64'); // Architecture::Amd64
-     * Architecture::of('s390x');  // custom "s390x" architecture
+     * assert(Architecture::of('x86_64') === Architecture::Amd64);
+     * assert(Architecture::of('s390x') === Architecture::of('S390X'));
+     * ```
+     *
+     * A custom architecture may be defined by the function:
+     *
+     * ```
+     * $arch = Architecture::of('x32', static fn(Architecture $base) => new Architecture(
+     *     name: $base->name,
+     *     parent: Architecture::Amd64,
+     * ));
      * ```
      *
      * @api
      *
+     * @param (\Closure(self): ArchitectureInterface)|null $otherwise defines
+     *        the architecture which is neither predefined nor defined yet
+     *
      * @throws InvalidArchitectureException in case of the name is empty
      */
-    public static function of(\Stringable|string $architecture): ArchitectureInterface
+    public static function of(\Stringable|string $architecture, ?\Closure $otherwise = null): ArchitectureInterface
     {
         if ($architecture instanceof ArchitectureInterface) {
             return $architecture;
@@ -264,7 +269,7 @@ final readonly class Architecture implements ArchitectureInterface
          * Note: The value must not be the architecture itself, otherwise
          *       the entry keeps its own key alive until the cycle collection.
          *
-         * @var \WeakMap<self, true> $created
+         * @var \WeakMap<ArchitectureInterface, true> $created
          */
         static $created = new \WeakMap();
 
@@ -283,9 +288,21 @@ final readonly class Architecture implements ArchitectureInterface
             }
         }
 
-        $created[$existing = new self($name)] = true;
+        $created[$result = self::create(new self($name), $otherwise)] = true;
 
-        return $existing;
+        return $result;
+    }
+
+    /**
+     * @param (\Closure(self): ArchitectureInterface)|null $otherwise
+     */
+    private static function create(self $base, ?\Closure $otherwise): ArchitectureInterface
+    {
+        if ($otherwise === null) {
+            return $base;
+        }
+
+        return $otherwise($base);
     }
 
     /**

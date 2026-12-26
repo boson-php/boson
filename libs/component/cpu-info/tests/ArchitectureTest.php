@@ -106,15 +106,21 @@ final class ArchitectureTest
         Assert::true(Architecture::Amd64->is(arch: Architecture::x86));
     }
 
-    #[DataSet(['amd64'], 'case name')]
-    #[DataSet(['x86_64'], 'linux alias')]
-    #[DataSet(['AMD64'], 'upper case')]
-    #[DataSet(['armv5tel'], 'machine name')]
-    public function testCustomArchitectureCannotBeBuiltin(string $name): void
+    public function testArchitectureWithPredefinedNameIsCreated(): void
+    {
+        $custom = new Architecture('AMD64');
+
+        Assert::same($custom->name, 'amd64');
+        Assert::null($custom->parent);
+        Assert::notSame($custom, Architecture::Amd64);
+        Assert::true($custom->equals(Architecture::Amd64));
+    }
+
+    public function testEmptyNameIsRejected(): never
     {
         Expect::exception(InvalidArchitectureException::class);
 
-        new Architecture($name);
+        Architecture::of('');
     }
 
     public function testCustomArchitecture(): void
@@ -147,6 +153,34 @@ final class ArchitectureTest
         Assert::same(Architecture::of('S390X'), $custom);
         Assert::same(Architecture::of($custom), $custom);
         Assert::same(Architecture::of(Architecture::Amd64), Architecture::Amd64);
+        Assert::notSame(new Architecture('s390x'), $custom);
+    }
+
+    public function testCustomArchitectureIsCreatedByFunction(): void
+    {
+        $custom = Architecture::of('X32', static fn(Architecture $base): Architecture => new Architecture(
+            name: $base->name,
+            parent: Architecture::Amd64,
+        ));
+
+        Assert::same($custom->name, 'x32');
+        Assert::same($custom->parent, Architecture::Amd64);
+        Assert::same(Architecture::of('x32'), $custom);
+    }
+
+    public function testKnownArchitectureIsNotCreatedByFunction(): void
+    {
+        $otherwise = static function (): never {
+            Assert::fail('The function must not be called');
+        };
+
+        $given = new Architecture('s390x');
+        $created = Architecture::of('loongarch64');
+
+        Assert::same(Architecture::of($given, $otherwise), $given);
+        Assert::same(Architecture::of('x86_64', $otherwise), Architecture::Amd64);
+        Assert::same(Architecture::of('armv5tel', $otherwise), Architecture::Arm);
+        Assert::same(Architecture::of('loongarch64', $otherwise), $created);
     }
 
     public function testUnknownArchitectureNameIsCaseInsensitive(): void

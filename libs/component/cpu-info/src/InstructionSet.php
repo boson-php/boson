@@ -20,25 +20,18 @@ final readonly class InstructionSet implements InstructionSetInterface
     use InstructionSetImpl;
 
     /**
-     * Creates the custom instruction set, the predefined one
-     * is provided by the {@see InstructionSet::of()}.
+     * Creates the instruction set with the given name.
      *
      * ```
-     * new InstructionSet('altivec'); // OK
-     * new InstructionSet('avx2');    // InvalidInstructionSetException
+     * new InstructionSet('altivec');
      * ```
      *
      * @throws InvalidInstructionSetException in case of the name is empty
-     *         or the name of a predefined instruction set is passed
      */
     public function __construct(string $name)
     {
         if ($name === '') {
             throw InvalidInstructionSetException::becauseNameIsEmpty();
-        }
-
-        if (self::tryFrom($name) !== null) {
-            throw InvalidInstructionSetException::becauseNameIsBuiltIn($name);
         }
 
         $this->name = \strtolower($name);
@@ -261,19 +254,30 @@ final readonly class InstructionSet implements InstructionSetInterface
     }
 
     /**
-     * Returns the predefined instruction set by its name,
-     * or the custom one in case of the name is unknown.
+     * Returns the instruction set by its name. The same name
+     * is the same instruction set.
      *
      * ```
-     * InstructionSet::of('avx2');    // InstructionSet::AVX2
-     * InstructionSet::of('altivec'); // custom "altivec" instruction set
+     * assert(InstructionSet::of('avx2') === InstructionSet::AVX2);
+     * assert(InstructionSet::of('altivec') === InstructionSet::of('AltiVec'));
+     * ```
+     *
+     * A custom instruction set may be defined by the function:
+     *
+     * ```
+     * $set = InstructionSet::of('altivec', static fn(InstructionSet $base) => new MyInstructionSet(
+     *     name: $base->name,
+     * ));
      * ```
      *
      * @api
      *
+     * @param (\Closure(self): InstructionSetInterface)|null $otherwise defines
+     *        the instruction set which is neither predefined nor defined yet
+     *
      * @throws InvalidInstructionSetException in case of the name is empty
      */
-    public static function of(\Stringable|string $instructionSet): InstructionSetInterface
+    public static function of(\Stringable|string $instructionSet, ?\Closure $otherwise = null): InstructionSetInterface
     {
         if ($instructionSet instanceof InstructionSetInterface) {
             return $instructionSet;
@@ -283,7 +287,7 @@ final readonly class InstructionSet implements InstructionSetInterface
          * Note: The value must not be the instruction set itself, otherwise
          *       the entry keeps its own key alive until the cycle collection.
          *
-         * @var \WeakMap<self, true> $created
+         * @var \WeakMap<InstructionSetInterface, true> $created
          */
         static $created = new \WeakMap();
 
@@ -302,8 +306,20 @@ final readonly class InstructionSet implements InstructionSetInterface
             }
         }
 
-        $created[$existing = new self($name)] = true;
+        $created[$result = self::create(new self($name), $otherwise)] = true;
 
-        return $existing;
+        return $result;
+    }
+
+    /**
+     * @param (\Closure(self): InstructionSetInterface)|null $otherwise
+     */
+    private static function create(self $base, ?\Closure $otherwise): InstructionSetInterface
+    {
+        if ($otherwise === null) {
+            return $base;
+        }
+
+        return $otherwise($base);
     }
 }
