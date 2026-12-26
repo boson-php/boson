@@ -134,40 +134,43 @@ final readonly class Architecture implements ArchitectureInterface
      * @var non-empty-array<non-empty-lowercase-string, ArchitectureInterface>
      */
     private const array CASES = [
-        'x86' => Architecture::x86,
-        'i386' => Architecture::x86,
-        'i486' => Architecture::x86,
-        'i586' => Architecture::x86,
-        'i686' => Architecture::x86,
-        'ia32' => Architecture::x86,
-        'amd64' => Architecture::Amd64,
-        'x64' => Architecture::Amd64,
-        'x86_64' => Architecture::Amd64,
-        'arm64' => Architecture::Arm64,
-        'aarch64' => Architecture::Arm64,
-        'arm64ilp32' => Architecture::Arm64,
-        'aarch64_be' => Architecture::Arm64,
-        'arm' => Architecture::Arm,
-        'armel' => Architecture::Arm,
-        'armhf' => Architecture::Arm,
-        'armv6l' => Architecture::Arm,
-        'armv7l' => Architecture::Arm,
-        'armv8l' => Architecture::Arm,
-        'mips' => Architecture::Mips,
-        'mipsel' => Architecture::Mips,
-        'mips64' => Architecture::Mips64,
-        'mips64el' => Architecture::Mips64,
-        'ppc' => Architecture::PowerPc,
-        'powerpc' => Architecture::PowerPc,
-        'powerpcspe' => Architecture::PowerPc,
-        'ppc64' => Architecture::PowerPc64,
-        'ppc64el' => Architecture::PowerPc64,
-        'ppc64le' => Architecture::PowerPc64,
-        'riscv32' => Architecture::RiscV32,
-        'riscv64' => Architecture::RiscV64,
-        'sparc' => Architecture::Sparc,
-        'sparc64' => Architecture::Sparc64,
-        'ia64' => Architecture::Itanium,
+        'x86' => self::x86,
+        'amd64' => self::Amd64,
+        'aarch64' => self::Arm64,
+        'arm' => self::Arm,
+        'mips' => self::Mips,
+        'mips64' => self::Mips64,
+        'ppc' => self::PowerPc,
+        'ppc64' => self::PowerPc64,
+        'riscv32' => self::RiscV32,
+        'riscv64' => self::RiscV64,
+        'sparc' => self::Sparc,
+        'sparc64' => self::Sparc64,
+        'ia64' => self::Itanium,
+    ];
+
+    /**
+     * @var non-empty-array<non-empty-lowercase-string, ArchitectureInterface>
+     */
+    private const array ALIASES = [
+        'i386' => self::x86,
+        'i486' => self::x86,
+        'i586' => self::x86,
+        'i686' => self::x86,
+        'ia32' => self::x86,
+        'x64' => self::Amd64,
+        'x86_64' => self::Amd64,
+        'arm64' => self::Arm64,
+        'arm64ilp32' => self::Arm64,
+        'aarch64_be' => self::Arm64,
+        'armel' => self::Arm,
+        'armhf' => self::Arm,
+        'mipsel' => self::Mips,
+        'mips64el' => self::Mips64,
+        'powerpc' => self::PowerPc,
+        'powerpcspe' => self::PowerPc,
+        'ppc64el' => self::PowerPc64,
+        'ppc64le' => self::PowerPc64,
     ];
 
     /**
@@ -188,7 +191,7 @@ final readonly class Architecture implements ArchitectureInterface
      */
     public static function tryFrom(string $value): ?ArchitectureInterface
     {
-        return self::CASES[\strtolower($value)] ?? null;
+        return self::CASES[$value] ?? null;
     }
 
     /**
@@ -216,11 +219,12 @@ final readonly class Architecture implements ArchitectureInterface
      */
     public static function cases(): array
     {
-        return \array_values(\array_unique(self::CASES));
+        return \array_values(self::CASES);
     }
 
     /**
-     * Checks whether the name belongs to a predefined architecture.
+     * Checks whether the name or the alias belongs
+     * to a predefined architecture.
      *
      * ```
      * Architecture::isBuiltin('x86_64'); // true
@@ -231,11 +235,11 @@ final readonly class Architecture implements ArchitectureInterface
      */
     public static function isBuiltin(string $architecture): bool
     {
-        return self::tryFromMachine($architecture) !== null;
+        return self::tryFromAlias($architecture) !== null;
     }
 
     /**
-     * Returns the architecture by its name. The same name
+     * Returns the architecture by its name or alias. The same name
      * is the same architecture.
      *
      * ```
@@ -274,7 +278,7 @@ final readonly class Architecture implements ArchitectureInterface
         static $created = new \WeakMap();
 
         $name = (string) $architecture;
-        $known = self::tryFromMachine($name);
+        $known = self::tryFromAlias($name);
 
         if ($known !== null) {
             return $known;
@@ -306,16 +310,20 @@ final readonly class Architecture implements ArchitectureInterface
     }
 
     /**
-     * Returns the predefined architecture by the machine name, which
-     * (unlike the names of the cases) is an open set of values.
+     * Returns the predefined architecture by its case-insensitive
+     * name or alias.
      */
-    private static function tryFromMachine(string $name): ?ArchitectureInterface
+    private static function tryFromAlias(string $name): ?ArchitectureInterface
     {
-        $case = self::tryFrom($name);
+        $name = \strtolower($name);
+
+        $case = self::tryFrom($name)
+            ?? self::ALIASES[$name]
+            ?? null;
 
         // The Linux name of the 32-bit ARM is the version, the profile
         // and the byte order (like "armv5tel", "armv7l" or "armv8b")
-        if ($case === null && \preg_match('/^armv\d+[a-z]*$/i', $name) === 1) {
+        if ($case === null && \preg_match('/^armv\d+[a-z]*$/', $name) === 1) {
             return self::Arm;
         }
 

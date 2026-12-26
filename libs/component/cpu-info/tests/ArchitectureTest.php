@@ -32,7 +32,7 @@ final class ArchitectureTest
     #[DataSet(['x86', Architecture::x86], 'windows x86')]
     #[DataSet(['armv7l', Architecture::Arm], 'raspberry pi 32-bit')]
     #[DataSet(['armv5tel', Architecture::Arm], 'armv5 little endian')]
-    #[DataSet(['armv7b', Architecture::Arm], 'armv7 big endian')]
+    #[DataSet(['ARMv7B', Architecture::Arm], 'armv7 big endian')]
     #[DataSet(['armv8b', Architecture::Arm], 'armv8 big endian')]
     #[DataSet(['aarch64_be', Architecture::Arm64], 'arm64 big endian')]
     #[DataSet(['riscv32', Architecture::RiscV32], 'risc-v 32-bit')]
@@ -44,24 +44,22 @@ final class ArchitectureTest
         Assert::true(Architecture::isBuiltin($name));
     }
 
-    #[DataSet(['amd64', Architecture::Amd64], 'case name')]
-    #[DataSet(['AMD64', Architecture::Amd64], 'upper case')]
-    #[DataSet(['x86_64', Architecture::Amd64], 'alias')]
-    #[DataSet(['aarch64', Architecture::Arm64], 'arm64 alias')]
-    public function testCaseIsResolved(string $name, ArchitectureInterface $expected): void
+    public function testEachCaseIsResolvedByItsName(): void
     {
-        Assert::same(Architecture::from($name), $expected);
-        Assert::same(Architecture::tryFrom($name), $expected);
+        foreach (Architecture::cases() as $case) {
+            Assert::same(Architecture::from($case->name), $case);
+            Assert::same(Architecture::of(\strtoupper($case->name)), $case);
+        }
     }
 
-    /**
-     * The machine name is an open set of values, so it is resolved
-     * by the {@see Architecture::of()} only.
-     */
-    public function testMachineNameIsNotCase(): void
+    #[DataSet(['AMD64'], 'upper case')]
+    #[DataSet(['x86_64'], 'linux amd64')]
+    #[DataSet(['arm64'], 'macos arm64')]
+    #[DataSet(['armv7l'], 'arm version')]
+    public function testAliasIsNotCase(string $alias): void
     {
-        Assert::null(Architecture::tryFrom('armv5tel'));
-        Assert::same(Architecture::of('armv5tel'), Architecture::Arm);
+        Assert::true(Architecture::isBuiltin($alias));
+        Assert::null(Architecture::tryFrom($alias));
     }
 
     public function testUnknownNameIsRejected(): void

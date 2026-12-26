@@ -178,14 +178,10 @@ final readonly class InstructionSet implements InstructionSetInterface
         'mmx' => self::MMX,
         'sse' => self::SSE,
         'sse2' => self::SSE2,
-        'pni' => self::SSE3,
         'sse3' => self::SSE3,
         'ssse3' => self::SSSE3,
-        'sse4_1' => self::SSE4_1,
         'sse4.1' => self::SSE4_1,
-        'sse4_2' => self::SSE4_2,
         'sse4.2' => self::SSE4_2,
-        'fma' => self::FMA3,
         'fma3' => self::FMA3,
         'avx' => self::AVX,
         'avx2' => self::AVX2,
@@ -195,11 +191,21 @@ final readonly class InstructionSet implements InstructionSetInterface
         'popcnt' => self::POPCNT,
         'f16c' => self::F16C,
         'neon' => self::NEON,
-        'asimd' => self::NEON,
-        'advsimd' => self::NEON,
         'sve' => self::SVE,
         'sve2' => self::SVE2,
         'crc32' => self::CRC32,
+    ];
+
+    /**
+     * @var non-empty-array<non-empty-lowercase-string, InstructionSetInterface>
+     */
+    private const array ALIASES = [
+        'pni' => self::SSE3,
+        'sse4_1' => self::SSE4_1,
+        'sse4_2' => self::SSE4_2,
+        'fma' => self::FMA3,
+        'asimd' => self::NEON,
+        'advsimd' => self::NEON,
     ];
 
     /**
@@ -207,7 +213,7 @@ final readonly class InstructionSet implements InstructionSetInterface
      */
     public static function tryFrom(string $value): ?InstructionSetInterface
     {
-        return self::CASES[\strtolower($value)] ?? null;
+        return self::CASES[$value] ?? null;
     }
 
     /**
@@ -235,11 +241,12 @@ final readonly class InstructionSet implements InstructionSetInterface
      */
     public static function cases(): array
     {
-        return \array_values(\array_unique(self::CASES));
+        return \array_values(self::CASES);
     }
 
     /**
-     * Checks whether the name belongs to a predefined instruction set.
+     * Checks whether the name or the alias belongs
+     * to a predefined instruction set.
      *
      * ```
      * InstructionSet::isBuiltin('avx2');    // true
@@ -250,11 +257,11 @@ final readonly class InstructionSet implements InstructionSetInterface
      */
     public static function isBuiltin(string $instructionSet): bool
     {
-        return self::tryFrom($instructionSet) !== null;
+        return self::tryFromAlias($instructionSet) !== null;
     }
 
     /**
-     * Returns the instruction set by its name. The same name
+     * Returns the instruction set by its name or alias. The same name
      * is the same instruction set.
      *
      * ```
@@ -292,7 +299,7 @@ final readonly class InstructionSet implements InstructionSetInterface
         static $created = new \WeakMap();
 
         $name = (string) $instructionSet;
-        $known = self::tryFrom($name);
+        $known = self::tryFromAlias($name);
 
         if ($known !== null) {
             return $known;
@@ -321,5 +328,18 @@ final readonly class InstructionSet implements InstructionSetInterface
         }
 
         return $otherwise($base);
+    }
+
+    /**
+     * Returns the predefined instruction set by its case-insensitive
+     * name or alias.
+     */
+    private static function tryFromAlias(string $name): ?InstructionSetInterface
+    {
+        $name = \strtolower($name);
+
+        return self::tryFrom($name)
+            ?? self::ALIASES[$name]
+            ?? null;
     }
 }

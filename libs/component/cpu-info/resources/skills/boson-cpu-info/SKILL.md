@@ -73,16 +73,19 @@ Predefined constants: `x86`, `Amd64` (child of `x86`), `Arm`, `Arm64` (child of
 
 ### Resolve an architecture by name
 
-Names are case-insensitive and common aliases are accepted.
+`from()` and `tryFrom()` accept only the exact canonical name (the `->name` of
+the constants, always in lower case), like a native enum. `of()` and
+`isBuiltin()` are case-insensitive and accept the aliases too.
 
 ```php
-Architecture::from('x86_64');      // Architecture::Amd64
+Architecture::from('amd64');       // Architecture::Amd64
+Architecture::from('x86_64');      // throws \ValueError, this is an alias
 Architecture::tryFrom('aarch64');  // Architecture::Arm64
-Architecture::tryFrom('s390x');    // null
-Architecture::from('s390x');       // throws \ValueError
+Architecture::tryFrom('arm64');    // null, this is an alias
 
 Architecture::of('x86_64');        // Architecture::Amd64
 Architecture::of('s390x');         // custom architecture named "s390x"
+Architecture::isBuiltin('x86_64'); // true
 Architecture::isBuiltin('s390x');  // false
 Architecture::cases();             // the 13 predefined architectures
 ```
@@ -124,8 +127,8 @@ Predefined constants: `MMX`, `SSE`, `SSE2`, `SSE3`, `SSSE3`, `SSE4_1`,
 
 ```php
 InstructionSet::from('sse4.1');     // InstructionSet::SSE4_1
-InstructionSet::from('SSE4_1');     // InstructionSet::SSE4_1
-InstructionSet::tryFrom('altivec'); // null
+InstructionSet::tryFrom('sse4_1');  // null, this is an alias
+InstructionSet::of('sse4_1');       // InstructionSet::SSE4_1
 InstructionSet::of('altivec');      // custom instruction set named "altivec"
 
 echo InstructionSet::SSE4_1->name;  // "sse4.1"
@@ -161,9 +164,11 @@ There is no variable for the instruction sets.
   `new Architecture('amd64')` has no parent, so its `is(Architecture::x86)` is
   `false`, and `new Architecture('x86_64')` does not equal `Architecture::Amd64`.
   Prefer `of()`, which resolves predefined names and aliases.
-- `from()` and `tryFrom()` know only predefined names and their aliases. Another
-  ARM machine name like `"armv5tel"` is resolved by `Architecture::of()` only,
-  and `isBuiltin()` agrees with `of()`: it returns `true` for that name.
+- Never pass `php_uname('m')`, a kernel flag or user input to `from()` or
+  `tryFrom()`: `"x86_64"`, `"arm64"`, `"armv7l"`, `"pni"` and `"asimd"` are
+  aliases, which only `of()` and `isBuiltin()` accept, and `"AMD64"` of Windows
+  is not the exact name `"amd64"`. The canonical name of
+  `Architecture::Arm64` is `"aarch64"`, so even `from('arm64')` throws.
 - `createFromGlobals()` caches its result for the lifetime of the process. Set
   the `BOSON_CPU_*` variables before the first call, a later `putenv()` has no
   effect. The two caches are separate: `CentralProcessor::createFromGlobals()`

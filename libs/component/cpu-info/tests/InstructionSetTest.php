@@ -25,7 +25,18 @@ final class InstructionSetTest
     #[DataSet(['crc32', InstructionSet::CRC32], 'arm crc32 flag')]
     public function testNameIsResolved(string $name, InstructionSetInterface $expected): void
     {
-        Assert::same(InstructionSet::from($name), $expected);
+        Assert::same(InstructionSet::of($name), $expected);
+        Assert::true(InstructionSet::isBuiltin($name));
+    }
+
+    #[DataSet(['AVX2'], 'upper case')]
+    #[DataSet(['pni'], 'linux sse3 flag')]
+    #[DataSet(['sse4_1'], 'linux sse4.1 flag')]
+    #[DataSet(['asimd'], 'linux arm64 neon flag')]
+    public function testAliasIsNotCase(string $alias): void
+    {
+        Assert::true(InstructionSet::isBuiltin($alias));
+        Assert::null(InstructionSet::tryFrom($alias));
     }
 
     public function testUnknownNameIsRejected(): void
@@ -55,6 +66,7 @@ final class InstructionSetTest
     {
         foreach (InstructionSet::cases() as $case) {
             Assert::same(InstructionSet::from($case->name), $case);
+            Assert::same(InstructionSet::of(\strtoupper($case->name)), $case);
         }
     }
 
