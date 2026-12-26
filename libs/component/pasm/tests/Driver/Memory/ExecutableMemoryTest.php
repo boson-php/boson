@@ -2,22 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Pasm\Tests;
+namespace Boson\Component\Pasm\Tests\Driver\Memory;
 
 use Boson\Component\Pasm\Driver\Memory\ExecutableMemoryInterface;
 use Boson\Component\Pasm\Driver\Memory\UnixMemory;
 use Boson\Component\Pasm\Driver\Memory\WindowsMemory;
 use Boson\Component\Pasm\Exception\InternalErrorException;
-use FFI\CData;
-use FFI\ParserException;
 use Testo\Assert;
+use Testo\Assert\ExpectNoAssertions;
 use Testo\Core\Exception\SkipTest;
 use Testo\Expect;
 use Testo\Lifecycle\BeforeTest;
 use Testo\Test;
 
+/**
+ * Checks the memory of the current operating system.
+ */
 #[Test]
-final class NativeMemoryTest
+final class ExecutableMemoryTest
 {
     private const int PAGE = 4096;
 
@@ -32,15 +34,6 @@ final class NativeMemoryTest
             'Darwin', 'BSD' => UnixMemory::createForBSD(),
             default => throw new SkipTest(\sprintf('No memory for the "%s" OS', \PHP_OS_FAMILY)),
         };
-    }
-
-    public function testMemoryIsAllocated(): void
-    {
-        $memory = $this->memory->allocate(self::PAGE);
-
-        Assert::false(\FFI::isNull($memory));
-
-        $this->memory->release($memory, self::PAGE);
     }
 
     public function testAllocatedMemoryIsWritable(): void
@@ -66,41 +59,13 @@ final class NativeMemoryTest
         $this->memory->release($memory, self::PAGE);
     }
 
+    #[ExpectNoAssertions]
     public function testMultiPageMemoryIsProtected(): void
     {
         $memory = $this->memory->allocate(self::PAGE * 3 + 1);
 
         $this->memory->protect($memory, self::PAGE * 3 + 1);
         $this->memory->release($memory, self::PAGE * 3 + 1);
-
-        Assert::true(true);
-    }
-
-    public function testMemoryIsCastToFunctionPointer(): void
-    {
-        $memory = $this->memory->allocate(self::PAGE);
-
-        $function = $this->memory->cast('int32_t(*)(int32_t)', $memory);
-
-        Assert::instanceOf($function, CData::class);
-        Assert::false(\FFI::isNull($function));
-
-        $this->memory->release($memory, self::PAGE);
-    }
-
-    public function testInvalidSignatureIsRejected(): void
-    {
-        $memory = $this->memory->allocate(self::PAGE);
-
-        try {
-            $this->memory->cast('not a type', $memory);
-
-            Assert::fail('Invalid signature is accepted');
-        } catch (ParserException $e) {
-            Assert::string($e->getMessage())->contains('not');
-        } finally {
-            $this->memory->release($memory, self::PAGE);
-        }
     }
 
     public function testHugeAllocationIsRejected(): never

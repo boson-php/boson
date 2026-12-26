@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Boson\Component\Pasm\Tests;
+namespace Boson\Component\Pasm\Tests\Driver;
 
 use Boson\Component\Pasm\Exception\InternalErrorException;
 use Boson\Component\Pasm\Tests\Stub\TestingMemory;
 use Boson\Component\Pasm\Tests\Stub\TestingMemoryDriver;
 use FFI\ParserException;
 use Testo\Assert;
+use Testo\Data\DataSet;
 use Testo\Test;
 
 #[Test]
@@ -20,11 +21,10 @@ final class MemoryDriverTest
     {
         $memory = new TestingMemory();
 
-        $function = new TestingMemoryDriver($memory)->compile('void(*)()', self::CODE);
+        new TestingMemoryDriver($memory)->compile('void(*)()', self::CODE);
 
-        Assert::same($memory->calls, ['allocate(3)', 'protect(3)', 'cast(void(*)())']);
+        Assert::same($memory->calls, ['allocate(3)', 'protect(3)', 'release(3)']);
         Assert::same($memory->protectedCode, [self::CODE]);
-        Assert::same($function, $memory->lastFunction?->get());
     }
 
     public function testAllocationFailureIsPropagated(): void
@@ -50,15 +50,22 @@ final class MemoryDriverTest
         Assert::same($memory->released, $memory->allocated);
     }
 
-    public function testCastFailureReleasesMemory(): void
+    /**
+     * @param non-empty-string $signature
+     */
+    #[DataSet(['not a type'], 'syntax error')]
+    #[DataSet(['int32_t'], 'scalar')]
+    #[DataSet(['int32_t*'], 'pointer to a scalar')]
+    #[DataSet(['int32_t(**)()'], 'pointer to a function pointer')]
+    public function testInvalidSignatureReleasesMemory(string $signature): void
     {
-        $memory = new TestingMemory(failCast: true);
+        $memory = new TestingMemory();
 
-        self::assertThrows(ParserException::class, static function () use ($memory): void {
-            new TestingMemoryDriver($memory)->compile('not a type', self::CODE);
+        self::assertThrows(ParserException::class, static function () use ($memory, $signature): void {
+            new TestingMemoryDriver($memory)->compile($signature, self::CODE);
         });
 
-        Assert::same($memory->calls, ['allocate(3)', 'protect(3)', 'cast(not a type)', 'release(3)']);
+        Assert::same($memory->calls, ['allocate(3)', 'protect(3)', 'release(3)']);
         Assert::same($memory->released, $memory->allocated);
     }
 
@@ -80,7 +87,6 @@ final class MemoryDriverTest
         $function = new TestingMemoryDriver($memory)->compile('void(*)()', self::CODE);
 
         unset($function);
-        \gc_collect_cycles();
 
         Assert::same($memory->released, $memory->allocated);
         Assert::same(\array_slice($memory->calls, -1), ['release(3)']);
@@ -99,7 +105,6 @@ final class MemoryDriverTest
         Assert::same($memory->released, []);
 
         unset($function);
-        \gc_collect_cycles();
 
         Assert::same($memory->released, $memory->allocated);
     }
@@ -113,12 +118,10 @@ final class MemoryDriverTest
         $second = $driver->compile('void(*)()', self::CODE);
 
         unset($first);
-        \gc_collect_cycles();
 
         Assert::same($memory->released, [$memory->allocated[0]]);
 
         unset($second);
-        \gc_collect_cycles();
 
         Assert::same($memory->released, $memory->allocated);
     }
@@ -131,7 +134,6 @@ final class MemoryDriverTest
             $function = new TestingMemoryDriver($memory)->compile('void(*)()', self::CODE);
 
             unset($function);
-            \gc_collect_cycles();
         });
 
         Assert::count($warnings, 1);
@@ -141,7 +143,7 @@ final class MemoryDriverTest
 
     public function testReleaseFailureDoesNotHideCompilationError(): void
     {
-        $memory = new TestingMemory(failCast: true, failRelease: true);
+        $memory = new TestingMemory(failRelease: true);
 
         $warnings = self::collectWarnings(static function () use ($memory): void {
             self::assertThrows(ParserException::class, static function () use ($memory): void {

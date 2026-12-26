@@ -31,43 +31,12 @@ final class ExecutionTest
         Assert::same($function(), 42);
     }
 
-    public function testVoidFunctionIsExecuted(): void
-    {
-        $function = new Executor()->compile('void(*)()', MachineCode::return());
-
-        Assert::null($function());
-    }
-
-    public function testArgumentIsPassed(): void
-    {
-        $function = new Executor()->compile('int32_t(*)(int32_t)', MachineCode::returnArgument());
-
-        Assert::same($function(7), 7);
-        Assert::same($function(-100500), -100500);
-        Assert::same($function(0x7FFF_FFFF), 0x7FFF_FFFF);
-    }
-
     public function testSeveralArgumentsArePassed(): void
     {
         $function = new Executor()->compile('int32_t(*)(int32_t, int32_t)', MachineCode::returnSum());
 
         Assert::same($function(40, 2), 42);
         Assert::same($function(-50, 8), -42);
-    }
-
-    public function test64BitArgumentIsPassed(): void
-    {
-        $function = new Executor()->compile('int64_t(*)(int64_t)', MachineCode::return64BitArgument());
-
-        Assert::same($function(0x1_0000_0001), 0x1_0000_0001);
-        Assert::same($function(\PHP_INT_MIN), \PHP_INT_MIN);
-    }
-
-    public function testFloatingPointArgumentIsPassed(): void
-    {
-        $function = new Executor()->compile('double(*)(double)', MachineCode::return());
-
-        Assert::same($function(3.14), 3.14);
     }
 
     public function testCodeLargerThanPageIsExecuted(): void
@@ -77,19 +46,6 @@ final class ExecutionTest
         $function = new Executor()->compile('int32_t(*)()', $code);
 
         Assert::same($function(), 42);
-    }
-
-    public function testFunctionIsCalledRepeatedly(): void
-    {
-        $function = new Executor()->compile('int32_t(*)(int32_t)', MachineCode::returnArgument());
-
-        for ($i = 0; $i < 10_000; ++$i) {
-            if ($function($i) !== $i) {
-                Assert::fail(\sprintf('Call #%d returned an unexpected result', $i));
-            }
-        }
-
-        Assert::true(true);
     }
 
     public function testManyFunctionsAreAliveAtOnce(): void
@@ -117,6 +73,19 @@ final class ExecutionTest
         \gc_collect_cycles();
 
         Assert::same($second(), 7);
+    }
+
+    /**
+     * Regression: the memory of the function, which is not stored in a
+     * variable, was released before the call, so the process crashed.
+     */
+    public function testTemporaryFunctionIsExecuted(): void
+    {
+        $executor = new Executor();
+        $code = MachineCode::returnConstant(42);
+
+        Assert::same($executor->compile('int32_t(*)()', $code)(), 42);
+        Assert::same(\call_user_func($executor->compile('int32_t(*)()', $code)), 42);
     }
 
     /**

@@ -7,7 +7,6 @@ namespace Boson\Component\Pasm\Tests\Stub;
 use Boson\Component\Pasm\Driver\Memory\ExecutableMemoryInterface;
 use Boson\Component\Pasm\Exception\InternalErrorException;
 use FFI\CData;
-use FFI\ParserException;
 
 final class TestingMemory implements ExecutableMemoryInterface
 {
@@ -32,13 +31,6 @@ final class TestingMemory implements ExecutableMemoryInterface
     public private(set) array $released = [];
 
     /**
-     * Weak, so the function is released once the test drops it.
-     *
-     * @var \WeakReference<CData>|null
-     */
-    public private(set) ?\WeakReference $lastFunction = null;
-
-    /**
      * @var list<CData>
      */
     private array $buffers = [];
@@ -46,7 +38,6 @@ final class TestingMemory implements ExecutableMemoryInterface
     public function __construct(
         private readonly bool $failAllocation = false,
         private readonly bool $failProtection = false,
-        private readonly bool $failCast = false,
         private readonly bool $failRelease = false,
     ) {}
 
@@ -83,20 +74,5 @@ final class TestingMemory implements ExecutableMemoryInterface
         if ($this->failRelease) {
             throw InternalErrorException::becauseInternalErrorOccurs('release failed');
         }
-    }
-
-    public function cast(string $signature, CData $memory): CData
-    {
-        $this->calls[] = \sprintf('cast(%s)', $signature);
-
-        if ($this->failCast) {
-            throw new ParserException('cast failed');
-        }
-
-        $function = \FFI::cdef()->cast($signature, $memory);
-
-        $this->lastFunction = \WeakReference::create($function);
-
-        return $function;
     }
 }

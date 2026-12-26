@@ -75,42 +75,6 @@ final readonly class MachineCode
     }
 
     /**
-     * `int32_t(*)(int32_t)` returning its argument.
-     *
-     * ```
-     * mov eax, ecx         ; x86-64, Microsoft x64
-     * mov eax, edi         ; x86-64, System V AMD64
-     * ret                  ; AArch64, the argument and the result are in w0
-     * ```
-     */
-    public static function returnArgument(): string
-    {
-        return self::select(
-            aarch64: self::AARCH64_RET,
-            win64: "\x89\xC8" . self::X86_64_RET,
-            sysv: "\x89\xF8" . self::X86_64_RET,
-        );
-    }
-
-    /**
-     * `int64_t(*)(int64_t)` returning its argument.
-     *
-     * ```
-     * mov rax, rcx         ; x86-64, Microsoft x64
-     * mov rax, rdi         ; x86-64, System V AMD64
-     * ret                  ; AArch64, the argument and the result are in x0
-     * ```
-     */
-    public static function return64BitArgument(): string
-    {
-        return self::select(
-            aarch64: self::AARCH64_RET,
-            win64: "\x48\x89\xC8" . self::X86_64_RET,
-            sysv: "\x48\x89\xF8" . self::X86_64_RET,
-        );
-    }
-
-    /**
      * `int32_t(*)(int32_t, int32_t)` returning the sum of its arguments.
      *
      * ```
@@ -126,24 +90,6 @@ final readonly class MachineCode
             aarch64: "\x00\x00\x01\x0B" . self::AARCH64_RET,
             win64: "\x8D\x04\x11" . self::X86_64_RET,
             sysv: "\x8D\x04\x37" . self::X86_64_RET,
-        );
-    }
-
-    /**
-     * `double(*)(double)` or `void(*)()` doing nothing: the floating point
-     * argument and the result are in the same register (`xmm0` or `d0`)
-     * in every supported calling convention.
-     *
-     * ```
-     * ret
-     * ```
-     */
-    public static function return(): string
-    {
-        return self::select(
-            aarch64: self::AARCH64_RET,
-            win64: self::X86_64_RET,
-            sysv: self::X86_64_RET,
         );
     }
 

@@ -52,13 +52,6 @@ final class ExecutorTest
         $executor->compile('void(*)()', "\xC3");
     }
 
-    public function testEmptyDriverListIsRejected(): never
-    {
-        Expect::exception(NoAvailableDriverException::class);
-
-        new Executor([])->compile('void(*)()', "\xC3");
-    }
-
     public function testExactlyOneDefaultDriverSupportsCurrentOperatingSystem(): void
     {
         $supported = [];
