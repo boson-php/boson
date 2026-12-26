@@ -7,6 +7,9 @@ namespace Boson\Component\CpuInfo\Architecture\Factory;
 use Boson\Component\CpuInfo\Architecture;
 use Boson\Component\CpuInfo\ArchitectureInterface;
 
+/**
+ * Creates the CPU architecture from the machine type.
+ */
 final readonly class GenericArchitectureFactory implements ArchitectureFactoryInterface
 {
     /**
@@ -19,16 +22,22 @@ final readonly class GenericArchitectureFactory implements ArchitectureFactoryIn
          * @var non-empty-string
          */
         private string $default = self::DEFAULT_ARCH_NAME,
+        /**
+         * The machine type, like the {@see php_uname()} "m" mode.
+         */
+        private ?string $machine = null,
     ) {}
 
     public function createArchitecture(): ArchitectureInterface
     {
-        $name = \php_uname('m');
+        $name = $this->machine ?? \php_uname('m');
 
         if ($name === '') {
             $name = $this->default;
         }
 
-        return Architecture::from($name);
+        // An architecture unknown to the library (like "s390x")
+        // is a valid architecture of the machine
+        return Architecture::of($name);
     }
 }

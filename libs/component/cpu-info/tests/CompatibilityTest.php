@@ -8,10 +8,8 @@ use Boson\Component\CpuInfo\Architecture\Factory\ArchitectureFactoryInterface;
 use Boson\Component\CpuInfo\ArchitectureInterface;
 use Boson\Component\CpuInfo\CentralProcessor;
 use Boson\Component\CpuInfo\Factory\CentralProcessorFactoryInterface;
-use Boson\Component\CpuInfo\Factory\Driver\CpuId\DetectorInterface;
 use Boson\Component\CpuInfo\InstructionSetInterface;
-use Boson\Component\Pasm\ExecutorInterface;
-use Testo\Assert\ExpectNoAssertions;
+use Testo\Assert;
 use Testo\Test;
 
 /**
@@ -21,10 +19,9 @@ use Testo\Test;
 #[Test]
 final class CompatibilityTest
 {
-    #[ExpectNoAssertions]
     public function testArchitectureInterfaceCompatibility(): void
     {
-        new class implements ArchitectureInterface {
+        $architecture = new class implements ArchitectureInterface {
             public string $name {
                 get {}
             }
@@ -40,12 +37,13 @@ final class CompatibilityTest
 
             public function __toString(): string {}
         };
+
+        Assert::instanceOf($architecture, ArchitectureInterface::class);
     }
 
-    #[ExpectNoAssertions]
     public function testInstructionSetInterfaceCompatibility(): void
     {
-        new class implements InstructionSetInterface {
+        $instructionSet = new class implements InstructionSetInterface {
             public string $name {
                 get {}
             }
@@ -56,31 +54,25 @@ final class CompatibilityTest
 
             public function __toString(): string {}
         };
+
+        Assert::instanceOf($instructionSet, InstructionSetInterface::class);
     }
 
-    #[ExpectNoAssertions]
-    public function testDetectorInterfaceCompatibility(): void
-    {
-        new class implements DetectorInterface {
-            public function isSupported(ArchitectureInterface $arch): bool {}
-
-            public function detect(ExecutorInterface $executor): ?InstructionSetInterface {}
-        };
-    }
-
-    #[ExpectNoAssertions]
     public function testArchitectureFactoryInterfaceCompatibility(): void
     {
-        new class implements ArchitectureFactoryInterface {
+        $factory = new class implements ArchitectureFactoryInterface {
             public function createArchitecture(): ArchitectureInterface {}
         };
+
+        Assert::instanceOf($factory, ArchitectureFactoryInterface::class);
     }
 
-    #[ExpectNoAssertions]
     public function testCentralProcessorFactoryInterfaceCompatibility(): void
     {
-        new class implements CentralProcessorFactoryInterface {
+        $factory = new class implements CentralProcessorFactoryInterface {
             public function createCentralProcessor(): CentralProcessor {}
         };
+
+        Assert::instanceOf($factory, CentralProcessorFactoryInterface::class);
     }
 }

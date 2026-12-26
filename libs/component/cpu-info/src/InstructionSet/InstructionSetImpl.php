@@ -8,21 +8,25 @@ use Boson\Component\CpuInfo\InstructionSetInterface;
 
 /**
  * @phpstan-require-implements InstructionSetInterface
+ *
+ * @internal this is an internal library trait, please do not use it in your code
+ * @psalm-internal Boson\Component\CpuInfo
  */
 trait InstructionSetImpl
 {
-    public function __construct(
-        /**
-         * @var non-empty-string
-         */
-        public readonly string $name,
-    ) {}
+    /**
+     * @var non-empty-string
+     */
+    public readonly string $name;
 
+    /**
+     * The name is case-insensitive.
+     */
     public function equals(mixed $other): bool
     {
         return $other === $this
             || ($other instanceof InstructionSetInterface
-                && $other->name === $this->name);
+                && \strcasecmp($other->name, $this->name) === 0);
     }
 
     public function toString(): string
@@ -33,5 +37,12 @@ trait InstructionSetImpl
     public function __toString(): string
     {
         return $this->name;
+    }
+
+    public function __debugInfo(): array
+    {
+        return [
+            'name' => $this->name,
+        ];
     }
 }

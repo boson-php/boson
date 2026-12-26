@@ -51,10 +51,6 @@ final readonly class EnvDriver implements
         private array $threadsEnvVariableNames = [],
     ) {}
 
-    /**
-     * Creates an instance configured to use the default override
-     * environment variable.
-     */
     public static function createForOverrideEnvVariables(): self
     {
         return new self(
@@ -77,27 +73,38 @@ final readonly class EnvDriver implements
 
     public function tryGetCores(ArchitectureInterface $arch): ?int
     {
-        $result = $this->tryGetEnvironmentAsInt($this->coresEnvVariableNames);
-
-        return $result === null ? null : \max(1, $result);
+        return $this->tryGetEnvironmentAsCount($this->coresEnvVariableNames);
     }
 
     public function tryGetThreads(ArchitectureInterface $arch): ?int
     {
-        $result = $this->tryGetEnvironmentAsInt($this->threadsEnvVariableNames);
-
-        return $result === null ? null : \max(1, $result);
+        return $this->tryGetEnvironmentAsCount($this->threadsEnvVariableNames);
     }
 
     /**
+     * An invalid value (like "auto" or "0") is skipped.
+     *
      * @param iterable<mixed, non-empty-string> $envVariables
+     *
+     * @return int<1, max>|null
      */
-    private function tryGetEnvironmentAsInt(iterable $envVariables): ?int
+    private function tryGetEnvironmentAsCount(iterable $envVariables): ?int
     {
-        $result = $this->tryGetEnvironmentAsString($envVariables);
+        foreach ($envVariables as $name) {
+            // The "putenv()" at runtime does not change the "$_SERVER"
+            $server = $_SERVER[$name] ?? \getenv($name);
 
-        if ($result !== null) {
-            return (int) $result;
+            if (!\is_string($server)) {
+                continue;
+            }
+
+            $count = \filter_var($server, \FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+
+            if (\is_int($count)) {
+                return $count;
+            }
         }
 
         return null;
@@ -111,7 +118,8 @@ final readonly class EnvDriver implements
     private function tryGetEnvironmentAsString(iterable $envVariables): ?string
     {
         foreach ($envVariables as $name) {
-            $server = $_SERVER[$name] ?? null;
+            // The "putenv()" at runtime does not change the "$_SERVER"
+            $server = $_SERVER[$name] ?? \getenv($name);
 
             if (\is_string($server) && $server !== '') {
                 return $server;

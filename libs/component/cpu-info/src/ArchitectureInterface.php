@@ -9,32 +9,22 @@ use Boson\Contracts\ValueObject\StringValueObjectInterface;
 /**
  * @template-extends StringValueObjectInterface<non-empty-string>
  */
-interface ArchitectureInterface extends StringValueObjectInterface
+interface ArchitectureInterface extends StringValueObjectInterface, \Stringable
 {
     /**
-     * Gets the name of the CPU architecture
-     *
-     * The name should be a non-empty string that uniquely
-     * identifies this architecture
-     *
      * @var non-empty-string
      */
     public string $name {
         get;
     }
 
-    /**
-     * Gets the parent CPU architecture, if any
-     *
-     * Returns {@see null} if this arch is a root architecture (has no parent)
-     */
     public ?self $parent {
         get;
     }
 
     /**
-     * Checks if this architecture is the same as or a descendant
-     * of the given architecture
+     * Checks whether the architecture is the same as
+     * or a descendant of the given one.
      */
     public function is(ArchitectureInterface $arch): bool;
 }

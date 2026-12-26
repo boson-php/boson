@@ -22,10 +22,6 @@ final readonly class EnvArchitectureFactory implements ArchitectureFactoryInterf
         private array $envVariableNames = [],
     ) {}
 
-    /**
-     * Creates an instance configured to use the default override
-     * environment variable.
-     */
     public static function createForOverrideEnvVariables(ArchitectureFactoryInterface $delegate): self
     {
         return new self($delegate, [
@@ -39,7 +35,8 @@ final readonly class EnvArchitectureFactory implements ArchitectureFactoryInterf
     private function tryGetNameFromEnvironment(): ?string
     {
         foreach ($this->envVariableNames as $name) {
-            $server = $_SERVER[$name] ?? null;
+            // The "putenv()" at runtime does not change the "$_SERVER"
+            $server = $_SERVER[$name] ?? \getenv($name);
 
             if (\is_string($server) && $server !== '') {
                 return $server;
@@ -57,6 +54,8 @@ final readonly class EnvArchitectureFactory implements ArchitectureFactoryInterf
             return $this->delegate->createArchitecture();
         }
 
-        return Architecture::from($name);
+        // An architecture unknown to the library (like "s390x")
+        // is a valid architecture of the machine
+        return Architecture::of($name);
     }
 }

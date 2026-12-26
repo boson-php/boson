@@ -4,20 +4,45 @@ declare(strict_types=1);
 
 namespace Boson\Component\CpuInfo;
 
+use Boson\Component\CpuInfo\Exception\InvalidInstructionSetException;
 use Boson\Component\CpuInfo\InstructionSet\InstructionSetImpl;
 
 require_once __DIR__ . '/InstructionSet/constants.php';
 
 /**
- * Main class representing CPU instruction sets.
+ * Implements enum-like structure representing predefined CPU instruction sets.
  *
- * Provides a set of predefined CPU instruction sets and methods to work
- * with them. It supports both built-in instruction sets (like MMX, SSE,
- * AVX, etc.) and custom instruction sets.
+ * Note: Impossible to implement via native PHP enum due to lack of support
+ *       for properties: https://externals.io/message/126332
  */
-final class InstructionSet implements InstructionSetInterface
+final readonly class InstructionSet implements InstructionSetInterface
 {
     use InstructionSetImpl;
+
+    /**
+     * Creates the custom instruction set, the predefined one
+     * is provided by the {@see InstructionSet::of()}.
+     *
+     * ```
+     * new InstructionSet('altivec'); // OK
+     * new InstructionSet('avx2');    // InvalidInstructionSetException
+     * ```
+     *
+     * @throws InvalidInstructionSetException in case of the name is empty
+     *         or the name of a predefined instruction set is passed
+     */
+    public function __construct(string $name)
+    {
+        if ($name === '') {
+            throw InvalidInstructionSetException::becauseNameIsEmpty();
+        }
+
+        if (self::tryFrom($name) !== null) {
+            throw InvalidInstructionSetException::becauseNameIsBuiltIn($name);
+        }
+
+        $this->name = \strtolower($name);
+    }
 
     /**
      * MultiMedia eXtensions instruction set
@@ -97,7 +122,8 @@ final class InstructionSet implements InstructionSetInterface
     public const InstructionSetInterface AVX512F = InstructionSet\AVX512F;
 
     /**
-     * Advanced Encryption Standard New Instructions (AES-NI) instruction set
+     * Advanced Encryption Standard instruction set (the AES-NI of x86
+     * or the AES of the ARMv8 Cryptographic Extension)
      *
      * @noinspection PhpUndefinedConstantInspection
      */
@@ -125,6 +151,34 @@ final class InstructionSet implements InstructionSetInterface
     public const InstructionSetInterface F16C = InstructionSet\F16C;
 
     /**
+     * ARM Advanced SIMD (NEON) instruction set
+     *
+     * @noinspection PhpUndefinedConstantInspection
+     */
+    public const InstructionSetInterface NEON = InstructionSet\NEON;
+
+    /**
+     * ARM Scalable Vector Extension instruction set
+     *
+     * @noinspection PhpUndefinedConstantInspection
+     */
+    public const InstructionSetInterface SVE = InstructionSet\SVE;
+
+    /**
+     * ARM Scalable Vector Extension 2 instruction set
+     *
+     * @noinspection PhpUndefinedConstantInspection
+     */
+    public const InstructionSetInterface SVE2 = InstructionSet\SVE2;
+
+    /**
+     * ARMv8 CRC32 checksum instruction set
+     *
+     * @noinspection PhpUndefinedConstantInspection
+     */
+    public const InstructionSetInterface CRC32 = InstructionSet\CRC32;
+
+    /**
      * @var non-empty-array<non-empty-lowercase-string, InstructionSetInterface>
      */
     private const array CASES = [
@@ -138,6 +192,7 @@ final class InstructionSet implements InstructionSetInterface
         'sse4.1' => self::SSE4_1,
         'sse4_2' => self::SSE4_2,
         'sse4.2' => self::SSE4_2,
+        'fma' => self::FMA3,
         'fma3' => self::FMA3,
         'avx' => self::AVX,
         'avx2' => self::AVX2,
@@ -146,16 +201,16 @@ final class InstructionSet implements InstructionSetInterface
         'em64t' => self::EM64T,
         'popcnt' => self::POPCNT,
         'f16c' => self::F16C,
+        'neon' => self::NEON,
+        'asimd' => self::NEON,
+        'advsimd' => self::NEON,
+        'sve' => self::SVE,
+        'sve2' => self::SVE2,
+        'crc32' => self::CRC32,
     ];
 
     /**
-     * Translates a string value into the corresponding {@see InstructionSet}
-     * case, if any. If there is no matching case defined,
-     * it will return {@see null}.
-     *
      * @api
-     *
-     * @param non-empty-string $value
      */
     public static function tryFrom(string $value): ?InstructionSetInterface
     {
@@ -163,13 +218,7 @@ final class InstructionSet implements InstructionSetInterface
     }
 
     /**
-     * Translates a string value into the corresponding {@see InstructionSet}
-     * case, if any. If there is no matching case defined,
-     * it will throw {@see \ValueError}.
-     *
      * @api
-     *
-     * @param non-empty-string $value
      *
      * @throws \ValueError if there is no matching case defined
      */
@@ -194,5 +243,67 @@ final class InstructionSet implements InstructionSetInterface
     public static function cases(): array
     {
         return \array_values(\array_unique(self::CASES));
+    }
+
+    /**
+     * Checks whether the name belongs to a predefined instruction set.
+     *
+     * ```
+     * InstructionSet::isBuiltin('avx2');    // true
+     * InstructionSet::isBuiltin('altivec'); // false
+     * ```
+     *
+     * @api
+     */
+    public static function isBuiltin(string $instructionSet): bool
+    {
+        return self::tryFrom($instructionSet) !== null;
+    }
+
+    /**
+     * Returns the predefined instruction set by its name,
+     * or the custom one in case of the name is unknown.
+     *
+     * ```
+     * InstructionSet::of('avx2');    // InstructionSet::AVX2
+     * InstructionSet::of('altivec'); // custom "altivec" instruction set
+     * ```
+     *
+     * @api
+     *
+     * @throws InvalidInstructionSetException in case of the name is empty
+     */
+    public static function of(\Stringable|string $instructionSet): InstructionSetInterface
+    {
+        if ($instructionSet instanceof InstructionSetInterface) {
+            return $instructionSet;
+        }
+
+        /**
+         * Note: The value must not be the instruction set itself, otherwise
+         *       the entry keeps its own key alive until the cycle collection.
+         *
+         * @var \WeakMap<self, true> $created
+         */
+        static $created = new \WeakMap();
+
+        $name = (string) $instructionSet;
+        $known = self::tryFrom($name);
+
+        if ($known !== null) {
+            return $known;
+        }
+
+        $name = \strtolower($name);
+
+        foreach ($created as $existing => $_) {
+            if ($existing->name === $name) {
+                return $existing;
+            }
+        }
+
+        $created[$existing = new self($name)] = true;
+
+        return $existing;
     }
 }

@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace Boson\Component\CpuInfo;
 
 use Boson\Component\CpuInfo\Factory\DefaultCentralProcessorFactory;
-use Boson\Component\CpuInfo\Factory\InMemoryCentralProcessorFactory;
 
 final readonly class CentralProcessor
 {
     /**
-     * Gets list of supported processor instructions
-     *
      * @var list<InstructionSetInterface>
      */
     public array $instructionSets;
@@ -20,33 +17,24 @@ final readonly class CentralProcessor
      * @param iterable<mixed, InstructionSetInterface> $instructionSets
      */
     public function __construct(
-        /**
-         * Gets current CPU architecture type
-         */
         public ArchitectureInterface $arch,
         /**
-         * Gets current CPU generic vendor name.
-         *
          * @var non-empty-string
          */
         public string $vendor,
         /**
-         * Gets current CPU name.
-         *
-         * @var non-empty-string|null
+         * @var non-empty-string
          */
-        public ?string $name = null,
+        public string $name,
         /**
-         * Gets the number of physical CPU cores.
+         * The number of physical CPU cores.
          *
          * @var int<1, max>
          */
         public int $cores = 1,
         /**
-         * Gets the number of logical CPU cores.
-         *
-         * Note: The number of logical cores can be equal to or greater
-         *       than the number of physical cores ({@see $cores}).
+         * The number of logical CPU cores, which
+         * is not less than the number of {@see $cores}.
          *
          * @var int<1, max>
          */
@@ -57,25 +45,26 @@ final readonly class CentralProcessor
     }
 
     /**
+     * Returns the CPU of the current machine.
+     *
      * @api
      */
     public static function createFromGlobals(): CentralProcessor
     {
-        /** @phpstan-var InMemoryCentralProcessorFactory $factory */
-        static $factory = new InMemoryCentralProcessorFactory(
-            delegate: new DefaultCentralProcessorFactory(),
-        );
+        static $cpu = new DefaultCentralProcessorFactory()
+            ->createCentralProcessor();
 
-        return $factory->createCentralProcessor();
+        return $cpu;
     }
 
     /**
-     * Checks if this CPU supports the given instruction set.
-     *
      * @api
      */
     public function isSupports(InstructionSetInterface $instructionSet): bool
     {
-        return \in_array($instructionSet, $this->instructionSets, true);
+        return \array_any(
+            $this->instructionSets,
+            static fn(InstructionSetInterface $supported): bool => $supported->equals($instructionSet),
+        );
     }
 }

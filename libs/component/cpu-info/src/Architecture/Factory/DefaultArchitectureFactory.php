@@ -6,6 +6,9 @@ namespace Boson\Component\CpuInfo\Architecture\Factory;
 
 use Boson\Component\CpuInfo\ArchitectureInterface;
 
+/**
+ * Creates the CPU architecture of the current machine.
+ */
 final readonly class DefaultArchitectureFactory implements ArchitectureFactoryInterface
 {
     private ArchitectureFactoryInterface $default;
@@ -13,10 +16,7 @@ final readonly class DefaultArchitectureFactory implements ArchitectureFactoryIn
     public function __construct()
     {
         $this->default = EnvArchitectureFactory::createForOverrideEnvVariables(
-            delegate: new EnvArchitectureFactory(
-                delegate: new GenericArchitectureFactory(),
-                envVariableNames: ['PROCESSOR_ARCHITECTURE'],
-            ),
+            delegate: new GenericArchitectureFactory(),
         );
     }
 

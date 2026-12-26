@@ -8,21 +8,30 @@ use Boson\Component\CpuInfo\InstructionSet;
 use Boson\Component\CpuInfo\InstructionSetInterface;
 use Boson\Component\Pasm\ExecutorInterface;
 
+/**
+ * @internal this is an internal library class, please do not use it in your code
+ * @psalm-internal Boson\Component\CpuInfo\Factory\Driver
+ */
 final readonly class SSE2Detector extends AMD64Detector
 {
     public function detect(ExecutorInterface $executor): ?InstructionSetInterface
     {
         $detector = $executor->compile(
             signature: 'int32_t(*)()',
-            code: "\xB8\x01\x00\x00\x00"     // mov eax, 0x1
+            code: "\x53"                     // push rbx
+                . "\xB8\x01\x00\x00\x00"     // mov eax, 0x1
                 . "\x0F\xA2"                 // cpuid
-                . "\xF7\xC2\x00\x00\x00\x04" // test edx, 0x04000000 (1 << 26)
-                . "\x0F\x94\xC0"             // setz al
-                . "\x34\x01"                 // xor al, 1
-                . "\xC3"                     // ret
+                . "\x31\xC0"                 // xor eax, eax
+                . "\x0F\xBA\xE2\x1A"         // bt edx, 26 (SSE2)
+                . "\x0F\x92\xC0"             // setc al
+                . "\x5B"                     // pop rbx
+                . "\xC3",                    // ret
         );
 
-        /** @phpstan-ignore-next-line : Known ignored issue */
-        return $detector() ? InstructionSet::SSE2 : null;
+        if ($detector() === 1) {
+            return InstructionSet::SSE2;
+        }
+
+        return null;
     }
 }

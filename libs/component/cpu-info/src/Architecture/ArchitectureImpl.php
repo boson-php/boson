@@ -8,28 +8,33 @@ use Boson\Component\CpuInfo\ArchitectureInterface;
 
 /**
  * @phpstan-require-implements ArchitectureInterface
+ *
+ * @internal this is an internal library trait, please do not use it in your code
+ * @psalm-internal Boson\Component\CpuInfo
  */
 trait ArchitectureImpl
 {
-    public function __construct(
-        /**
-         * @var non-empty-string
-         */
-        public readonly string $name,
-        public readonly ?ArchitectureInterface $parent = null,
-    ) {}
+    /**
+     * @var non-empty-string
+     */
+    public readonly string $name;
 
-    public function is(ArchitectureInterface $architecture): bool
+    public readonly ?ArchitectureInterface $parent;
+
+    public function is(ArchitectureInterface $arch): bool
     {
-        return $this === $architecture
-            || $this->parent?->is($architecture) === true;
+        return $this->equals($arch)
+            || $this->parent?->is($arch) === true;
     }
 
+    /**
+     * The name is case-insensitive.
+     */
     public function equals(mixed $other): bool
     {
         return $other === $this
             || ($other instanceof ArchitectureInterface
-                && $other->name === $this->name);
+                && \strcasecmp($other->name, $this->name) === 0);
     }
 
     public function toString(): string
@@ -40,5 +45,13 @@ trait ArchitectureImpl
     public function __toString(): string
     {
         return $this->name;
+    }
+
+    public function __debugInfo(): array
+    {
+        return [
+            'name' => $this->name,
+            'parent' => $this->parent,
+        ];
     }
 }
