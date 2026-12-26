@@ -37,6 +37,6 @@ final readonly class NativeAmd64
             return false;
         }
 
-        return Architecture::tryFrom($machine)?->is(Architecture::Amd64) === true;
+        return Architecture::of($machine)->is(Architecture::Amd64);
     }
 }
