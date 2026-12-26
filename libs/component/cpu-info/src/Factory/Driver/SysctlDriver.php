@@ -40,6 +40,11 @@ final readonly class SysctlDriver implements
     private const string APPLE_SILICON_KEY = 'hw.optional.arm64';
 
     /**
+     * @var non-empty-string
+     */
+    private const string APPLE_SILICON_VENDOR = 'Apple';
+
+    /**
      * The keys of the ARM features of macOS by the name of the instruction
      * set (the "FEAT_*" keys exist since macOS 12).
      *
@@ -78,7 +83,7 @@ final readonly class SysctlDriver implements
         $vendor = $this->tryGetString(self::VENDOR_KEYS);
 
         if ($vendor === null && $this->tryGetFlag(self::APPLE_SILICON_KEY) === true) {
-            return 'Apple';
+            return self::APPLE_SILICON_VENDOR;
         }
 
         return $vendor;

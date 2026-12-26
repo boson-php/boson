@@ -9,7 +9,7 @@ use Boson\Contracts\ValueObject\StringValueObjectInterface;
 /**
  * @template-extends StringValueObjectInterface<non-empty-string>
  */
-interface InstructionSetInterface extends StringValueObjectInterface, \Stringable
+interface InstructionSetInterface extends StringValueObjectInterface
 {
     /**
      * @var non-empty-string

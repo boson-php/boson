@@ -39,6 +39,9 @@ trait InstructionSetImpl
         return $this->name;
     }
 
+    /**
+     * @return array{name: non-empty-string}
+     */
     public function __debugInfo(): array
     {
         return [

@@ -145,8 +145,9 @@ There is no variable for the instruction sets.
 - `new Architecture('amd64')` and `new InstructionSet('avx2')` throw: the
   constructor is only for custom names and rejects predefined ones and their
   aliases. Prefer `of()`, which handles both.
-- `from()` and `tryFrom()` know only predefined names. A machine name like
-  `"armv7l"` or `"armv5tel"` is resolved by `Architecture::of()` only.
+- `from()` and `tryFrom()` know only predefined names and their aliases. Another
+  ARM machine name like `"armv5tel"` is resolved by `Architecture::of()` only,
+  and `isBuiltin()` agrees with `of()`: it returns `true` for that name.
 - `createFromGlobals()` caches its result for the lifetime of the process. Set
   the `BOSON_CPU_*` variables before the first call, a later `putenv()` has no
   effect. The two caches are separate: `CentralProcessor::createFromGlobals()`

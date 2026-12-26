@@ -88,7 +88,7 @@ final readonly class CpuIdDriver implements
                 $instructionSet = $detector->detect($this->executor);
             } catch (PasmException|EnvironmentException|FFIException) {
                 // The machine code cannot be executed in this environment,
-                // so the other drivers must detect the instruction sets
+                // so the instruction sets are unknown rather than missing
                 return null;
             }
 

@@ -17,12 +17,19 @@ use FFI\Exception as FFIException;
 final readonly class VendorDetector
 {
     /**
-     * push rbx; xor eax, eax; cpuid
+     * ```
+     * push rbx
+     * xor eax, eax
+     * cpuid
+     * ```
      */
     private const string CPUID_LEAF_0 = "\x53\x31\xC0\x0F\xA2";
 
     /**
-     * pop rbx; ret
+     * ```
+     * pop rbx
+     * ret
+     * ```
      */
     private const string RETURN = "\x5B\xC3";
 

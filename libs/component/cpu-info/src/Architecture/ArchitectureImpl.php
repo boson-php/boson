@@ -47,6 +47,9 @@ trait ArchitectureImpl
         return $this->name;
     }
 
+    /**
+     * @return array{name: non-empty-string, parent: ArchitectureInterface|null}
+     */
     public function __debugInfo(): array
     {
         return [
