@@ -67,6 +67,9 @@ $function = new Executor()->compile('int32_t(*)()', $code);
 $function(); // still valid
 ```
 
+Do not call it from a destructor that may run at the end of the process: PHP may have
+released the memory already, then the call throws `FunctionReleasedException`.
+
 ## Gotchas
 
 - The code is executed as is, without any check. A wrong byte, a wrong calling
