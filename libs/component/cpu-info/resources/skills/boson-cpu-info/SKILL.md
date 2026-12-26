@@ -89,6 +89,21 @@ Architecture::cases();             // the 13 predefined architectures
 
 `of()` never fails on an unknown name (only on an empty one), it returns a
 custom architecture without a parent. Use it for names that come from outside.
+The same name gives the same object while that object is in use.
+
+The second argument defines a custom architecture. It is called only when the
+name is neither predefined nor already created, and its result is returned by
+the next `of()` calls with the same name, so keep the name of `$base`:
+
+```php
+$x32 = Architecture::of('x32', static fn(Architecture $base) => new Architecture(
+    name: $base->name,
+    parent: Architecture::Amd64,
+));
+
+$x32->is(Architecture::x86);     // true
+Architecture::of('x32') === $x32; // true
+```
 
 ## Instruction sets
 
@@ -142,9 +157,10 @@ There is no variable for the instruction sets.
   Write `$arch->equals(Architecture::of('amd64'))`.
 - `$a->is($b)` is directional: a 64-bit architecture "is" its 32-bit parent,
   not the other way round.
-- `new Architecture('amd64')` and `new InstructionSet('avx2')` throw: the
-  constructor is only for custom names and rejects predefined ones and their
-  aliases. Prefer `of()`, which handles both.
+- `new` creates exactly what is given and does not look predefined values up:
+  `new Architecture('amd64')` has no parent, so its `is(Architecture::x86)` is
+  `false`, and `new Architecture('x86_64')` does not equal `Architecture::Amd64`.
+  Prefer `of()`, which resolves predefined names and aliases.
 - `from()` and `tryFrom()` know only predefined names and their aliases. Another
   ARM machine name like `"armv5tel"` is resolved by `Architecture::of()` only,
   and `isBuiltin()` agrees with `of()`: it returns `true` for that name.
